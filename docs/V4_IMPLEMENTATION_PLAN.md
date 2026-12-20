@@ -32,6 +32,15 @@ Extend the existing mission, repair, evidence, maturity, quality-gate, CLI, MCP 
 - **Durable interaction:** mission states for clarification/human decision/approval/waiting/answer/resolved/resuming, persistent question/decision ledger, answer validation, assumption invalidation, task suspension/continuation, event bus + hooks, context reconstruction after restart/compaction.
 - **Transports:** CLI interactive prompts and non-interactive `--answers-file`/pending-question persistence; MCP structured question/answer tools that honestly report when a client cannot answer interactively; OpenCode uses actual supported question/interaction interface when available, otherwise persists pending questions and reports waiting.
 
+## Later v0.4.0 specifications folded into the same architecture
+
+- **Universal business & specialized software intelligence (`domains/`)**: 14 composable blueprints, domain + repository evidence detection, architecture decision records, technology discovery with truthful maturity, trading/licensing/WordPress/GeckoView safety rules.
+- **Country, market & regional intelligence (`markets/`)**: language is a signal not a country; operating/legal/customer/target markets separated; versioned country packs with official refs/freshness; merchant vs customer payment eligibility; verified-only provider selection; locale formatting, RTL/LTR, international SEO; market change invalidation.
+- **Deep Discovery & Research Intelligence (`deepresearch/`)**: numerical focused/deep/comprehensive standards, multi-source providers, expansion/saturation/counter-research, source independence/dedupe, evidence classifications, experiments, budgets, resumable state, prompt-injection trust boundary.
+- **Trend/frontier/game/HPEI (`frontier/`)**: freshness-warned trend profiles, game engineering/asset/license guidance, human-perception beyond-sufficiency heuristics separate from technical passing and never claiming human feelings.
+- **Global Learning (`knowledge/global_knowledge.py`)**: governed cross-project knowledge promotion with secret redaction, preference separation, project hashing, validation levels, duplicate consolidation, feedback review, superseding history, country applicability, and non-primary research provider.
+- **14 real tool-backed engineering agents, provider capability routing, self-engineering guard, 14-dimension health, adaptive delivery lifecycle, infrastructure options VPS→HA and isolated hidden-test engineering benchmark.**
+
 ## Milestones
 
 1. Plan, ADR, baseline evidence.
