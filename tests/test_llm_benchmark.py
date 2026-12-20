@@ -23,7 +23,7 @@ from neuroforge.benchmark.llm_harness import (
     load_eval_configs,
     scrub_secrets,
 )
-from neuroforge.benchmark.llm_tasks import TASKS, TASK_BY_ID
+from neuroforge.benchmark.llm_tasks import TASKS
 
 REQUIRED_CATEGORIES = {
     "feature_implementation", "ambiguous_product_requirements", "implicit_requirement_discovery", "architecture_analysis",

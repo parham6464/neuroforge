@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "NeuroForge: an engineering intelligence layer for AI coding agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -44,6 +44,7 @@ dev = [
 
 [project.scripts]
 neuroforge = "neuroforge.cli:main"
+neuroforge-mcp = "neuroforge.mcp:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

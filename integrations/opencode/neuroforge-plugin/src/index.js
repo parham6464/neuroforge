@@ -1,13 +1,15 @@
 /**
  * OpenCode V2 plugin entry point for NeuroForge.
  *
- * Registers the `neuroforge` tool namespace (neuroforge_plan, neuroforge_analyze,
- * neuroforge_impact, neuroforge_verify, ...). See integrations/opencode/README.md.
+ * Dependency-free by design: the OpenCode V2 host calls the default export's
+ * `setup(ctx)`. Tools are registered in the `neuroforge` namespace using the
+ * documented `ctx.tool.transform` API. No `@opencode/plugin` import is needed
+ * at runtime, so a plain directory install under `~/.config/opencode/plugins/`
+ * loads without running npm install.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Plugin } from "@opencode/plugin";
 import { createTools } from "./tools.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,13 +23,24 @@ function readRuntimeConfig() {
   }
 }
 
-export default Plugin.define({
+export default {
   id: "neuroforge",
+  /**
+   * @param {any} ctx OpenCode V2 plugin context
+   */
   async setup(ctx) {
+    if (!ctx || !ctx.tool || typeof ctx.tool.transform !== "function") {
+      return;
+    }
     const runtime = readRuntimeConfig();
     const options = ctx.options || {};
-    const directory = ctx.location?.directory || ctx.location?.project?.canonical || process.cwd();
-    const python = options.python || process.env.NEUROFORGE_PYTHON || runtime.python || "python";
+    const location = ctx.location || {};
+    const directory =
+      location.directory ||
+      (location.project && location.project.canonical) ||
+      process.cwd();
+    const python =
+      options.python || process.env.NEUROFORGE_PYTHON || runtime.python || "python";
     const tools = createTools({ directory, python });
 
     await ctx.tool.transform((editor) => {
@@ -47,4 +60,4 @@ export default Plugin.define({
       }
     });
   },
-});
+};

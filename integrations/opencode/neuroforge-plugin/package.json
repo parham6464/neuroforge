@@ -1,7 +1,7 @@
 {
   "name": "opencode-neuroforge",
-  "version": "0.1.0",
-  "description": "NeuroForge engineering intelligence tools for OpenCode",
+  "version": "0.2.0",
+  "description": "NeuroForge engineering intelligence tools for OpenCode V2",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
@@ -11,14 +11,9 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test test/tools.test.mjs"
+    "test": "node --test test/tools.test.mjs test/plugin.test.mjs"
   },
-  "peerDependencies": {
-    "@opencode/plugin": ">=2.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@opencode/plugin": {
-      "optional": true
-    }
+  "engines": {
+    "node": ">=18"
   }
 }

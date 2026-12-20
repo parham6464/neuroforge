@@ -62,6 +62,19 @@ def _project(config: NeuroForgeConfig) -> str:
     return str(config.project_root)
 
 
+@app.command()
+def mcp(
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Project directory (default: current directory)."),
+    python: Optional[str] = typer.Option(None, "--python", help="Python executable that can run the NeuroForge CLI."),
+    timeout: int = typer.Option(420, "--timeout", help="Per-tool timeout in seconds."),
+) -> None:
+    """Run the dependency-free MCP stdio server exposing NeuroForge tools to any MCP client."""
+    from .mcp import McpServer
+
+    root = Path(project or ".").expanduser().resolve()
+    McpServer(root, python=python, timeout_seconds=timeout).serve()
+
+
 # --------------------------------------------------------------------------- basics
 @app.command()
 def version() -> None:
