@@ -1,0 +1,715 @@
+"""Command-line interface for NeuroForge.
+
+Use ``--json`` on any command for machine-readable output (the OpenCode plugin
+consumes this). Commands never modify source files.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+
+from . import __version__
+from .core.config import NeuroForgeConfig, load_config, write_default_config
+from .core.permissions import PermissionManager
+from .deployment.capacity import CapacityInputs
+from .errors import NeuroForgeError
+from .knowledge.research import ResearchRadar
+from .knowledge.sources import SourceRegistry, SourceValidator
+from .knowledge.technology import PRODUCT_PROFILES, TechnologyRadar, TechnologySelector
+from .orchestrator import NeuroForge
+from .reporting import render_plan_markdown
+from .testing.loadtest import LoadTester
+from .testing.security import SecurityScanner
+
+app = typer.Typer(add_completion=False, help="NeuroForge: an engineering intelligence layer for AI coding agents.")
+memory_app = typer.Typer(help="Project memory: decisions, failures, sessions and search.", add_completion=False)
+tech_app = typer.Typer(help="Technology selection, decision records and radar.", add_completion=False)
+research_app = typer.Typer(help="Global AI research archive (separate from project memory).", add_completion=False)
+app.add_typer(memory_app, name="memory")
+app.add_typer(tech_app, name="tech")
+app.add_typer(research_app, name="research")
+
+console = Console()
+
+
+def _emit_json(data: object) -> None:
+    typer.echo(json.dumps(data, ensure_ascii=False, indent=2, default=str))
+
+
+def _fail(exc: Exception, as_json: bool) -> None:
+    message = f"{type(exc).__name__}: {exc}"
+    if as_json:
+        typer.echo(json.dumps({"ok": False, "error": str(exc), "error_type": type(exc).__name__}, ensure_ascii=False))
+    else:
+        typer.echo(f"error: {message}", err=True)
+    raise typer.Exit(code=2)
+
+
+def _nf(project: Optional[str]) -> NeuroForge:
+    return NeuroForge(project)
+
+
+def _project(config: NeuroForgeConfig) -> str:
+    return str(config.project_root)
+
+
+# --------------------------------------------------------------------------- basics
+@app.command()
+def version() -> None:
+    """Print the NeuroForge version."""
+    typer.echo(__version__)
+
+
+@app.command()
+def init(
+    project: Optional[str] = typer.Option(None, "--project", "-p", help="Project directory (default: current directory)."),
+    json_output: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Create .neuroforge/config.json with safe defaults (never overwrites without --force)."""
+    root = Path(project or ".").expanduser().resolve()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        path = write_default_config(root)
+        config = load_config(root)
+        config.ensure_state_dirs()
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json({"ok": True, "project": str(root), "config": str(path), "state_dir": str(config.state_dir)})
+    else:
+        typer.echo(f"NeuroForge initialised for {root}")
+        typer.echo(f"Config: {path}")
+
+
+@app.command()
+def status(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show indexed project status, architecture, memory and last session."""
+    try:
+        nf = _nf(project)
+        analysis = nf.analyze(refresh=True)
+        state = nf.memory.load_state()
+        payload = {
+            "project": str(nf.root),
+            "version": __version__,
+            "overview": analysis["overview"],
+            "architecture": {
+                "style": analysis["architecture"]["architecture_style"],
+                "stack": analysis["architecture"]["stack"],
+                "primary_language": analysis["architecture"]["primary_language"],
+            },
+            "memory": nf.memory.stats(),
+            "last_session": state,
+        }
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+        return
+    ov = payload["overview"]
+    arch = payload["architecture"]
+    console.print(f"[bold]NeuroForge {__version__}[/bold] — {payload['project']}")
+    console.print(f"Files: {ov['file_count']} • Symbols: {ov['symbol_count']} • Routes: {ov['route_count']} • Models: {ov['model_count']} • Tests: {ov['test_file_count']}")
+    console.print(f"Stack: {', '.join(arch['stack']) or 'unknown'}  •  Style: {arch['style']}")
+    mem = payload["memory"]
+    console.print(f"Memory: {mem['decisions']} decisions • {mem['failures']} failures • {mem['sessions']} sessions • {mem['benchmarks']} benchmarks")
+    if state:
+        console.print(f"Last session: {state.get('last_run_id')} • mode {state.get('last_mode')} • {state.get('last_finished_at')}")
+        console.print(f"Handover: {nf.config.memory_dir / 'sessions' / 'latest-handover.md'}")
+    if ov.get("parse_errors"):
+        console.print(f"[yellow]Parse errors:[/yellow] {len(ov['parse_errors'])} file(s) — run `neuroforge analyze --json` for details")
+
+
+@app.command()
+def analyze(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+    mermaid: bool = typer.Option(False, "--mermaid", help="Include the Mermaid dependency diagram in text output."),
+) -> None:
+    """Index the project and print its architecture map, routes, models and graph."""
+    try:
+        nf = _nf(project)
+        data = nf.analyze(refresh=True)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+        return
+    typer.echo(data["architecture_markdown"])
+    ov = data["overview"]
+    typer.echo("## Index\n")
+    typer.echo(f"- Files: {ov['file_count']} • Symbols: {ov['symbol_count']} • Edges: {ov['edge_count']} • Parse errors: {len(ov['parse_errors'])}")
+    typer.echo(f"- Routes ({len(data['routes'])}):")
+    for route in data["routes"][:25]:
+        typer.echo(f"  - `{route['method']} {route['path']}` → `{route['handler']}` ({route['framework']}, {route['file']})")
+    typer.echo(f"- Models ({len(data['models'])}): " + ", ".join(f"{m['name']} ({m['file']})" for m in data["models"][:15]))
+    typer.echo(f"- Test files ({len(data['test_files'])}): " + ", ".join(data["test_files"][:15]))
+    if ov["parse_errors"]:
+        typer.echo("- Parse errors:")
+        for err in ov["parse_errors"][:10]:
+            typer.echo(f"  - `{err['file']}`: {err['error']}")
+    if mermaid:
+        typer.echo("\n## Dependency graph (Mermaid)\n")
+        typer.echo("```mermaid\n" + data["mermaid"] + "\n```")
+
+
+@app.command()
+def impact(
+    files: list[str] = typer.Argument(..., help="Changed files (relative to project root) or file::Symbol."),
+    symbol: list[str] = typer.Option([], "--symbol", "-s", help="Changed symbol name (repeatable)."),
+    depth: int = typer.Option(3, "--depth", help="Transitive dependency depth."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Analyse the blast radius of changing files or symbols."""
+    try:
+        nf = _nf(project)
+        data = nf.impact(list(files), list(symbol), depth=depth)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data["report"])
+    else:
+        typer.echo(data["markdown"])
+
+
+@app.command()
+def product(
+    request: str = typer.Argument(..., help="Product request in Persian or English."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Discover explicit and implicit product requirements; review code signals."""
+    try:
+        nf = _nf(project)
+        data = nf.product(request)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+    else:
+        typer.echo(data["markdown"])
+        typer.echo(data["coverage_markdown"])
+
+
+def _run_plan(request: str, project: Optional[str], mode: Optional[str], run_tests: bool, test_cmd: Optional[str], lint_cmd: Optional[str], json_output: bool) -> None:
+    try:
+        nf = _nf(project)
+        result = nf.plan(request, mode=mode, run_tests=run_tests, test_command=test_cmd, lint_command=lint_cmd)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result.to_dict())
+    else:
+        typer.echo(render_plan_markdown(result))
+
+
+@app.command()
+def plan(
+    request: str = typer.Argument(..., help="Task request (quote it). Mode is detected automatically unless --mode is passed."),
+    mode: Optional[str] = typer.Option(None, "--mode", "-m", help="report | debug | full_engineering (explicit override)."),
+    run_tests: bool = typer.Option(False, "--run-tests", help="Execute configured test/lint commands and record evidence (never in Report Mode)."),
+    test_cmd: Optional[str] = typer.Option(None, "--test-cmd", help="Test command override, e.g. 'python -m pytest -q'."),
+    lint_cmd: Optional[str] = typer.Option(None, "--lint-cmd", help="Lint command override."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Analyse a request: intent, product requirements, impact, blueprint, context and verification gate."""
+    _run_plan(request, project, mode, run_tests, test_cmd, lint_cmd, json_output)
+
+
+@app.command()
+def report(
+    request: str = typer.Argument(..., help="What to inspect; Report Mode never modifies project files."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Read-only Report Mode."""
+    _run_plan(request, project, "report", False, None, None, json_output)
+
+
+@app.command()
+def debug(
+    request: str = typer.Argument(..., help="Describe the defect or unexpected behaviour."),
+    run_tests: bool = typer.Option(False, "--run-tests"),
+    test_cmd: Optional[str] = typer.Option(None, "--test-cmd"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Debug Mode: root-cause focused blueprint (not a blind rewrite)."""
+    _run_plan(request, project, "debug", run_tests, test_cmd, None, json_output)
+
+
+# --------------------------------------------------------------------------- verification
+@app.command()
+def verify(
+    test_cmd: Optional[str] = typer.Option(None, "--test-cmd", help="Test command, e.g. '.venv/Scripts/python.exe -m pytest -q'."),
+    lint_cmd: Optional[str] = typer.Option(None, "--lint-cmd", help="Lint command."),
+    url: Optional[str] = typer.Option(None, "--url", help="URL to audit in a real browser (Playwright)."),
+    screenshots: Optional[str] = typer.Option(None, "--screenshots", help="Directory for browser screenshots."),
+    static_scan: bool = typer.Option(True, "--static/--no-static", help="Run secret + static security scan."),
+    require_tests: Optional[bool] = typer.Option(None, "--require-tests/--no-require-tests"),
+    require_db: bool = typer.Option(False, "--require-db", help="Require passed database evidence (supplied externally)."),
+    label: Optional[str] = typer.Option(None, "--label", help="Short run label used in the evidence file name."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Execute verification checks, evaluate the Quality Gate and save evidence. Exit 0 only on PASS."""
+    try:
+        nf = _nf(project)
+        data = nf.verify(
+            test_command=test_cmd,
+            lint_command=lint_cmd,
+            browser_url=url,
+            screenshot_dir=screenshots,
+            static_scan=static_scan,
+            require_tests=require_tests,
+            require_database=require_db,
+            run_label=label,
+        )
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+    else:
+        typer.echo(data["gate_markdown"])
+        typer.echo(f"Evidence saved: {data['evidence_file']}")
+        failed = [f for f in data["findings"] if f.get("severity") in {"critical", "high"}]
+        if failed:
+            typer.echo("\nHigh/critical findings:")
+            for finding in failed[:15]:
+                typer.echo(f"- [{finding['severity']}] {finding['title']} ({finding.get('file') or 'n/a'}:{finding.get('line') or '-'})")
+    if data["status"] != "PASS":
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def review(
+    request: str = typer.Option("", "--request", help="Original task description."),
+    files: list[str] = typer.Option([], "--file", "-f", help="Changed files to review (default: git working tree)."),
+    no_require_tests: bool = typer.Option(False, "--no-require-tests", help="Do not block when code changed without test evidence."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Independent deterministic review of working-tree changes. Non-approved verdict exits 1."""
+    try:
+        nf = _nf(project)
+        data = nf.review_changes(
+            request=request,
+            changed_files=list(files) if files else None,
+            require_tests=not no_require_tests,
+        )
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data["review"])
+    else:
+        typer.echo(data["markdown"])
+    if data["review"]["verdict"] != "approved":
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def security(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Scan project source for secrets and dangerous patterns (tests/examples skipped)."""
+    try:
+        nf = _nf(project)
+        findings = SecurityScanner().scan_files(nf.root)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    payload = {"findings": [f.to_dict() for f in findings], "high_or_critical": sum(1 for f in findings if f.severity in {"high", "critical"})}
+    if json_output:
+        _emit_json(payload)
+    else:
+        if not findings:
+            typer.echo("No secret or static-security findings.")
+        for f in findings:
+            typer.echo(f"[{f.severity}] {f.category}: {f.title} — {f.file}:{f.line}")
+    if payload["high_or_critical"]:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def loadtest(
+    url: str = typer.Argument(..., help="URL to load-test (use an isolated/local environment)."),
+    requests: int = typer.Option(50, "--requests", "-n", help="Total requests (ignored when --duration is set)."),
+    concurrency: int = typer.Option(5, "--concurrency", "-c"),
+    method: str = typer.Option("GET", "--method", "-X"),
+    duration: Optional[float] = typer.Option(None, "--duration", help="Run for this many seconds instead of a fixed count."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run a small HTTP load test and report latency percentiles and throughput."""
+    try:
+        result = LoadTester().run(url, method=method, concurrency=concurrency, total_requests=requests, duration=duration)
+    except (OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result.to_dict())
+    else:
+        typer.echo(f"{result.method} {result.url} — {result.requests_completed} completed, {result.rps} req/s, errors {len(result.errors)}")
+        typer.echo(f"Latency ms: avg {result.avg_ms}, p50 {result.p50_ms}, p95 {result.p95_ms}, p99 {result.p99_ms}, max {result.max_ms}")
+        typer.echo(f"Statuses: {result.status_counts}")
+
+
+@app.command()
+def capacity(
+    dau: Optional[int] = typer.Option(None, "--dau", help="Daily active users."),
+    mau: Optional[int] = typer.Option(None, "--mau", help="Monthly active users."),
+    registered: Optional[int] = typer.Option(None, "--registered", help="Registered users."),
+    requests_per_session: float = typer.Option(20.0, "--requests-per-session"),
+    peak_window_hours: float = typer.Option(8.0, "--peak-window", help="Hours per day containing most traffic."),
+    peak_factor: float = typer.Option(3.0, "--peak-factor", help="Peak traffic multiplier over the average in that window."),
+    avg_response: float = typer.Option(0.25, "--avg-response", help="Average request duration in seconds."),
+    workers: int = typer.Option(4, "--workers"),
+    threads: int = typer.Option(1, "--threads", help="Concurrent requests per worker."),
+    cpu: int = typer.Option(4, "--cpu"),
+    ram: float = typer.Option(8.0, "--ram", help="RAM in GB."),
+    db_max_connections: int = typer.Option(100, "--db-max-connections"),
+    measured_rps: Optional[float] = typer.Option(None, "--measured-rps", help="Measured throughput from a load test (raises confidence to measured)."),
+    measured_p95: Optional[float] = typer.Option(None, "--measured-p95", help="Measured p95 latency in ms."),
+    concurrency_limit: Optional[int] = typer.Option(None, "--concurrency-limit"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Estimate capacity with explicit assumptions (never a guarantee without a load test)."""
+    from .deployment.capacity import CapacityPlanner
+
+    inputs = CapacityInputs(
+        registered_users=registered, daily_active_users=dau, monthly_active_users=mau, requests_per_session=requests_per_session,
+        peak_window_hours=peak_window_hours, peak_factor=peak_factor, avg_response_seconds=avg_response,
+        app_workers=workers, threads_per_worker=threads, cpu_cores=cpu, ram_gb=ram, db_max_connections=db_max_connections,
+        measured_rps=measured_rps, measured_p95_ms=measured_p95, concurrency_limit=concurrency_limit,
+    )
+    estimate = CapacityPlanner().estimate(inputs)
+    if json_output:
+        _emit_json(estimate.to_dict())
+    else:
+        typer.echo(estimate.to_markdown())
+
+
+@app.command("deploy-review")
+def deploy_review(
+    product_type: str = typer.Option("internal", "--product", help=f"Product profile: {', '.join(sorted(PRODUCT_PROFILES))}."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Deployment readiness checklist, runtime hints, roadmap and technology radar."""
+    try:
+        nf = _nf(project)
+        data = nf.deployment_report(product_type=product_type)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+    else:
+        typer.echo(data["readiness_markdown"])
+        typer.echo(data["radar_markdown"])
+
+
+@app.command()
+def benchmark(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run built-in deterministic benchmarks (naive baseline vs NeuroForge on the sample fixture)."""
+    try:
+        nf = _nf(project)
+        data = nf.benchmark()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+    else:
+        typer.echo(data["markdown"])
+
+
+@app.command("sources")
+def sources(
+    query: str = typer.Option("", "--query", "-q", help="Filter by topic/technology."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """List curated authoritative sources (and provenance trust classification)."""
+    registry = SourceRegistry()
+    items = registry.search(query) if query else registry.sources
+    validator = SourceValidator()
+    payload = [{**s.to_dict(), "trust": validator.assess(s.url).to_dict()} for s in items]
+    if json_output:
+        _emit_json(payload)
+    else:
+        for item in payload:
+            typer.echo(f"- {item['name']} — {item['url']} [{item['trust']['trust']}]")
+
+
+# --------------------------------------------------------------------------- memory
+@memory_app.command("search")
+def memory_search(
+    query: str = typer.Argument(...),
+    limit: int = typer.Option(8, "--limit"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Search project decisions, failures, architecture and sessions."""
+    try:
+        nf = _nf(project)
+        hits = nf.memory.search(query, limit=limit)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(hits)
+    else:
+        for hit in hits:
+            typer.echo(f"- [{hit['category']}/{hit['id']}] {hit['title']} — {hit['excerpt'][:160]}")
+        if not hits:
+            typer.echo("No matching memory records.")
+
+
+@memory_app.command("decisions")
+def memory_decisions(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """List architecture decision records."""
+    try:
+        nf = _nf(project)
+        decisions = nf.memory.decisions()
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(decisions)
+    else:
+        for d in decisions:
+            typer.echo(f"- {d['id']} [{d['status']}] {d['title']} (topic: {d.get('topic')})")
+        if not decisions:
+            typer.echo("No decisions recorded.")
+
+
+@memory_app.command("failures")
+def memory_failures(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """List recorded failure lessons."""
+    try:
+        nf = _nf(project)
+        failures = nf.memory.failures()
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(failures)
+    else:
+        for f in failures:
+            typer.echo(f"- {f['id']} [{f['category']}] {f['hypothesis']} → {f['lesson']}")
+        if not failures:
+            typer.echo("No failures recorded.")
+
+
+@memory_app.command("record-decision")
+def memory_record_decision(
+    title: str = typer.Option(..., "--title"),
+    decision: str = typer.Option(..., "--decision"),
+    context: str = typer.Option("", "--context"),
+    topic: Optional[str] = typer.Option(None, "--topic"),
+    affected_file: list[str] = typer.Option([], "--file", help="Affected file (repeatable)."),
+    source: list[str] = typer.Option([], "--source", help="Evidence/source (repeatable)."),
+    supersedes: Optional[str] = typer.Option(None, "--supersedes", help="ADR id that this decision replaces."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Record an Architecture Decision Record in project memory."""
+    try:
+        nf = _nf(project)
+        pm = PermissionManager(allow_local_writes=nf.config.allow_local_writes)
+        pm.require("write.memory", str(nf.config.memory_dir))
+        record = nf.memory.record_decision(
+            title, context, decision, affected_files=list(affected_file), sources=list(source), supersedes=supersedes, topic=topic
+        )
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(record)
+    else:
+        typer.echo(f"Recorded {record['id']}: {record['title']}")
+
+
+@memory_app.command("record-failure")
+def memory_record_failure(
+    task: str = typer.Option(..., "--task"),
+    category: str = typer.Option("unknown", "--category"),
+    hypothesis: str = typer.Option(..., "--hypothesis"),
+    attempt: str = typer.Option(..., "--attempt"),
+    outcome: str = typer.Option(..., "--outcome"),
+    lesson: str = typer.Option(..., "--lesson"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Record a failed approach so it is not repeated blindly."""
+    try:
+        nf = _nf(project)
+        record = nf.memory.record_failure(task=task, category=category, hypothesis=hypothesis, attempt=attempt, outcome=outcome, lesson=lesson)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(record)
+    else:
+        typer.echo(f"Recorded {record['id']} ({record['category']})")
+
+
+@memory_app.command("show-handover")
+def memory_handover(project: Optional[str] = typer.Option(None, "--project", "-p")) -> None:
+    """Print the latest session handover."""
+    try:
+        nf = _nf(project)
+        path = nf.config.memory_dir / "sessions" / "latest-handover.md"
+        if not path.exists():
+            typer.echo("No handover recorded yet.")
+            return
+        typer.echo(path.read_text(encoding="utf-8"))
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, False)
+
+
+# --------------------------------------------------------------------------- tech
+@tech_app.command("recommend")
+def tech_recommend(
+    layer: str = typer.Option(..., "--layer", help="backend | frontend | mobile | database | infrastructure"),
+    product_type: str = typer.Option(..., "--product", help=f"Product profile: {', '.join(sorted(PRODUCT_PROFILES))}."),
+    current: str = typer.Option("", "--current", help="Comma-separated current stack technologies."),
+    tdr: bool = typer.Option(False, "--tdr", help="Print a full Technology Decision Record."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Weighted technology recommendation (curated scores, not benchmarks)."""
+    try:
+        selector = TechnologySelector()
+        stack = [c.strip() for c in current.split(",") if c.strip()]
+        rec = selector.recommend(layer, product_type, current_stack=stack)
+    except (KeyError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json({"recommendation": rec.to_dict(), "tdr": rec.to_tdr()})
+    elif tdr:
+        typer.echo(rec.to_tdr())
+    else:
+        typer.echo(rec.to_markdown())
+
+
+@tech_app.command("radar")
+def tech_radar(
+    product_type: str = typer.Option("internal", "--product"),
+    current: str = typer.Option("", "--current", help="Comma-separated current stack technologies."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Print a context-aware technology radar."""
+    try:
+        helper = TechnologyRadar()
+        stack = [c.strip() for c in current.split(",") if c.strip()]
+        radar = helper.build(product_type=product_type, current_stack=stack)
+    except (KeyError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(radar)
+    else:
+        typer.echo(helper.to_markdown(radar))
+
+
+# --------------------------------------------------------------------------- research
+@research_app.command("run")
+def research_run(
+    online: bool = typer.Option(False, "--online", help="Explicitly allow fetching public feeds (default is offline)."),
+    stack: str = typer.Option("", "--stack", help="Comma-separated technologies to prioritise, e.g. django,flutter,python."),
+    limit: int = typer.Option(8, "--limit", help="Max items per source."),
+    feeds_file: Optional[str] = typer.Option(None, "--feeds", help="Custom feeds YAML."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Fetch configured official feeds into the global research archive (deduplicated)."""
+    try:
+        nf = _nf(project)
+        if online:
+            nf.config.allow_network = True
+        tags = [t.strip() for t in stack.split(",") if t.strip()]
+        run = nf.research(online=online, stack_tags=tags, limit_per_source=limit, feeds_file=feeds_file)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(run.to_dict())
+    else:
+        typer.echo(run.to_markdown())
+
+
+@research_app.command("latest")
+def research_latest(
+    limit: int = typer.Option(20, "--limit"),
+    query: str = typer.Option("", "--query", "-q"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show the latest archived research items (from the global archive)."""
+    try:
+        nf = _nf(project)
+        radar = ResearchRadar(nf.config.research_dir)
+        items = radar.search(query, limit=limit) if query else radar.latest(limit=limit)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json([i.to_dict() for i in items])
+    else:
+        for item in items:
+            typer.echo(f"- [{item.relevance_label} {item.relevance_score}] {item.title} — {item.source} ({item.published or 'date unknown'}) {item.link}")
+        if not items:
+            typer.echo("Research archive is empty. Run `neuroforge research run --online`.")
+
+
+@research_app.command("stats")
+def research_stats(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show global research archive statistics."""
+    try:
+        nf = _nf(project)
+        stats = ResearchRadar(nf.config.research_dir).stats()
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(stats)
+    else:
+        typer.echo(json.dumps(stats, ensure_ascii=False, indent=2))
+
+
+def main() -> None:
+    app()
+
+
+if __name__ == "__main__":
+    main()

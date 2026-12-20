@@ -1,0 +1,478 @@
+"""NeuroForge orchestrator: coordinates intelligence engines for a request."""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from .benchmark.harness import BenchmarkHarness
+from .benchmark.tasks import builtin_cases
+from .core.config import NeuroForgeConfig, load_config
+from .core.context import ContextManager, ContextPack
+from .core.events import TraceLogger
+from .core.models import Blueprint, Evidence, ExecutionMode, Finding, RunResult, TestStatus, new_id
+from .core.modes import classify_intent
+from .core.permissions import PermissionManager
+from .core.planner import StrategicPlanner
+from .deployment.capacity import (
+    CapacityInputs,
+    CapacityPlanner,
+    DeploymentAnalyzer,
+    DeploymentReadiness,
+    ScalingRoadmap,
+)
+from .intelligence.architecture import ArchitectureDetector
+from .intelligence.codebase import CodebaseIndex, IndexStats
+from .intelligence.graph import DependencyGraph
+from .intelligence.impact import ImpactAnalyzer
+from .intelligence.root_cause import RootCauseAnalyzer
+from .knowledge.research import FeedSource, ResearchRadar, ResearchRun, load_feed_sources
+from .knowledge.retrieval import KnowledgeEngine, RetrievalHit
+from .knowledge.technology import TechnologyRadar, TechnologySelector
+from .memory.store import ProjectMemory
+from .product.requirements import CompletenessReview, CoverageReview, ProductBlueprint, ProductIntelligence
+from .reporting import build_handover
+from .testing.browser import DEFAULT_VIEWPORTS, BrowserAuditor
+from .testing.quality_gate import QualityGate
+from .testing.runner import CommandTestRunner
+from .testing.security import SecurityScanner
+
+
+def _now_compact() -> str:
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+class NeuroForge:
+    def __init__(self, project_root: str | Path | None = None, *, config: NeuroForgeConfig | None = None) -> None:
+        self.config = config or load_config(project_root)
+        self.config.ensure_state_dirs()
+        self.root = self.config.project_root
+        self.index = CodebaseIndex(
+            self.root,
+            state_dir=self.config.state_dir,
+            max_files=self.config.max_index_files,
+            max_bytes=self.config.max_file_bytes,
+            extra_ignore=self.config.extra_ignore,
+        )
+        self.memory = ProjectMemory(self.config.memory_dir, self.root)
+        self.architecture_detector = ArchitectureDetector()
+        self.product_engine = ProductIntelligence()
+        self.knowledge = KnowledgeEngine()
+        self.planner = StrategicPlanner()
+        self.review = CompletenessReview()
+        self.quality_gate = QualityGate()
+        self.test_runner = CommandTestRunner()
+
+    # ------------------------------------------------------------------ analysis
+    def analyze(self, *, refresh: bool = True) -> dict[str, Any]:
+        started = time.perf_counter()
+        stats = self.index.build(force=False) if (refresh or not self.index.is_built()) else self.index_stats_cached()
+        architecture = self.architecture_detector.detect(self.index)
+        overview = self.index.overview()
+        graph = DependencyGraph.from_index(self.index)
+        self.memory.record_architecture(
+            {
+                "overview": overview,
+                "architecture": architecture.to_dict(),
+                "index": stats.to_dict(),
+                "external_dependencies": graph.external_dependencies(),
+            },
+            source="analyze",
+        )
+        return {
+            "stats": stats.to_dict(),
+            "overview": overview,
+            "architecture": architecture.to_dict(),
+            "architecture_markdown": architecture.to_markdown(),
+            "mermaid": graph.to_mermaid(),
+            "routes": self.index.routes(),
+            "models": self.index.models(),
+            "test_files": self.index.test_files(),
+            "duration_ms": int((time.perf_counter() - started) * 1000),
+        }
+
+    def index_stats_cached(self) -> IndexStats:
+        languages: dict[str, int] = {}
+        for analysis in self.index.load_analyses().values():
+            languages[analysis.language] = languages.get(analysis.language, 0) + 1
+        return IndexStats(
+            total=sum(languages.values()),
+            unchanged=sum(languages.values()),
+            edges=len(self.index.edges()),
+            built_at=self.index.meta("built_at") or "",
+            languages=languages,
+        )
+
+    def impact(self, changed_files: list[str], changed_symbols: list[str] | tuple[str, ...] = (), *, depth: int = 3) -> dict[str, Any]:
+        if not self.index.is_built():
+            self.index.build()
+        report = ImpactAnalyzer(self.index).analyze(changed_files, list(changed_symbols), depth=depth)
+        return {"report": report.to_dict(), "markdown": report.to_markdown()}
+
+    def product(self, request: str) -> dict[str, Any]:
+        if not self.index.is_built():
+            self.index.build()
+        terms = self.index.codebase_terms()
+        blueprint = self.product_engine.analyze(request, terms)
+        coverage = self.review.review(blueprint, terms)
+        return {
+            "blueprint": blueprint.to_dict(),
+            "markdown": blueprint.to_markdown(),
+            "coverage": coverage.to_dict(),
+            "coverage_markdown": coverage.to_markdown(),
+        }
+
+    def knowledge_search(self, query: str, k: int = 4) -> list[RetrievalHit]:
+        return self.knowledge.search(query, k=k)
+
+    def tech_recommend(self, layer: str, product_type: str, current_stack: list[str] | None = None, top_n: int = 4) -> dict[str, Any]:
+        rec = TechnologySelector().recommend(layer, product_type, current_stack=current_stack, top_n=top_n)
+        return {"recommendation": rec.to_dict(), "markdown": rec.to_markdown(), "tdr": rec.to_tdr()}
+
+    def tech_radar(self, product_type: str = "internal", current_stack: list[str] | None = None) -> dict[str, Any]:
+        radar_helper = TechnologyRadar()
+        radar = radar_helper.build(product_type=product_type, current_stack=current_stack)
+        return {"radar": radar, "markdown": radar_helper.to_markdown(radar)}
+
+    def research(
+        self,
+        *,
+        online: bool = False,
+        stack_tags: list[str] | None = None,
+        limit_per_source: int = 8,
+        timeout: int = 12,
+        sources: list[FeedSource] | None = None,
+        feeds_file: str | None = None,
+    ) -> ResearchRun:
+        source_list = sources
+        if source_list is None:
+            path = feeds_file or self.config.research_feeds_file or None
+            source_list = load_feed_sources(path)
+        offline = not online or not self.config.allow_network
+        return ResearchRadar(self.config.research_dir).collect(source_list, stack_tags or [], offline=offline, limit_per_source=limit_per_source, timeout=timeout)
+
+    def capacity(self, inputs: CapacityInputs) -> dict[str, Any]:
+        estimate = CapacityPlanner().estimate(inputs)
+        return {"estimate": estimate.to_dict(), "markdown": estimate.to_markdown()}
+
+    def deployment_report(self, *, product_type: str = "internal") -> dict[str, Any]:
+        if not self.index.is_built():
+            self.index.build()
+        profile = self.architecture_detector.detect(self.index)
+        readiness = DeploymentReadiness().assess(self.root, profile, index=self.index)
+        hints = DeploymentAnalyzer().analyze(self.root, profile)
+        radar = self.tech_radar(product_type, profile.stack_technologies())
+        return {
+            "architecture": profile.to_dict(),
+            "readiness": readiness.to_dict(),
+            "readiness_markdown": readiness.to_markdown(),
+            "runtime_hints": hints,
+            "roadmap": ScalingRoadmap().roadmap(),
+            "radar_markdown": radar["markdown"],
+        }
+
+    def benchmark(self) -> dict[str, Any]:
+        harness = BenchmarkHarness(builtin_cases(), repo_root=Path(__file__).resolve().parents[2], memory=self.memory)
+        report = harness.run()
+        return {"report": report.to_dict(), "markdown": report.to_markdown()}
+
+    # ------------------------------------------------------------------ planning
+    def plan(
+        self,
+        request: str,
+        *,
+        mode: str | None = None,
+        run_tests: bool = False,
+        test_command: str | list[str] | None = None,
+        lint_command: str | list[str] | None = None,
+        write_memory: bool = True,
+    ) -> RunResult:
+        started = time.perf_counter()
+        started_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        intent = classify_intent(request, mode)
+        run_id = new_id("run")
+        trace = TraceLogger(self.config.traces_dir / f"{run_id}.jsonl", run_id=run_id)
+        trace.emit("run.started", mode=intent.mode.value, request_chars=len(request))
+        trace.emit("intent.detected", mode=intent.mode.value, confidence=intent.confidence, signals=intent.signals, explicit=intent.explicit)
+
+        permissions = PermissionManager(
+            allow_local_writes=self.config.allow_local_writes,
+            allow_network=self.config.allow_network,
+            read_only=(intent.mode == ExecutionMode.REPORT),
+        )
+        permissions.require("read.project", str(self.root))
+        permissions.require("write.memory", str(self.config.state_dir))
+
+        stats = self.index.build(force=False)
+        trace.emit("codebase.indexed", total=stats.total, changed=stats.changed, unchanged=stats.unchanged, removed=stats.removed, parse_errors=stats.parse_errors)
+        architecture = self.architecture_detector.detect(self.index)
+        overview = self.index.overview()
+        terms = self.index.codebase_terms()
+        graph = DependencyGraph.from_index(self.index)
+
+        product_bp: ProductBlueprint = self.product_engine.analyze(request, terms)
+        coverage: CoverageReview = self.review.review(product_bp, terms)
+        trace.emit("product.analysed", domains=[d.domain for d in product_bp.domains], requirements=len(product_bp.requirements), discovered=len(product_bp.discovered_requirements))
+
+        relevant = self.index.relevant_files(request, limit=8)
+        try:
+            impact = ImpactAnalyzer(self.index).analyze(relevant, depth=3)
+        except Exception as exc:  # impact failure must not sink the whole plan; record it
+            impact = None
+            trace.emit("impact.failed", error=f"{type(exc).__name__}: {exc}")
+        if impact is not None:
+            trace.emit("impact.analysed", seeds=relevant, risk=impact.risk, dependents=len(impact.direct_dependents) + len(impact.transitive_dependents))
+
+        essential_titles = " ".join(r.title for r in product_bp.essential[:5])
+        hits = self.knowledge.search(f"{request} {essential_titles}".strip(), k=4)
+        memory_hits = self.memory.search(request, limit=5)
+        trace.emit("knowledge.retrieved", hits=len(hits), memory_hits=len(memory_hits))
+
+        blueprint: Blueprint = self.planner.create_blueprint(
+            request=request,
+            mode=intent.mode,
+            intent=intent,
+            overview=overview,
+            architecture=architecture,
+            product=product_bp,
+            coverage=coverage,
+            impact=impact,
+            knowledge_hits=hits,
+            protected_paths=self.config.protected_paths,
+        )
+        context_pack: ContextPack = ContextManager(self.config.max_context_chars).build(
+            request=request,
+            blueprint=blueprint,
+            codebase=self.index,
+            product=product_bp,
+            knowledge_hits=hits,
+            memory_hits=memory_hits,
+            architecture=architecture,
+        )
+        trace.emit("blueprint.created", task_id=blueprint.task_id, affected=len(blueprint.affected_files), context_chars=context_pack.total_chars, dropped=context_pack.dropped)
+
+        # ---- optional command execution (never in Report Mode)
+        evidence: list[Evidence] = []
+        findings: list[Finding] = []
+        gate = None
+        effective_test = test_command if test_command is not None else (self.config.test_command or None)
+        effective_lint = lint_command if lint_command is not None else (self.config.lint_command or None)
+        if run_tests and intent.mode != ExecutionMode.REPORT:
+            permissions.require("run.tests", str(self.root))
+            if effective_test:
+                ev = self.test_runner.run(effective_test, cwd=self.root, name="tests: " + " ".join((effective_test if isinstance(effective_test, list) else [str(effective_test)])[:3]))
+                evidence.append(ev)
+            if effective_lint:
+                ev = self.test_runner.run(effective_lint, cwd=self.root, name="lint: " + " ".join((effective_lint if isinstance(effective_lint, list) else [str(effective_lint)])[:3]))
+                ev.details["role"] = "lint"
+                evidence.append(ev)
+        elif run_tests and intent.mode == ExecutionMode.REPORT:
+            trace.emit("commands.skipped", reason="Report Mode is read-only; no commands executed")
+
+        for ev in evidence:
+            if ev.status == TestStatus.FAILED:
+                findings.append(
+                    Finding(
+                        title=f"Verification command failed: {ev.name}",
+                        severity="high",
+                        category="verification",
+                        message=ev.actual,
+                        evidence=[ev.actual],
+                        blocks_completion=True,
+                    )
+                )
+        if intent.mode == ExecutionMode.REPORT:
+            gate = None
+        else:
+            gate = self.quality_gate.evaluate(
+                evidence, findings, require_tests=True, require_browser=False, require_database=False
+            )
+
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        sections: dict[str, Any] = {
+            "overview": overview,
+            "architecture": architecture.to_dict(),
+            "architecture_markdown": architecture.to_markdown(),
+            "mermaid": graph.to_mermaid(),
+            "product": product_bp.to_dict(),
+            "product_markdown": product_bp.to_markdown(),
+            "coverage": coverage.to_dict(),
+            "coverage_markdown": coverage.to_markdown(),
+            "impact": impact.to_dict() if impact is not None else None,
+            "impact_markdown": impact.to_markdown() if impact is not None else "",
+            "relevant_files_from_request": relevant,
+            "knowledge": [hit.to_dict() for hit in hits],
+            "memory_hits": memory_hits,
+            "context": context_pack.to_dict(),
+            "stats": stats.to_dict(),
+            "external_dependencies": graph.external_dependencies(),
+        }
+        result = RunResult(
+            request=request,
+            project=str(self.root),
+            mode=intent.mode,
+            run_id=run_id,
+            started_at=started_at,
+            duration_ms=duration_ms,
+            intent=intent,
+            sections=sections,
+            blueprint=blueprint,
+            evidence=evidence,
+            findings=findings,
+            gate=gate,
+            events=trace.events,
+        )
+        plan_path = self.config.state_dir / "plans" / f"{blueprint.task_id}.md"
+        plan_path.parent.mkdir(parents=True, exist_ok=True)
+        plan_path.write_text(blueprint.to_markdown(), encoding="utf-8")
+        sections["plan_file"] = str(plan_path)
+
+        # Memory: architecture facts + session + handover. Report Mode only writes .neuroforge state.
+        self.memory.record_architecture({"overview": overview, "architecture": architecture.to_dict()}, source=f"plan:{run_id}")
+        if write_memory:
+            session_files = self.memory.save_session(result.to_dict(), build_handover(result))
+            result.memory_updates.append(f"session saved: {session_files['session_file']}")
+            result.memory_updates.append(f"plan saved: {plan_path}")
+            trace.emit("session.saved", session=session_files["session_file"], handover=session_files["handover_file"])
+        trace.emit("run.finished", duration_ms=duration_ms, gate=gate.status if gate else "not_applicable", evidence=len(evidence))
+        return result
+
+    # ------------------------------------------------------------------ verification
+    def verify(
+        self,
+        *,
+        test_command: str | list[str] | None = None,
+        lint_command: str | list[str] | None = None,
+        browser_url: str | None = None,
+        viewports: list[tuple[str, int, int]] | None = None,
+        screenshot_dir: str | None = None,
+        static_scan: bool = True,
+        require_tests: bool | None = None,
+        require_browser: bool | None = None,
+        require_database: bool = False,
+        findings: list[Finding] | None = None,
+        run_label: str | None = None,
+    ) -> dict[str, Any]:
+        """Execute verification checks and evaluate the Quality Gate. Saves evidence JSON."""
+        effective_test = test_command if test_command is not None else (self.config.test_command or None)
+        effective_lint = lint_command if lint_command is not None else (self.config.lint_command or None)
+        permissions = PermissionManager(allow_local_writes=self.config.allow_local_writes, allow_network=self.config.allow_network, read_only=False)
+        permissions.require("run.tests" if (effective_test or effective_lint) else "read.project", str(self.root))
+        evidence: list[Evidence] = []
+        all_findings: list[Finding] = list(findings or [])
+        if effective_test:
+            ev = self.test_runner.run(effective_test, cwd=self.root, name="tests: " + " ".join((effective_test if isinstance(effective_test, list) else [str(effective_test)])[:3]))
+            evidence.append(ev)
+        if effective_lint:
+            ev = self.test_runner.run(effective_lint, cwd=self.root, name="lint: " + " ".join((effective_lint if isinstance(effective_lint, list) else [str(effective_lint)])[:3]))
+            ev.details["role"] = "lint"
+            evidence.append(ev)
+        if static_scan:
+            permissions.require("read.project", str(self.root))
+            scan_findings = self.scanner_scan()
+            all_findings.extend(scan_findings)
+            blocking = [f for f in scan_findings if f.severity in {"critical", "high"}]
+            evidence.append(
+                Evidence(
+                    kind="static",
+                    name="security static scan (secrets + dangerous patterns)",
+                    status=TestStatus.FAILED if blocking else TestStatus.PASSED,
+                    expected="no critical/high secret or static-security findings",
+                    actual=f"{len(scan_findings)} finding(s): {len(blocking)} high/critical, {len(scan_findings) - len(blocking)} medium/low",
+                    details={"findings": [f.to_dict() for f in scan_findings]},
+                )
+            )
+        if browser_url:
+            permissions.require("browser.local", browser_url)
+            audit = BrowserAuditor().audit(
+                browser_url,
+                viewports=tuple(viewports) if viewports else DEFAULT_VIEWPORTS,
+                screenshot_dir=screenshot_dir or (self.config.evidence_dir / "screenshots"),
+                name=f"browser audit: {browser_url}",
+            )
+            evidence.append(audit.to_evidence())
+            for vp in audit.viewports:
+                for issue in vp.a11y_issues:
+                    all_findings.append(
+                        Finding(
+                            title=f"Accessibility check: {issue.get('rule')}",
+                            severity="low",
+                            category="accessibility",
+                            message=f"{vp.name}: {issue.get('detail')}",
+                            file=browser_url,
+                            blocks_completion=False,
+                        )
+                    )
+
+        failed_checks: list[Finding] = []
+        for ev in evidence:
+            if ev.kind in {"command", "browser"} and ev.status == TestStatus.FAILED:
+                failed_checks.append(
+                    Finding(
+                        title=f"Verification check failed: {ev.name}",
+                        severity="high",
+                        category="verification",
+                        message=ev.actual[:300],
+                        evidence=[ev.actual[:300]],
+                        blocks_completion=True,
+                    )
+                )
+        all_findings.extend(failed_checks)
+        gate = self.quality_gate.evaluate(
+            evidence,
+            all_findings,
+            require_tests=bool(effective_test) if require_tests is None else require_tests,
+            require_browser=bool(browser_url) if require_browser is None else require_browser,
+            require_database=require_database,
+            require_static=static_scan,
+        )
+        payload = {
+            "run_label": run_label or "",
+            "evaluated_at": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "project": str(self.root),
+            "evidence": [ev.to_dict() for ev in evidence],
+            "findings": [f.to_dict() for f in all_findings],
+            "gate": gate.to_dict(),
+        }
+        evidence_file = self.config.evidence_dir / f"{(run_label or _now_compact())}-{new_id('evd').split('-')[1]}.json"
+        evidence_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        return {
+            "status": gate.status,
+            "gate": gate.to_dict(),
+            "gate_markdown": QualityGate.render(gate),
+            "evidence": payload["evidence"],
+            "findings": payload["findings"],
+            "evidence_file": str(evidence_file),
+        }
+
+    def scanner_scan(self) -> list[Finding]:
+        return SecurityScanner().scan_files(self.root)
+
+    def review_changes(
+        self,
+        *,
+        request: str = "",
+        blueprint: Blueprint | None = None,
+        changed_files: list[str] | None = None,
+        evidence: list[Evidence] | None = None,
+        findings: list[Finding] | None = None,
+        require_tests: bool = True,
+    ) -> dict[str, Any]:
+        from .agents.review import IndependentReviewer
+
+        reviewer = IndependentReviewer(self.root)
+        result = reviewer.review(
+            request=request,
+            blueprint=blueprint,
+            changed_files=changed_files,
+            evidence=evidence,
+            findings=findings,
+            require_tests=require_tests,
+        )
+        return {"review": result.to_dict(), "markdown": result.to_markdown()}
+
+    def new_root_cause_analyzer(self) -> RootCauseAnalyzer:
+        return RootCauseAnalyzer()
