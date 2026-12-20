@@ -1,8 +1,11 @@
 # NeuroForge 0.4.0 Implementation Report — Autonomous Software Engineer
 
-**Version:** `0.4.0`  
-**Base:** `0.3.0` (`49f877f` on `main`)  
-**Branch used during work:** `feat/v0.4-autonomous-engineer` (local only; nothing pushed)  
+**Version:** `0.4.0`
+
+**Base:** `0.3.0` (`49f877f` on `main`)
+
+**Branch used during work:** `feat/v0.4-autonomous-engineer` (local only; nothing pushed)
+
 **Date:** 2026-12-21
 
 > NeuroForge is an autonomous, independent, evidence-driven software engineering intelligence. This release extends the v0.3 mission, repair, evidence, identity, universal-language, maturity and Quality Gate layers rather than replacing them. Implemented capabilities below have executable tests; partial/blocked areas are stated explicitly.
@@ -72,6 +75,9 @@
 - Existing v0.3 commands, three modes, config format, mission persistence, 13-state machine and 10-role API remain compatible.
 
 ## 3. Verification
+- **Real online research run** (`research deep ... --online --profile focused --max-queries 14 --max-seconds 45`, question: official Python `tomllib` docs/behavior): `budget_limited`; 14 queries, 119 discovered references, 19 unique, 18 substantively inspected, 18 primary, 1 failed retrieval, unmet target `candidates discovered: 0/3`; saved at `.neuroforge/reports/research_live_v4.json`. This demonstrates real network retrieval and honest non-completion, not a claim of comprehensive research.
+- **Real browser** evidence comes from `tests/test_ui_v4.py` (Playwright Chromium audits/journeys/forms, before/after screenshots and rollback).
+- **Real local research control** evidence comes from `tests/test_deepresearch_v4.py` (scripted providers for numerical/saturation/counter/resume/security scenarios); **real subprocess** capability conformance/security/rollback from `tests/test_capabilities_v4.py`; **real HTTP+Node** cross-layer contract from `tests/test_strategies_v4.py`.
 - New v0.4 test modules (13 files): debugging, strategies, capabilities, business, UI (real Playwright), test intelligence, performance/security, domains, deep research, markets, DEO/harness, frontier/global learning, agents/health/delivery/infrastructure/benchmark — **73 new tests passing** in the targeted run.
 - Full regression/ruff/Node/CLI evidence is recorded in the final handover and `.neuroforge/evidence/`.
 
