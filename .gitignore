@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# NeuroForge local state (project memory, indexes, evidence, test databases)
+.neuroforge/
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+neuroforge.local.json
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local build/demo artifacts (committed evidence lives under docs/evidence)
+artifacts/
+examples/demo_store/*.sqlite*
+
+# Tooling / editors
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.playwright/
+artifacts/tmp/

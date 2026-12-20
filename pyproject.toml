@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuroforge"
+version = "0.1.0"
+description = "NeuroForge: an engineering intelligence layer for AI coding agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "NeuroForge contributors" }]
+keywords = ["ai-agents", "software-engineering", "opencode", "code-intelligence", "testing"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+  "pyyaml>=6.0",
+  "typer>=0.12",
+  "rich>=13.0",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8.0", "ruff>=0.6", "playwright>=1.45"]
+
+[project.scripts]
+neuroforge = "neuroforge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+neuroforge = [
+  "product/packs/*.yaml",
+  "knowledge/corpus/*.md",
+  "knowledge/*.yaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "browser: tests that launch a real browser (Playwright)",
+  "network: tests that may contact external feeds (skipped by default via --online)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# Keep readable typing idioms and intentional behavior; real defects (F/E/B) stay enabled.
+ignore = ["E501", "B008", "UP042", "UP045", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/demo_store/tests/*.py" = ["E402"]
+"examples/sample_django/orders/tests/*.py" = ["E402"]
