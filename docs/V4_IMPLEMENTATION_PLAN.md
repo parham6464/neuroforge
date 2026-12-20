@@ -19,7 +19,18 @@ Extend the existing mission, repair, evidence, maturity, quality-gate, CLI, MCP 
 | Self-engineering | `neuroforge.agents.self_engineering` | Protected policy/config paths, baseline verification, one-time capability feedback retry |
 | Health and delivery | `neuroforge.intelligence.health`, `neuroforge.mission.delivery`, `neuroforge.deployment.infrastructure` | Per-dimension evidence-backed health, adaptive lifecycle phases, infrastructure options with risks |
 | Engineering benchmark | `neuroforge.benchmark.engineering` | Isolated snapshots, hidden tests, three arms, raw results and honest NOT_RUN for unconfigured arms |
+| Deep Engineering Orchestrator (DEO) | `neuroforge.deo` | Always-deep provider-neutral intent analysis, context validation, capability/agent selection, dependency-aware task graph and decision ledger; routed through CLI, MCP and OpenCode |
+| Interactive Engineering Harness | `neuroforge.harness` | Interactive Decision Engine, structured questions, durable interaction states, answer validation, decision ledger, event bus/hooks, CLI/MCP/OpenCode interaction transport |
 | Interfaces | `cli.py`, `mcp.py`, OpenCode plugin | New commands/tools while preserving existing commands and tool contracts |
+
+## Added specifications (DEO + Interactive Harness)
+
+- **DEO:** every incoming engineering interface (CLI, MCP, OpenCode) routes through one Deep Engineering Orchestrator. Deep Engineering is the permanent default, never a shallow mode. Intent analysis combines lexical, contextual, repository-state, permission and consequence signals; explicit Report/Debug/Full Engineering scope and approval boundaries are preserved.
+- **DEO task graph:** tasks carry objective, inputs, responsible agent, required capabilities, evidence requirements, risk, permissions, acceptance criteria, validation procedure, retry policy, rollback and status. Missing capabilities trigger acquisition logic; minimum effective agent set is selected per request.
+- **Fadak-ready reporting:** reports separate current-state findings, verified vs suspected root causes, applied fixes, missing capabilities vs bugs vs proposed features/product ideas, upgrade proposals and verification status. Unverified items are never reported as passed.
+- **Interactive Harness:** provider-independent decision engine evaluates uncertainty dimensions and impact/reversibility; investigates repository evidence before asking; generates short structured questions with options, recommendation, evidence and consequences. Clarification and authorization are separate protocol types.
+- **Durable interaction:** mission states for clarification/human decision/approval/waiting/answer/resolved/resuming, persistent question/decision ledger, answer validation, assumption invalidation, task suspension/continuation, event bus + hooks, context reconstruction after restart/compaction.
+- **Transports:** CLI interactive prompts and non-interactive `--answers-file`/pending-question persistence; MCP structured question/answer tools that honestly report when a client cannot answer interactively; OpenCode uses actual supported question/interaction interface when available, otherwise persists pending questions and reports waiting.
 
 ## Milestones
 
