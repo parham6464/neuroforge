@@ -20,12 +20,18 @@ DEFAULT_STATE_DIR = ".neuroforge"
 
 @dataclass
 class ProviderConfig:
-    kind: str = "openai_compatible"
+    kind: str = "openai_compatible"  # openai_compatible | anthropic | gemini | local
     base_url: str = ""
     model: str = ""
     api_key_env: str = "NEUROFORGE_LLM_API_KEY"
     timeout_seconds: int = 60
     enabled: bool = False
+    max_retries: int = 3
+    backoff_base_seconds: float = 0.5
+    max_tokens: int = 1200
+    temperature: float = 0.2
+    api_version: str = ""
+    pricing: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -44,6 +50,7 @@ class NeuroForgeConfig:
     max_context_chars: int = 48000
     extra_ignore: list[str] = field(default_factory=list)
     provider: ProviderConfig = field(default_factory=ProviderConfig)
+    providers: list[ProviderConfig] = field(default_factory=list)
     research_feeds_file: str = ""
 
     # ------------------------------------------------------------------ helpers
@@ -67,6 +74,10 @@ class NeuroForgeConfig:
     def research_dir(self) -> Path:
         return self.global_home / "research"
 
+    @property
+    def llm_runs_dir(self) -> Path:
+        return self.memory_dir / "llm_runs"
+
     def ensure_state_dirs(self) -> None:
         for path in (
             self.state_dir,
@@ -77,6 +88,7 @@ class NeuroForgeConfig:
             self.evidence_dir,
             self.traces_dir,
             self.research_dir,
+            self.llm_runs_dir,
         ):
             path.mkdir(parents=True, exist_ok=True)
 
@@ -124,17 +136,44 @@ def load_config(project_root: str | Path | None = None) -> NeuroForgeConfig:
     provider_data = data.pop("provider", {}) or {}
     if not isinstance(provider_data, dict):
         raise ConfigError("provider configuration must be an object")
-    provider_fields = {f for f in ProviderConfig.__dataclass_fields__}
-    provider = ProviderConfig(**{k: v for k, v in provider_data.items() if k in provider_fields})
+    provider_fields = set(ProviderConfig.__dataclass_fields__)
+
+    def parse_provider(raw: Any, label: str) -> ProviderConfig:
+        if not isinstance(raw, dict):
+            raise ConfigError(f"{label} configuration must be an object")
+        unknown_provider = set(raw) - provider_fields
+        if unknown_provider:
+            raise ConfigError(f"unknown {label} keys: {', '.join(sorted(unknown_provider))}")
+        return ProviderConfig(**{k: v for k, v in raw.items() if k in provider_fields})
+
+    provider = parse_provider(provider_data, "provider")
+    providers_data = data.pop("providers", []) or []
+    if not isinstance(providers_data, list):
+        raise ConfigError("providers configuration must be a list")
+    providers = [parse_provider(item, "providers[]") for item in providers_data]
     config_values: dict[str, Any] = {k: v for k, v in data.items() if k in known}
     config = NeuroForgeConfig(
         project_root=root,
         state_dir=state_dir,
         global_home=global_home,
         provider=provider,
+        providers=providers,
         **config_values,
     )
     config.allow_network = _bool_env("NEUROFORGE_ALLOW_NETWORK", bool(config.allow_network))
+    # Explicit environment overrides never store or read the API key itself; they only name it.
+    env_overrides = {
+        "kind": "NEUROFORGE_LLM_KIND",
+        "base_url": "NEUROFORGE_LLM_BASE_URL",
+        "model": "NEUROFORGE_LLM_MODEL",
+        "api_key_env": "NEUROFORGE_LLM_API_KEY_ENV",
+    }
+    for field_name, env_name in env_overrides.items():
+        value = os.environ.get(env_name)
+        if value:
+            setattr(config.provider, field_name, value)
+    if os.environ.get("NEUROFORGE_LLM_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}:
+        config.provider.enabled = True
     return config
 
 
@@ -158,7 +197,14 @@ def write_default_config(project_root: str | Path, force: bool = False) -> Path:
             "model": "",
             "api_key_env": "NEUROFORGE_LLM_API_KEY",
             "enabled": False,
+            "timeout_seconds": 60,
+            "max_retries": 3,
+            "backoff_base_seconds": 0.5,
+            "max_tokens": 1200,
+            "temperature": 0.2,
+            "pricing": [],
         },
+        "providers": [],
     }
     config_path.write_text(json.dumps(default, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return config_path

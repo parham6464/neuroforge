@@ -474,5 +474,59 @@ class NeuroForge:
         )
         return {"review": result.to_dict(), "markdown": result.to_markdown()}
 
+    def llm_status(self) -> dict[str, Any]:
+        """Describe configured providers without network calls or exposing secrets."""
+        from .llm.providers import build_provider
+
+        configs = [self.config.provider, *list(self.config.providers or [])]
+        items: list[dict[str, Any]] = []
+        for index, cfg in enumerate(configs):
+            entry: dict[str, Any] = {
+                "role": "default" if index == 0 else f"extra-{index}",
+                "enabled": bool(cfg.enabled),
+                "kind": cfg.kind,
+                "model": cfg.model,
+                "base_url": cfg.base_url,
+                "api_key_env": cfg.api_key_env,
+                "pricing_entries": len(cfg.pricing or []),
+                "max_retries": cfg.max_retries,
+            }
+            try:
+                provider = build_provider(cfg)
+                entry["api_key_present"] = bool(getattr(provider, "api_key", ""))
+                entry["available"] = bool(getattr(provider, "available", False))
+            except Exception as exc:
+                entry["available"] = False
+                entry["error"] = f"{type(exc).__name__}: {exc}"
+            items.append(entry)
+        return {
+            "providers": items,
+            "network_allowed": self.config.allow_network,
+            "note": "API keys are read only from the named environment variables and are never shown or stored.",
+        }
+
+    def llm_run(
+        self,
+        request: str,
+        *,
+        mode: str | None = None,
+        max_steps: int = 6,
+        allowed_tools: list[str] | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        provider: Any = None,
+    ):
+        """Run the LLM-assisted engineering workflow with deterministic context and controlled tools."""
+        from .llm.orchestrator import LLMOrchestrator
+
+        return LLMOrchestrator(self, provider=provider).run(
+            request,
+            mode=mode,
+            max_steps=max_steps,
+            allowed_tools=allowed_tools,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
     def new_root_cause_analyzer(self) -> RootCauseAnalyzer:
         return RootCauseAnalyzer()

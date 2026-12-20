@@ -32,7 +32,7 @@ ACTION_RISKS: dict[str, RiskLevel] = {
     "external.financial": RiskLevel.CRITICAL,
 }
 
-READ_ONLY_ALLOWED = {"read.project", "write.memory"}
+READ_ONLY_ALLOWED = {"read.project", "write.memory", "network.read", "network.research"}
 APPROVAL_REQUIRED = {RiskLevel.HIGH, RiskLevel.CRITICAL}
 
 

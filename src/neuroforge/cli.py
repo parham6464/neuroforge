@@ -30,9 +30,11 @@ app = typer.Typer(add_completion=False, help="NeuroForge: an engineering intelli
 memory_app = typer.Typer(help="Project memory: decisions, failures, sessions and search.", add_completion=False)
 tech_app = typer.Typer(help="Technology selection, decision records and radar.", add_completion=False)
 research_app = typer.Typer(help="Global AI research archive (separate from project memory).", add_completion=False)
+llm_app = typer.Typer(help="Optional LLM providers and model-assisted engineering workflows.", add_completion=False)
 app.add_typer(memory_app, name="memory")
 app.add_typer(tech_app, name="tech")
 app.add_typer(research_app, name="research")
+app.add_typer(llm_app, name="llm")
 
 console = Console()
 
@@ -637,6 +639,83 @@ def tech_radar(
         _emit_json(radar)
     else:
         typer.echo(helper.to_markdown(radar))
+
+
+# --------------------------------------------------------------------------- llm
+@llm_app.command("status")
+def llm_status(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show configured LLM providers (enabled/available/key source) without exposing secrets."""
+    try:
+        nf = _nf(project)
+        data = nf.llm_status()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+        return
+    typer.echo(f"Network access: {'allowed' if data['network_allowed'] else 'blocked (set allow_network or NEUROFORGE_ALLOW_NETWORK=true)'}")
+    for item in data["providers"]:
+        status = "available" if item.get("available") else ("enabled but not ready" if item["enabled"] else "disabled")
+        typer.echo(f"- [{item['role']}] {item['kind']}:{item['model'] or '(no model)'} — {status}; base_url={item['base_url'] or '(default)'}; key env={item['api_key_env']} ({'set' if item.get('api_key_present') else 'not set'}); pricing entries={item['pricing_entries']}")
+        if item.get("error"):
+            typer.echo(f"  error: {item['error']}")
+    typer.echo("Deterministic commands (plan/analyze/verify/...) never require an LLM.")
+
+
+@llm_app.command("ask")
+def llm_ask(
+    request: str = typer.Argument(..., help="Engineering question or task for the model-assisted workflow."),
+    mode: Optional[str] = typer.Option(None, "--mode", "-m", help="report | debug | full_engineering"),
+    max_steps: int = typer.Option(6, "--max-steps", help="Maximum model steps (1-20)."),
+    allow_tool: list[str] = typer.Option([], "--allow-tool", help="Restrict the model to these tool names (repeatable)."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run the model-assisted workflow: deterministic context, permission-checked tools, structured summary."""
+    try:
+        nf = _nf(project)
+        result = nf.llm_run(request, mode=mode, max_steps=max_steps, allowed_tools=list(allow_tool) if allow_tool else None)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result.to_dict())
+    else:
+        typer.echo(result.to_markdown())
+    if result.status != "completed":
+        raise typer.Exit(code=1)
+
+
+@llm_app.command("models")
+def llm_models(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Discover models from the configured provider (requires network access and credentials)."""
+    try:
+        nf = _nf(project)
+        from .core.permissions import PermissionManager
+        from .llm.providers import build_provider
+
+        PermissionManager(allow_network=nf.config.allow_network).require("network.read", nf.config.provider.base_url or "provider")
+        provider = build_provider(nf.config.provider)
+        if not provider.available:
+            raise ValueError("LLM provider is not ready; run `neuroforge llm status`")
+        models = provider.list_models()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json({"provider": provider.name, "models": models})
+    else:
+        for model in models:
+            typer.echo(model)
+        if not models:
+            typer.echo("Provider returned no models.")
 
 
 # --------------------------------------------------------------------------- research
