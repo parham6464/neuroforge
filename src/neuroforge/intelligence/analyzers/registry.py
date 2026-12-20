@@ -19,6 +19,8 @@ _EXTENSIONS: dict[str, str] = {
     ".cjs": "javascript",
     ".ts": "typescript",
     ".tsx": "typescript",
+    ".mts": "typescript",
+    ".cts": "typescript",
     ".dart": "dart",
     ".go": "go",
     ".rs": "rust",

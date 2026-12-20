@@ -58,6 +58,17 @@ class ModelInfo:
 
 
 @dataclass
+class ApiCallInfo:
+    method: str
+    path: str
+    line: int = 0
+    client: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class FileAnalysis:
     path: str
     language: str
@@ -70,6 +81,8 @@ class FileAnalysis:
     exports: list[str] = field(default_factory=list)
     doc: str = ""
     parse_error: str | None = None
+    api_calls: list[ApiCallInfo] = field(default_factory=list)
+    analyzer: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -86,6 +99,8 @@ class FileAnalysis:
             "routes": [r.to_dict() for r in self.routes],
             "models": [m.to_dict() for m in self.models],
             "exports": self.exports,
+            "api_calls": [c.to_dict() for c in self.api_calls],
+            "analyzer": self.analyzer,
         }
 
     @classmethod
@@ -102,6 +117,8 @@ class FileAnalysis:
             exports=data.get("exports", []),
             doc=data.get("doc", ""),
             parse_error=data.get("parse_error"),
+            api_calls=[ApiCallInfo(**c) for c in data.get("api_calls", [])],
+            analyzer=data.get("analyzer", ""),
         )
 
 

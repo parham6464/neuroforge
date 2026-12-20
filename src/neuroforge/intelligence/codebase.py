@@ -121,7 +121,7 @@ def _resolve_python(ref: ImportRef, importer: str, files: set[str]) -> str | Non
     return None
 
 
-_JS_EXTS = ("", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte", ".json", ".css", ".scss", ".less")
+_JS_EXTS = ("", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".vue", ".svelte", ".json", ".css", ".scss", ".less")
 
 
 def _resolve_js(ref: ImportRef, importer: str, files: set[str]) -> str | None:
@@ -134,13 +134,44 @@ def _resolve_js(ref: ImportRef, importer: str, files: set[str]) -> str | None:
     else:
         return None
     for candidate in bases:
-        for ext in _JS_EXTS:
-            if candidate + ext in files:
-                return candidate + ext
-        for ext in _JS_EXTS[1:]:
-            if f"{candidate}/index{ext}" in files:
-                return f"{candidate}/index{ext}"
+        # TypeScript ESM often imports "./foo.js" while the source is foo.ts/tsx.
+        options = [candidate]
+        if candidate.endswith((".js", ".jsx", ".mjs", ".cjs")):
+            stem = candidate.rsplit(".", 1)[0]
+            options += [stem + ".ts", stem + ".tsx", stem + ".mts", stem + ".cts"]
+        for base_candidate in options:
+            for ext in _JS_EXTS:
+                if base_candidate + ext in files:
+                    return base_candidate + ext
+            for ext in _JS_EXTS[1:]:
+                if f"{base_candidate}/index{ext}" in files:
+                    return f"{base_candidate}/index{ext}"
     return None
+
+
+def _api_path_key(path: str) -> str:
+    """Normalise route/call paths so :id, {id}, <int:id> and /x/ all compare equal."""
+    value = (path or "").split("?", 1)[0].split("#", 1)[0]
+    if value.startswith(("http://", "https://")):
+        from urllib.parse import urlsplit
+
+        value = urlsplit(value).path or "/"
+    segments = []
+    for segment in value.strip("/").split("/"):
+        if not segment:
+            continue
+        if segment.startswith(":") or (segment.startswith("{") and segment.endswith("}")) or (segment.startswith("<") and segment.endswith(">")):
+            segments.append("*")
+        elif re.fullmatch(r"\d+", segment):
+            segments.append("*")
+        else:
+            segments.append(segment.lower())
+    return "/" + "/".join(segments)
+
+
+def _method_matches(call_method: str, route_method: str) -> bool:
+    call_method, route_method = (call_method or "GET").upper(), (route_method or "*").upper()
+    return route_method in {"*", "ANY", call_method} or call_method in {"*", "ANY"}
 
 
 def _resolve_dart(ref: ImportRef, importer: str, files: set[str]) -> str | None:
@@ -327,6 +358,26 @@ class CodebaseIndex:
                     target = route.handler[len("include:") :].replace(".", "/") + ".py"
                     if target in known and target != rel:
                         edges.append((rel, target, "include"))
+        # Cross-language API contract edges: frontend/dart callers -> backend route files.
+        backend_routes: list[tuple[str, str, str]] = []
+        for rel, analysis in analyses.items():
+            for route in analysis.routes:
+                key = _api_path_key(route.path)
+                if key != "/":
+                    backend_routes.append((key, route.method, rel))
+        seen_api_pairs: set[tuple[str, str]] = set()
+        for rel, analysis in analyses.items():
+            for call in analysis.api_calls:
+                key = _api_path_key(call.path)
+                if key == "/":
+                    continue
+                for route_key, route_method, route_file in backend_routes:
+                    if route_file == rel or route_key != key or not _method_matches(call.method, route_method):
+                        continue
+                    pair = (rel, route_file)
+                    if pair not in seen_api_pairs:
+                        seen_api_pairs.add(pair)
+                        edges.append((rel, route_file, "api_contract"))
         with conn:
             conn.execute("DELETE FROM files")
             conn.executemany(
@@ -399,6 +450,16 @@ class CodebaseIndex:
             for model in a.models:
                 result.append({"file": rel, **model.to_dict()})
         return sorted(result, key=lambda m: (m["name"], m["file"]))
+
+    def api_calls(self) -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = []
+        for rel, a in self.load_analyses().items():
+            for call in a.api_calls:
+                result.append({"file": rel, **call.to_dict()})
+        return sorted(result, key=lambda c: (c["path"], c["file"], c["line"]))
+
+    def api_contract_edges(self) -> list[tuple[str, str, str]]:
+        return [edge for edge in self.edges() if edge[2] == "api_contract"]
 
     def find_symbols(self, name: str, kind: str | None = None) -> list[dict[str, Any]]:
         needle = name.lower()
@@ -510,6 +571,9 @@ class CodebaseIndex:
             "test_file_count": len(tests),
             "test_files": tests[:30],
             "edge_count": len(self.edges()),
+            "api_call_count": sum(len(a.api_calls) for a in analyses.values()),
+            "api_contract_edge_count": sum(1 for edge in self.edges() if edge[2] == "api_contract"),
+            "symbol_engines": dict(Counter((a.analyzer or "unknown") for a in analyses.values() if a.language in {"javascript", "typescript", "dart"})),
             "parse_errors": parse_errors[:30],
             "largest_files": sorted(
                 ({"file": rel, "size": a.size, "language": a.language} for rel, a in analyses.items()),
