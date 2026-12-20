@@ -641,17 +641,15 @@ class EvalSuiteRunner:
                 "runner_errors": sum(1 for r in config_results if r.status in {"runner_error", "timeout"}),
                 "tokens_known_tasks": sum(1 for r in config_results if r.usage_known),
             }
-            def mean_metric(key: str) -> float | None:
-                values = [r.metrics[key] for r in config_results if key in r.metrics]
-                return round(sum(values) / len(values), 4) if values else None
-            for key, summary_key in (
+            for metric_key, summary_key in (
                 ("regression_rate", "regression_rate_mean"),
                 ("hidden_test_pass_rate", "hidden_test_pass_rate_mean"),
                 ("hidden_requirement_discovery", "hidden_requirement_discovery_mean"),
                 ("requirement_coverage", "requirement_coverage_mean"),
                 ("deferred_quality_findings", "deferred_quality_findings_mean"),
             ):
-                entry[summary_key] = mean_metric(key)
+                values = [r.metrics[metric_key] for r in config_results if metric_key in r.metrics]
+                entry[summary_key] = round(sum(values) / len(values), 4) if values else None
             known_usage = [r for r in config_results if r.usage_known]
             if known_usage and len(known_usage) == total:
                 entry["input_tokens_total"] = sum(int(r.usage.get("input_tokens", 0)) for r in known_usage)

@@ -937,7 +937,8 @@ def eval_run(
 ) -> None:
     """Run configured agent commands on isolated task workspaces and evaluate hidden acceptance checks."""
     try:
-        from .benchmark.llm_harness import EvalSuiteRunner, get_task as select_task, load_eval_configs
+        from .benchmark.llm_harness import EvalSuiteRunner, load_eval_configs
+        from .benchmark.llm_harness import get_task as select_task
 
         configs = load_eval_configs(configs_file)
         selected = [item.strip() for item in tasks.split(",") if item.strip()] or None
