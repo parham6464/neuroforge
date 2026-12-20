@@ -1,0 +1,2501 @@
+{
+  "generated_for_version": "0.3.0",
+  "project": "D:\\neuroforge",
+  "conformance_duration_seconds": 181.04,
+  "reports": [
+    {
+      "adapter_id": "python",
+      "maturity": {
+        "adapter_id": "python",
+        "display_name": "Python",
+        "declared_version": "3.0.0",
+        "level": 5,
+        "level_name": "L5 Autonomous Engineering",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.py -> python"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "python: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 3,
+            "level_name": "L3 Semantic Intelligence",
+            "status": "SUPPORTED",
+            "evidence": [
+              "python: indexed 1 symbol(s) with source line(s)"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "SUPPORTED",
+            "evidence": [
+              "executed: python -m pytest on isolated fixture (exit=0)",
+              ".                                                                        [100%] 1 passed in 0.11s"
+            ],
+            "toolchain_version": "Python 3.13.3",
+            "tested_version": "pytest 9.2.0",
+            "notes": "real subprocess; no project source modified"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 5,
+            "level_name": "L5 Autonomous Engineering",
+            "status": "SUPPORTED",
+            "evidence": [
+              "isolated fixture: failing regression test reproduced BOM defect before repair",
+              "repair engine selected encoding.bom candidate and applied it transactionally",
+              "targeted py_compile and broader pytest passed after repair",
+              "independent diff review approved; no protected file changed"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "verified BOM defect class only; other repair categories require their own probes"
+          }
+        ],
+        "toolchain_versions": {
+          "native_execution": "Python 3.13.3"
+        },
+        "tested_versions": {
+          "native_execution": "pytest 9.2.0"
+        },
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "python",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.py -> python"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "python",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "python: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "python",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "python: indexed 1 symbol(s) with source line(s)"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "python",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "executed: python -m pytest on isolated fixture (exit=0)",
+            ".                                                                        [100%] 1 passed in 0.11s"
+          ],
+          "toolchain_version": "Python 3.13.3",
+          "tested_version": "pytest 9.2.0",
+          "note": "real subprocess; no project source modified"
+        },
+        {
+          "adapter_id": "python",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "isolated fixture: failing regression test reproduced BOM defect before repair",
+            "repair engine selected encoding.bom candidate and applied it transactionally",
+            "targeted py_compile and broader pytest passed after repair",
+            "independent diff review approved; no protected file changed"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "verified BOM defect class only; other repair categories require their own probes"
+        }
+      ]
+    },
+    {
+      "adapter_id": "javascript_typescript",
+      "maturity": {
+        "adapter_id": "javascript_typescript",
+        "display_name": "JavaScript / TypeScript",
+        "declared_version": "3.0.0",
+        "level": 4,
+        "level_name": "L4 Native Engineering Execution",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.js -> javascript",
+              "sample.ts -> typescript"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "javascript: 1 symbol(s), locations preserved",
+              "typescript: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 3,
+            "level_name": "L3 Semantic Intelligence",
+            "status": "SUPPORTED",
+            "evidence": [
+              "javascript: indexed 1 symbol(s) with source line(s)",
+              "typescript: indexed 1 symbol(s) with source line(s)"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "SUPPORTED",
+            "evidence": [
+              "executed: node --test on isolated fixture (exit=0)",
+              "TAP version 13 # Subtest: native conformance ok 1 - native conformance   ---   duration_ms: 12.9866   ... 1..1 # tests 1 # suites 0 # pass 1 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 1548.8602"
+            ],
+            "toolchain_version": "v22.11.0",
+            "tested_version": "node v22.11.0",
+            "notes": "real subprocess; no package install"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 5,
+            "level_name": "L5 Autonomous Engineering",
+            "status": "NOT_RUN",
+            "evidence": [
+              "autonomous repair conformance was not executed; declared repair categories are not a claim"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "run_repairs=true with a supported probe"
+          }
+        ],
+        "toolchain_versions": {
+          "native_execution": "v22.11.0"
+        },
+        "tested_versions": {
+          "native_execution": "node v22.11.0"
+        },
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "javascript_typescript",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.js -> javascript",
+            "sample.ts -> typescript"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "javascript_typescript",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "javascript: 1 symbol(s), locations preserved",
+            "typescript: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "javascript_typescript",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "javascript: indexed 1 symbol(s) with source line(s)",
+            "typescript: indexed 1 symbol(s) with source line(s)"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "javascript_typescript",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "executed: node --test on isolated fixture (exit=0)",
+            "TAP version 13 # Subtest: native conformance ok 1 - native conformance   ---   duration_ms: 12.9866   ... 1..1 # tests 1 # suites 0 # pass 1 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 1548.8602"
+          ],
+          "toolchain_version": "v22.11.0",
+          "tested_version": "node v22.11.0",
+          "note": "real subprocess; no package install"
+        },
+        {
+          "adapter_id": "javascript_typescript",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_RUN",
+          "declared": true,
+          "evidence": [
+            "autonomous repair conformance was not executed; declared repair categories are not a claim"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "run_repairs=true with a supported probe"
+        }
+      ]
+    },
+    {
+      "adapter_id": "dart",
+      "maturity": {
+        "adapter_id": "dart",
+        "display_name": "Dart / Flutter",
+        "declared_version": "3.0.0",
+        "level": 4,
+        "level_name": "L4 Native Engineering Execution",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.dart -> dart"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "dart: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 3,
+            "level_name": "L3 Semantic Intelligence",
+            "status": "SUPPORTED",
+            "evidence": [
+              "dart: indexed 1 symbol(s) with source line(s)"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "SUPPORTED",
+            "evidence": [
+              "executed: dart analyze on isolated fixture (exit=0)",
+              "Analyzing sample.dart... No issues found!"
+            ],
+            "toolchain_version": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\"",
+            "tested_version": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\"",
+            "notes": "real static analysis, not a package test"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {
+          "native_execution": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\""
+        },
+        "tested_versions": {
+          "native_execution": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\""
+        },
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "dart",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.dart -> dart"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "dart",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "dart: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "dart",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "dart: indexed 1 symbol(s) with source line(s)"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "dart",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "executed: dart analyze on isolated fixture (exit=0)",
+            "Analyzing sample.dart... No issues found!"
+          ],
+          "toolchain_version": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\"",
+          "tested_version": "Dart SDK version: 3.6.0-216.1.beta (beta) (Wed Sep 4 14:34:46 2024 -0700) on \"windows_x64\"",
+          "note": "real static analysis, not a package test"
+        },
+        {
+          "adapter_id": "dart",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "go",
+      "maturity": {
+        "adapter_id": "go",
+        "display_name": "Go",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.go -> go"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "go: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "BLOCKED",
+            "evidence": [
+              "go executable not found"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "Go toolchain required"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "go",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.go -> go"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "go",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "go: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "go",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "go",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "BLOCKED",
+          "declared": true,
+          "evidence": [
+            "go executable not found"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "Go toolchain required"
+        },
+        {
+          "adapter_id": "go",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "rust",
+      "maturity": {
+        "adapter_id": "rust",
+        "display_name": "Rust",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.rs -> rust"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "rust: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "BLOCKED",
+            "evidence": [
+              "none of the native tools are on PATH: cargo check, cargo test, cargo clippy, cargo fmt, cargo audit"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "native toolchain not available in this environment"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "rust",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.rs -> rust"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "rust",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "rust: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "rust",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "rust",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "BLOCKED",
+          "declared": true,
+          "evidence": [
+            "none of the native tools are on PATH: cargo check, cargo test, cargo clippy, cargo fmt, cargo audit"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "native toolchain not available in this environment"
+        },
+        {
+          "adapter_id": "rust",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "java_kotlin",
+      "maturity": {
+        "adapter_id": "java_kotlin",
+        "display_name": "Java / Kotlin",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "Sample.java -> java",
+              "Sample.kt -> kotlin"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "java: 1 symbol(s), locations preserved",
+              "kotlin: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "NOT_RUN",
+            "evidence": [
+              "native tools found: javac; no isolated execution probe is registered for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "tool presence is not execution evidence"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "java_kotlin",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "Sample.java -> java",
+            "Sample.kt -> kotlin"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "java_kotlin",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "java: 1 symbol(s), locations preserved",
+            "kotlin: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "java_kotlin",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "java_kotlin",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_RUN",
+          "declared": true,
+          "evidence": [
+            "native tools found: javac; no isolated execution probe is registered for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "tool presence is not execution evidence"
+        },
+        {
+          "adapter_id": "java_kotlin",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "c_cpp",
+      "maturity": {
+        "adapter_id": "c_cpp",
+        "display_name": "C / C++",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.c -> c",
+              "sample.cpp -> cpp",
+              "sample.m -> objective-c"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "c: 1 symbol(s), locations preserved",
+              "cpp: 1 symbol(s), locations preserved",
+              "objective-c: 2 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "BLOCKED",
+            "evidence": [
+              "gcc/clang not found"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "C compiler required"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "c_cpp",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.c -> c",
+            "sample.cpp -> cpp",
+            "sample.m -> objective-c"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "c_cpp",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "c: 1 symbol(s), locations preserved",
+            "cpp: 1 symbol(s), locations preserved",
+            "objective-c: 2 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "c_cpp",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "c_cpp",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "BLOCKED",
+          "declared": true,
+          "evidence": [
+            "gcc/clang not found"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "C compiler required"
+        },
+        {
+          "adapter_id": "c_cpp",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "csharp",
+      "maturity": {
+        "adapter_id": "csharp",
+        "display_name": "C# / .NET",
+        "declared_version": "3.0.0",
+        "level": 1,
+        "level_name": "L1 Recognition",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "Sample.cs -> csharp",
+              "Sample.fs -> fsharp"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "PARTIAL",
+            "evidence": [
+              "csharp: 1 symbol(s), locations preserved",
+              "fsharp: parsed with lexical coverage but no structural symbols"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "fsharp: parsed with lexical coverage but no structural symbols"
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "NOT_RUN",
+            "evidence": [
+              "native tools found: dotnet; no isolated execution probe is registered for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "tool presence is not execution evidence"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "csharp",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "Sample.cs -> csharp",
+            "Sample.fs -> fsharp"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "csharp",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "PARTIAL",
+          "declared": true,
+          "evidence": [
+            "csharp: 1 symbol(s), locations preserved",
+            "fsharp: parsed with lexical coverage but no structural symbols"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "fsharp: parsed with lexical coverage but no structural symbols"
+        },
+        {
+          "adapter_id": "csharp",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "csharp",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_RUN",
+          "declared": true,
+          "evidence": [
+            "native tools found: dotnet; no isolated execution probe is registered for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "tool presence is not execution evidence"
+        },
+        {
+          "adapter_id": "csharp",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "php",
+      "maturity": {
+        "adapter_id": "php",
+        "display_name": "PHP",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.php -> php"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "php: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "adapter does not declare native build/test execution"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "php",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.php -> php"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "php",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "php: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "php",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "php",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "adapter does not declare native build/test execution"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "php",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "ruby",
+      "maturity": {
+        "adapter_id": "ruby",
+        "display_name": "Ruby",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.rb -> ruby"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "ruby: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "adapter does not declare native build/test execution"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "ruby",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.rb -> ruby"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "ruby",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "ruby: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "ruby",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "ruby",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "adapter does not declare native build/test execution"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "ruby",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "swift",
+      "maturity": {
+        "adapter_id": "swift",
+        "display_name": "Swift",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "Sample.swift -> swift"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "swift: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "BLOCKED",
+            "evidence": [
+              "none of the native tools are on PATH: swift, swift build, swift test, swiftlint, xcodebuild"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "native toolchain not available in this environment"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "swift",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "Sample.swift -> swift"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "swift",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "swift: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "swift",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "swift",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "BLOCKED",
+          "declared": true,
+          "evidence": [
+            "none of the native tools are on PATH: swift, swift build, swift test, swiftlint, xcodebuild"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "native toolchain not available in this environment"
+        },
+        {
+          "adapter_id": "swift",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "sql",
+      "maturity": {
+        "adapter_id": "sql",
+        "display_name": "SQL",
+        "declared_version": "3.0.0",
+        "level": 1,
+        "level_name": "L1 Recognition",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.sql -> sql",
+              "sample.plsql -> plsql",
+              "sample.tsql -> tsql",
+              "sample.pgsql -> plpgsql"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "sql: parsed with lexical coverage but no structural symbols",
+              "plsql: parsed with lexical coverage but no structural symbols",
+              "tsql: parsed with lexical coverage but no structural symbols",
+              "plpgsql: parsed with lexical coverage but no structural symbols"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "sql: parsed with lexical coverage but no structural symbols; plsql: parsed with lexical coverage but no structural symbols; tsql: parsed with lexical coverage but no structural symbols; plpgsql: parsed with lexical coverage but no structural symbols"
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "adapter does not declare native build/test execution"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "sql",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.sql -> sql",
+            "sample.plsql -> plsql",
+            "sample.tsql -> tsql",
+            "sample.pgsql -> plpgsql"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "sql",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "NOT_SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sql: parsed with lexical coverage but no structural symbols",
+            "plsql: parsed with lexical coverage but no structural symbols",
+            "tsql: parsed with lexical coverage but no structural symbols",
+            "plpgsql: parsed with lexical coverage but no structural symbols"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "sql: parsed with lexical coverage but no structural symbols; plsql: parsed with lexical coverage but no structural symbols; tsql: parsed with lexical coverage but no structural symbols; plpgsql: parsed with lexical coverage but no structural symbols"
+        },
+        {
+          "adapter_id": "sql",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "sql",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "adapter does not declare native build/test execution"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "sql",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "smart_contracts",
+      "maturity": {
+        "adapter_id": "smart_contracts",
+        "display_name": "Solidity / Vyper / Move / Cairo",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "Sample.sol -> solidity",
+              "sample.vy -> vyper",
+              "sample.move -> move",
+              "sample.cairo -> cairo"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "solidity: 2 symbol(s), locations preserved",
+              "vyper: 1 symbol(s), locations preserved",
+              "move: 1 symbol(s), locations preserved",
+              "cairo: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "adapter does not declare native build/test execution"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "smart_contracts",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "Sample.sol -> solidity",
+            "sample.vy -> vyper",
+            "sample.move -> move",
+            "sample.cairo -> cairo"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "smart_contracts",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "solidity: 2 symbol(s), locations preserved",
+            "vyper: 1 symbol(s), locations preserved",
+            "move: 1 symbol(s), locations preserved",
+            "cairo: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "smart_contracts",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "smart_contracts",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "adapter does not declare native build/test execution"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "smart_contracts",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "gdscript",
+      "maturity": {
+        "adapter_id": "gdscript",
+        "display_name": "GDScript / Godot",
+        "declared_version": "3.0.0",
+        "level": 2,
+        "level_name": "L2 Parsing",
+        "status": "PARTIAL",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.gd -> gdscript"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 2,
+            "level_name": "L2 Parsing",
+            "status": "SUPPORTED",
+            "evidence": [
+              "gdscript: 1 symbol(s), locations preserved"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 4,
+            "level_name": "L4 Native Engineering Execution",
+            "status": "BLOCKED",
+            "evidence": [
+              "none of the native tools are on PATH: godot, gdlint, gdformat"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "native toolchain not available in this environment"
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "gdscript",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.gd -> gdscript"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "gdscript",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "gdscript: 1 symbol(s), locations preserved"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "gdscript",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "gdscript",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "BLOCKED",
+          "declared": true,
+          "evidence": [
+            "none of the native tools are on PATH: godot, gdlint, gdformat"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "native toolchain not available in this environment"
+        },
+        {
+          "adapter_id": "gdscript",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "adapter_id": "shell",
+      "maturity": {
+        "adapter_id": "shell",
+        "display_name": "Shell and PowerShell",
+        "declared_version": "3.0.0",
+        "level": 1,
+        "level_name": "L1 Recognition",
+        "status": "SUPPORTED",
+        "capabilities": [
+          {
+            "capability": "recognition",
+            "level": 1,
+            "level_name": "L1 Recognition",
+            "status": "SUPPORTED",
+            "evidence": [
+              "sample.sh -> bash",
+              "sample.ps1 -> powershell"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "parsing",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "bash: parsed with lexical coverage but no structural symbols",
+              "powershell: parsed with lexical coverage but no structural symbols"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": "bash: parsed with lexical coverage but no structural symbols; powershell: parsed with lexical coverage but no structural symbols"
+          },
+          {
+            "capability": "semantic",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "semantic analysis not declared; conservative lexical coverage only"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "native_execution",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "adapter does not declare native build/test execution"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          },
+          {
+            "capability": "autonomous_engineering",
+            "level": 0,
+            "level_name": "Not supported",
+            "status": "NOT_SUPPORTED",
+            "evidence": [
+              "no repair provider declared for this adapter"
+            ],
+            "toolchain_version": null,
+            "tested_version": null,
+            "notes": ""
+          }
+        ],
+        "toolchain_versions": {},
+        "tested_versions": {},
+        "notes": []
+      },
+      "checks": [
+        {
+          "adapter_id": "shell",
+          "capability": "recognition",
+          "target_level": 1,
+          "name": "detect declared language/file type from representative fixture",
+          "status": "SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "sample.sh -> bash",
+            "sample.ps1 -> powershell"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "shell",
+          "capability": "parsing",
+          "target_level": 2,
+          "name": "parse representative fixtures and inspect structural symbols",
+          "status": "NOT_SUPPORTED",
+          "declared": true,
+          "evidence": [
+            "bash: parsed with lexical coverage but no structural symbols",
+            "powershell: parsed with lexical coverage but no structural symbols"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": "bash: parsed with lexical coverage but no structural symbols; powershell: parsed with lexical coverage but no structural symbols"
+        },
+        {
+          "adapter_id": "shell",
+          "capability": "semantic",
+          "target_level": 3,
+          "name": "index symbols and structural relationships",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "semantic analysis not declared; conservative lexical coverage only"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "shell",
+          "capability": "native_execution",
+          "target_level": 4,
+          "name": "execute native tool against isolated fixture",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "adapter does not declare native build/test execution"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        },
+        {
+          "adapter_id": "shell",
+          "capability": "autonomous_engineering",
+          "target_level": 5,
+          "name": "discover, repair, regress and verify an isolated defect",
+          "status": "NOT_SUPPORTED",
+          "declared": false,
+          "evidence": [
+            "no repair provider declared for this adapter"
+          ],
+          "toolchain_version": null,
+          "tested_version": null,
+          "note": ""
+        }
+      ]
+    }
+  ],
+  "detected_project_languages": [
+    {
+      "language": "python",
+      "source_files": 109,
+      "test_files": 38
+    },
+    {
+      "language": "javascript",
+      "source_files": 2,
+      "test_files": 3
+    },
+    {
+      "language": "powershell",
+      "source_files": 2,
+      "test_files": 0
+    },
+    {
+      "language": "dart",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "go",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "php",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "ruby",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "solidity",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "swift",
+      "source_files": 0,
+      "test_files": 1
+    },
+    {
+      "language": "typescript",
+      "source_files": 0,
+      "test_files": 1
+    }
+  ],
+  "framework_coverage_count": 40,
+  "recognized_language_specs": 73,
+  "fixture_discovery_ms": {
+    "cpp_cmake": 430.6,
+    "csharp_aspnet": 30.1,
+    "dart_flutter": 107.8,
+    "gdscript_godot": 211.9,
+    "go_gin": 189.1,
+    "java_spring": 297.1,
+    "javascript_react": 367.0,
+    "kotlin_compose": 385.8,
+    "php_laravel": 449.8,
+    "polyglot_mixed": 651.1,
+    "python_django": 261.3,
+    "ruby_rails": 298.6,
+    "rust_axum": 307.2,
+    "solidity_foundry": 281.2,
+    "sql_analytics": 223.4,
+    "swift_swiftui": 328.3
+  },
+  "fixture_inventory": {
+    "cpp_cmake": {
+      "primary_language": "cpp",
+      "is_polyglot": false,
+      "frameworks": [],
+      "components": 1
+    },
+    "csharp_aspnet": {
+      "primary_language": "csharp",
+      "is_polyglot": false,
+      "frameworks": [
+        "ASP.NET Core"
+      ],
+      "components": 1
+    },
+    "dart_flutter": {
+      "primary_language": "dart",
+      "is_polyglot": false,
+      "frameworks": [
+        "Flutter"
+      ],
+      "components": 1
+    },
+    "gdscript_godot": {
+      "primary_language": "gdscript",
+      "is_polyglot": false,
+      "frameworks": [
+        "Godot"
+      ],
+      "components": 1
+    },
+    "go_gin": {
+      "primary_language": "go",
+      "is_polyglot": false,
+      "frameworks": [
+        "Gin"
+      ],
+      "components": 1
+    },
+    "java_spring": {
+      "primary_language": "java",
+      "is_polyglot": false,
+      "frameworks": [
+        "Spring Boot"
+      ],
+      "components": 1
+    },
+    "javascript_react": {
+      "primary_language": "typescript",
+      "is_polyglot": true,
+      "frameworks": [
+        "React"
+      ],
+      "components": 1
+    },
+    "kotlin_compose": {
+      "primary_language": "kotlin",
+      "is_polyglot": false,
+      "frameworks": [
+        "Jetpack Compose"
+      ],
+      "components": 1
+    },
+    "php_laravel": {
+      "primary_language": "php",
+      "is_polyglot": false,
+      "frameworks": [
+        "Laravel"
+      ],
+      "components": 1
+    },
+    "polyglot_mixed": {
+      "primary_language": "javascript",
+      "is_polyglot": true,
+      "frameworks": [
+        "Flask",
+        "Flutter",
+        "React"
+      ],
+      "components": 4
+    },
+    "python_django": {
+      "primary_language": "python",
+      "is_polyglot": false,
+      "frameworks": [
+        "Django"
+      ],
+      "components": 1
+    },
+    "ruby_rails": {
+      "primary_language": "ruby",
+      "is_polyglot": false,
+      "frameworks": [
+        "Ruby on Rails"
+      ],
+      "components": 1
+    },
+    "rust_axum": {
+      "primary_language": "rust",
+      "is_polyglot": false,
+      "frameworks": [
+        "Axum"
+      ],
+      "components": 1
+    },
+    "solidity_foundry": {
+      "primary_language": "solidity",
+      "is_polyglot": false,
+      "frameworks": [
+        "Foundry (Solidity)"
+      ],
+      "components": 1
+    },
+    "sql_analytics": {
+      "primary_language": "sql",
+      "is_polyglot": false,
+      "frameworks": [],
+      "components": 1
+    },
+    "swift_swiftui": {
+      "primary_language": "swift",
+      "is_polyglot": false,
+      "frameworks": [
+        "SwiftUI"
+      ],
+      "components": 1
+    }
+  }
+}

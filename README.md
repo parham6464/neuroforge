@@ -10,11 +10,11 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 
 | | |
 |---|---|
-| **Version** | `0.2.0` (alpha; LLM layer, Tree-sitter, cost/runbooks, eval harness, live-validated OpenCode V2 plugin + MCP) |
+| **Version** | `0.3.0` (alpha; autonomous evidence-driven missions, transactional repair engine, universal polyglot adapters, official L1-L5 maturity, dynamic Quality Gate; prior LLM/Tree-sitter/cost/eval/OpenCode capabilities preserved) |
 | **Runtime** | Python 3.11+ (developed on 3.13), stdlib-first; `typer`, `rich`, `PyYAML`; `playwright` optional; optional Tree-sitter extras (`pip install -e ".[treesitter]"`) |
 | **Repo** | <https://github.com/parham6464/neuroforge> |
 | **License** | MIT |
-| **Tests** | **223 pytest tests** (200 core + 23 demo store) and **12 Node tests** for the OpenCode plugin — all passing in the final local run (details in [TESTING_STRATEGY](docs/TESTING_STRATEGY.md)); live OpenCode validation 30/30 checks |
+| **Tests** | **363 pytest tests** (340 core + 23 demo store) and **15 Node tests** for the OpenCode plugin — all passing in the final local run; fresh details are in [AUTONOMOUS_V3_IMPLEMENTATION_REPORT](docs/AUTONOMOUS_V3_IMPLEMENTATION_REPORT.md) and [UNIVERSAL_POLYGLOT_SUPPORT_REPORT](docs/UNIVERSAL_POLYGLOT_SUPPORT_REPORT.md) |
 | **Live evidence** | [`docs/evidence/live_verification.json`](docs/evidence/live_verification.json) · [`docs/evidence/opencode_live_validation.md`](docs/evidence/opencode_live_validation.md) |
 
 ---
@@ -23,7 +23,12 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 
 | Engine | What it does | Status |
 |---|---|---|
-| **Core orchestrator** | Three missions only: `report` (read-only), `debug` (root-cause fix), `full_engineering` (everything else). Intent detection in Persian and English, explicit overrides, JSONL tracing, handover, risk-based permission policy. **There is no "normal/quick" mode that lowers quality.** | Implemented |
+| **Core orchestrator** | Three missions only: `report` (read-only), `debug` (root-cause fix), `full_engineering` (default for general/improvement requests). Intent detection in Persian and English, explicit overrides, JSONL tracing, handover, risk-based permission policy. **There is no "normal/quick" mode that lowers quality.** | Implemented; v0.3 `MissionOrchestrator` adds durable state machine and live task graph |
+| **Autonomous missions (v0.3)** | Strict 13-state evidence-driven state machine (`CREATED` → discovery → analysis → investigation → planning → implementation/testing/repair/review → verification → `COMPLETED`/`FAILED`/`BLOCKED`), atomic persistence under `.neuroforge/missions/`, JSONL events, live dependency-aware task graph with priorities/risk/evidence/outcomes, ordinary short-request workflows (`inspect`, `fix_defects`, `improve`, `production_ready`, `build_missing`, performance, verification), safe resume with repository-drift re-inspection. `inspect`, `repair`, `improve`, `resume`, `mission-status`. | Implemented; deterministic providers, no paid LLM required |
+| **Transactional repair engine (v0.3)** | Byte snapshots/backups, protected-path and root-escape refusal, atomic apply, static/targeted/broader validation, independent diff review (scope, shortcuts, secrets, removed assertions, drift), exact rollback, bounded attempts, duplicate-action suppression. Providers: UTF-8 BOM removal, AST/token-aware unused-import cleanup, same-major advisory dependency pin update (tests mandatory), valid JSON formatting. High/major/critical changes require approval. | Implemented; arbitrary bug/feature synthesis is not claimed automatic |
+| **Universal polyglot layer (v0.3)** | 73 language/dialect specs, weighted source/generated/vendor/asset/binary classification, manifest-boundary components for monorepos, evidence-coupled framework detection, native toolchain candidate discovery, 15 lazy built-in adapters, validated opt-in plugin registry (`neuroforge.adapters`), recursive nested requirements/constraints/locks/installed-vs-declared/conflicts/cycles across Python, npm, Pub, Go, Cargo, Composer, Ruby, Maven, Gradle, NuGet. | Implemented; semantic support only Python/JS/TS/Dart, other adapters explicitly lexical/recognition |
+| **Dynamic Quality Gate & test planning (v0.3)** | Technology-discovered native checks per manifest/script, dependency-ordered parallel execution, timeouts/retries, structured failure classification/recommendations, explicit `PASS`/`FAIL`/`BLOCKED`/`NOT_RUN`/`NEEDS_EXTERNAL_VERIFICATION`; required missing/blocked checks never PASS. Behavior-oriented test-need planner covers models, APIs, forms, auth, browser journeys, responsive/a11y, security, performance/N+1 and business rules. `verify --auto-discover`. | Implemented; no auto-install of tools |
+| **Official L1-L5 maturity & identity (v0.3)** | Official L1 Recognition, L2 Parsing, L3 Semantic Intelligence, L4 Native Engineering Execution, L5 Autonomous Engineering with per-capability `SUPPORTED`/`PARTIAL`/`BLOCKED`/`NOT_SUPPORTED`/`NOT_RUN`, isolated conformance probes and tool/tested versions; identity encoded in `DecisionPolicy`, `EvidenceLedger`, role contracts, reports, mission acceptance and optional LLM provider prompt. `maturity [--native --repairs]`. | Implemented; generated evidence in polyglot report; Python L4/L5 and JS/Dart L4 verified in this environment |
 | **Strategic planner** | A living `Blueprint`: goal, current state, ordered steps, affected files, must-not-touch list, dependencies, business rules, discovered scope, risks, alternatives, test requirements, acceptance criteria, rollback, open questions. Revised when evidence changes. | Implemented |
 | **Context manager** | Priority-budgeted context assembly: task → blueprint → affected symbol outlines → requirements → knowledge → memory. Drops low-priority sections under a tight character budget. | Implemented |
 | **Codebase intelligence** | Incremental SQLite index (SHA-256 invalidation, deleted files removed). Python AST analyzer; **Tree-sitter** JS/TS/TSX + Dart analyzers (with regex fallback) extracting interfaces/types/enums/methods/fields/constructors, imports/exports, components, tests, Express/NestJS/Next App Router/Flutter routes and frontend/Dart API calls; cross-language `api_contract` edges; TS ESM `.js`→`.ts` resolution; generic analyzer for other languages. Architecture/stack detection with per-claim evidence. | Implemented; Tree-sitter active when optional wheels installed |
@@ -41,7 +46,7 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 | **Self-correction** | Failure taxonomy, retry budget, duplicate-strategy rejection (`reassess`), permission-block escalation, failure memory. Stops blind retry loops. | Implemented |
 | **Deployment, capacity & cost** | Transparent capacity arithmetic (Little's Law, workers, DB headroom, queues/background workers, WebSockets, RAM, network Mbps, DB query p95, saturation view) with `measured` confidence only when load-test data exists; readiness checklist; 6-stage scaling roadmap; **dated price-catalog cost estimator** (4 tiers; missing/currency-mismatch = unknown, never zero; no FX); **strategy advisor** (6 topologies, proportional complexity); **grounded unexecuted runbook generator**; `cost`, `deploy-strategy`, `runbook`. | Implemented; user prices only; no live provider prices fetched; no real deployment executed |
 | **Benchmarks & evaluation** | Deterministic harness + 3 naive-vs-NeuroForge cases. **Reproducible LLM evaluation harness**: 16 isolated tasks across all required categories with independent hidden checks; command-template and scripted runners; secret scrubbing; plain/regression/hidden-discovery/false-completion/security/deferred-quality/token/cost metrics; JSON+Markdown reports; `eval tasks|run`. | Harness Done; scripted self-tests + oracle/baseline proof; no real-model A/B/C results claimed |
-| **OpenCode & MCP** | Dependency-free OpenCode V2 plugin exposing 8 direct `neuroforge_*` tools, valid host-limit-safe JSON payloads, skill, installer with backups/validation/dry-run/uninstall. **Live validated on OpenCode v2.6.5** (isolated config + local mock model, 8/30 checks). **MCP stdio server** exposing same 8 tools (`neuroforge-mcp`/`neuroforge mcp`). | Implemented & live-validated on Windows v2.6.5 with mock model; V1 wrapper/paid-model live run not done |
+| **OpenCode & MCP** | Dependency-free OpenCode V2 plugin exposing **14** direct `neuroforge_*` tools (original 8 plus `inspect`, `repair`, `improve`, `resume`, `mission_status`, `maturity`), valid host-limit-safe compact mission/maturity JSON, updated skill, installer with backups/validation/dry-run/uninstall. **MCP stdio server** exposes the same 14 tools (`neuroforge-mcp`/`neuroforge mcp`). | Implemented; updated live validation evidence in `docs/evidence/opencode_live_validation.*`; V1 wrapper/paid-model live run not done |
 
 ---
 
@@ -77,6 +82,14 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m neuroforge verify -p examples\demo_store `
   --test-cmd '"D:\neuroforge\.venv\Scripts\python.exe" -m pytest -v tests' `
   --url http://127.0.0.1:8765 --label demo
+
+# v0.3: ordinary short requests and read-only inspection via the autonomous mission state machine
+.\.venv\Scripts\python.exe -m neuroforge inspect -p examples\autonomous_fixtures\utf8_bom --json
+.\.venv\Scripts\python.exe -m neuroforge repair -p examples\autonomous_fixtures\python_lint "Fix the problems in this project." --json
+.\.venv\Scripts\python.exe -m neuroforge improve -p examples\autonomous_fixtures\python_lint "Make this project production-ready." --json
+.\.venv\Scripts\python.exe -m neuroforge mission-status -p examples\autonomous_fixtures\python_lint
+.\.venv\Scripts\python.exe -m neuroforge verify -p examples\autonomous_fixtures\utf8_bom --auto-discover --json
+.\.venv\Scripts\python.exe -m neuroforge maturity -p examples\polyglot_fixtures\polyglot_mixed --native --repairs --json
 
 # deterministic benchmarks
 .\.venv\Scripts\python.exe -m neuroforge benchmark -p examples\sample_django
@@ -121,7 +134,7 @@ flowchart LR
     M -- FAIL / INCOMPLETE --> J
 ```
 
-NeuroForge does not edit project source itself. It is the intelligence and verification layer **around** the coding agent; the CLI commands are read-only with respect to source files. A coding agent (or you) implements the blueprint, then runs `verify`.
+The original `plan`/`report`/`debug`/`verify` layer remains a read-only intelligence and verification layer around a coding agent. Since v0.3, opt-in autonomous missions (`inspect`, `repair`, `improve`, `verify --auto-discover`) can modify source **only through registered, bounded, validated repair providers** with exact rollback, independent diff review and a fresh passing gate; `inspect`/Report Mode remains strictly read-only. Production deployments, Git pushes, secrets, destructive operations and major upgrades always require approval. See [AUTONOMOUS_ORCHESTRATION.md](docs/AUTONOMOUS_ORCHESTRATION.md) and [POLYGLOT_AND_MATURITY.md](docs/POLYGLOT_AND_MATURITY.md).
 
 ## Real-world verification
 

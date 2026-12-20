@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T12:52:22Z",
+  "generated_at": "2026-12-20T21:13:13Z",
   "opencode_binary": "C:\\Users\\10\\AppData\\Roaming\\OpenBot\\provider-runtimes\\opencode\\win32-x64\\2.6.5\\bin\\opencode.exe",
   "opencode_version": "opencode v2.6.5",
   "host_isolated": true,
@@ -7,11 +7,11 @@
   "installer": {
     "returncode": 0,
     "ok": true,
-    "plugin_version": "0.2.0",
+    "plugin_version": "0.3.0",
     "python": "D:\\neuroforge\\.venv\\Scripts\\python.exe",
     "validation": [
       "node imported installed plugin entry point: id=neuroforge, setup=function",
-      "CLI smoke ok: neuroforge 0.2.0",
+      "CLI smoke ok: neuroforge 0.3.0",
       "installed files present and valid"
     ],
     "opencode_config_untouched": true
@@ -23,7 +23,7 @@
         "id": "neuroforge",
         "source": {
           "type": "local",
-          "path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-opencode-live-86cj53mg\\config\\opencode\\plugins\\neuroforge"
+          "path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-opencode-live-cqgkvd30\\config\\opencode\\plugins\\neuroforge"
         },
         "features": {
           "server": true
@@ -47,7 +47,7 @@
         "no_source_changes": true
       },
       "returncode": 0,
-      "duration_ms": 7413,
+      "duration_ms": 81648,
       "requests": [
         {
           "scenario": "inspect",
@@ -58,10 +58,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -85,10 +91,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -107,7 +119,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"stats\":{\"total\":18,\"changed\":18,\"unchanged\":0,\"removed\":0,\"parse_errors\":0,\"edges\":15,\"duration_ms\":95,\"built_at\":\"2026-12-20T12:52:39Z\",\"languages\":{\"python\":17,\"text\":1}},\"overview\":{\"root\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-inspect\",\"built_at\":\"2026-12-20T12:52:39Z\",\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"edge_count\":15,\"api_cal"
+          "excerpt": "{\"stats\":{\"total\":18,\"changed\":18,\"unchanged\":0,\"removed\":0,\"parse_errors\":0,\"edges\":15,\"duration_ms\":60613,\"built_at\":\"2026-12-20T21:15:20Z\",\"languages\":{\"python\":17,\"text\":1}},\"overview\":{\"root\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-inspect\",\"built_at\":\"2026-12-20T21:15:10Z\",\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"edge_count\":15,\"api_"
         }
       ],
       "assistant_final_excerpt": "",
@@ -125,7 +137,7 @@
         "no_source_changes": true
       },
       "returncode": 0,
-      "duration_ms": 7225,
+      "duration_ms": 82433,
       "requests": [
         {
           "scenario": "report",
@@ -136,10 +148,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -163,10 +181,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -185,7 +209,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"run_id\":\"run-ff86500f733e\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-report\",\"mode\":\"report\",\"intent\":{\"mode\":\"report\",\"confidence\":0.95,\"reason\":\"read-only instruction overrides every other signal\",\"signals\":[\"en:only-report\",\"en:no-change\"],\"explicit\":true},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\""
+          "excerpt": "{\"run_id\":\"run-75951b477535\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-report\",\"mode\":\"report\",\"intent\":{\"mode\":\"report\",\"confidence\":0.95,\"reason\":\"read-only instruction overrides every other signal\",\"signals\":[\"en:only-report\",\"en:no-change\"],\"explicit\":true},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\""
         }
       ],
       "assistant_final_excerpt": "",
@@ -202,7 +226,7 @@
         "root_cause_signals_present": true
       },
       "returncode": 0,
-      "duration_ms": 6987,
+      "duration_ms": 87305,
       "requests": [
         {
           "scenario": "debug",
@@ -213,10 +237,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -240,10 +270,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -262,13 +298,13 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"run_id\":\"run-6485ead7d469\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-debug\",\"mode\":\"debug\",\"intent\":{\"mode\":\"debug\",\"confidence\":0.9,\"reason\":\"a defect or unexpected behaviour is described\",\"signals\":[\"en:why\",\"en:debug\",\"en:symptom\"],\"explicit\":false},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\":0},\"ar"
+          "excerpt": "{\"run_id\":\"run-07f4979fccf6\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-debug\",\"mode\":\"debug\",\"intent\":{\"mode\":\"debug\",\"confidence\":0.9,\"reason\":\"a defect or unexpected behaviour is described\",\"signals\":[\"en:why\",\"en:debug\",\"en:symptom\"],\"explicit\":false},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\":0},\"ar"
         }
       ],
       "assistant_final_excerpt": "",
       "stderr_excerpt": "",
       "notes": [
-        "payload_types=['dict'], plan_keys=['run_id', 'project', 'mode', 'intent', 'overview', 'architecture', 'product', 'blueprint'], raw_len=7506, raw_head='{\"run_id\":\"run-6485ead7d469\",\"project\":\"', raw_tail='te\":\"Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.\"}'"
+        "payload_types=['dict'], plan_keys=['run_id', 'project', 'mode', 'intent', 'overview', 'architecture', 'product', 'blueprint'], raw_len=7506, raw_head='{\"run_id\":\"run-07f4979fccf6\",\"project\":\"', raw_tail='te\":\"Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.\"}'"
       ]
     },
     {
@@ -281,7 +317,7 @@
         "api_boundary_risk_reason": true
       },
       "returncode": 0,
-      "duration_ms": 8520,
+      "duration_ms": 84893,
       "requests": [
         {
           "scenario": "impact",
@@ -292,10 +328,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -319,10 +361,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -359,7 +407,7 @@
         "tests_executed_check_present": true
       },
       "returncode": 0,
-      "duration_ms": 6705,
+      "duration_ms": 45128,
       "requests": [
         {
           "scenario": "verify",
@@ -370,10 +418,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -397,10 +451,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -436,7 +496,7 @@
         "evidence_file_exists": true
       },
       "returncode": 0,
-      "duration_ms": 7234,
+      "duration_ms": 29526,
       "requests": [
         {
           "scenario": "verify_fail",
@@ -447,10 +507,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -474,10 +540,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -515,7 +587,7 @@
         "research_latest_returns_item": true
       },
       "returncode": 0,
-      "duration_ms": 14816,
+      "duration_ms": 61245,
       "requests": [
         {
           "scenario": "workflow",
@@ -526,10 +598,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -553,10 +631,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -580,10 +664,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -607,10 +697,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -634,10 +730,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -656,7 +758,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"topic\":\"live-opencode-plugin-adr\",\"status\":\"active\",\"context\":\"Live host validation\",\"decision\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"alternatives\":[],\"consequences\":[],\"affected_files\":[],\"sources\":[],\"created_at\":\"2026-12-20T12:53:23Z\",\"supersedes\":null,\"superseded_by\":null}"
+          "excerpt": "{\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"topic\":\"live-opencode-plugin-adr\",\"status\":\"active\",\"context\":\"Live host validation\",\"decision\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"alternatives\":[],\"consequences\":[],\"affected_files\":[],\"sources\":[],\"created_at\":\"2026-12-20T21:21:11Z\",\"supersedes\":null,\"superseded_by\":null}"
         },
         {
           "name": null,
@@ -676,6 +778,134 @@
       "notes": []
     },
     {
+      "id": "mission",
+      "title": "Autonomous read-only inspect mission and persisted status tools",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "inspect_mission_completed_read_only": true,
+        "status_returns_same_mission": true,
+        "live_task_graph_returned": true,
+        "no_source_changes": true
+      },
+      "returncode": 0,
+      "duration_ms": 41412,
+      "requests": [
+        {
+          "scenario": "mission",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
+            "neuroforge_memory_search",
+            "neuroforge_mission_status",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_repair",
+            "neuroforge_research_latest",
+            "neuroforge_resume",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "mission",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
+            "neuroforge_memory_search",
+            "neuroforge_mission_status",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_repair",
+            "neuroforge_research_latest",
+            "neuroforge_resume",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        },
+        {
+          "scenario": "mission",
+          "step": 3,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
+            "neuroforge_memory_search",
+            "neuroforge_mission_status",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_repair",
+            "neuroforge_research_latest",
+            "neuroforge_resume",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 2
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"mission_id\":\"mission-760407a2b478\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Discover project technologies, files and constraints\",\"status"
+        },
+        {
+          "name": null,
+          "excerpt": "{\"mission_id\":\"mission-760407a2b478\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Discover project technologies, files and constraints\",\"status"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
       "id": "invalid_args",
       "title": "Invalid tool arguments must be rejected cleanly",
       "passed": true,
@@ -686,7 +916,7 @@
         "source_unchanged": true
       },
       "returncode": 0,
-      "duration_ms": 4295,
+      "duration_ms": 17417,
       "requests": [
         {
           "scenario": "invalid_args",
@@ -697,10 +927,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -724,10 +960,16 @@
             "grep",
             "neuroforge_analyze",
             "neuroforge_impact",
+            "neuroforge_improve",
+            "neuroforge_inspect",
+            "neuroforge_maturity",
             "neuroforge_memory_search",
+            "neuroforge_mission_status",
             "neuroforge_plan",
             "neuroforge_record_decision",
+            "neuroforge_repair",
             "neuroforge_research_latest",
+            "neuroforge_resume",
             "neuroforge_tech_recommend",
             "neuroforge_verify",
             "question",
@@ -762,10 +1004,16 @@
     "grep",
     "neuroforge_analyze",
     "neuroforge_impact",
+    "neuroforge_improve",
+    "neuroforge_inspect",
+    "neuroforge_maturity",
     "neuroforge_memory_search",
+    "neuroforge_mission_status",
     "neuroforge_plan",
     "neuroforge_record_decision",
+    "neuroforge_repair",
     "neuroforge_research_latest",
+    "neuroforge_resume",
     "neuroforge_tech_recommend",
     "neuroforge_verify",
     "question",
@@ -777,5 +1025,5 @@
     "websearch",
     "write"
   ],
-  "completed_at": "2026-12-20T12:53:37Z"
+  "completed_at": "2026-12-20T21:22:57Z"
 }

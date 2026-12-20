@@ -2,6 +2,38 @@
 
 All notable changes to NeuroForge are documented here. Format follows Keep a Changelog; versioning follows SemVer for the public API.
 
+## [0.3.0] - 2026-12-21
+
+Autonomous, independent, evidence-driven polyglot engineering intelligence. Deterministic engines and real conformance evidence remain the authority.
+
+### Added
+
+- **Mission orchestrator (`mission/`)**: strict 13-state transition table, atomic mission JSON + JSONL events under `.neuroforge/missions/<id>/`, live dependency/priority/risk/evidence/outcome task graph with transactional revisions, ordinary short-request workflow classifier (`inspect`, `review`, `fix_defects`, `verify_all`, `improve`, `fix_performance`, `improve_performance`, `production_ready`, `build_missing`, `general`), safe resume with repository fingerprint drift detection and stale-task invalidation, bounded step/repair budgets, duplicate failed-action signatures.
+- **Transactional repair engine (`repair/`)**: protected-path/path-escape/symlink refusal, byte snapshots as `.nfbackup`, atomic writes, static/targeted/broader validation, independent diff review, exact rollback, approval gating. Providers: UTF-8 BOM removal, Python AST/token unused-import cleanup, same-major advisory dependency pin update (requires tests; major versions approval-only), valid JSON formatting. Git-less projects supported.
+- **Dynamic Quality Gate (`testing/providers.py`) and test planner**: manifest/script/tool discovery for Python/Django, JS/TS, Dart/Flutter and other ecosystems; dependency-ordered parallel checks, timeouts/retries, failure classification and recommendations; explicit `PASS`/`FAIL`/`BLOCKED`/`NOT_RUN`/`NEEDS_EXTERNAL_VERIFICATION`; `verify --auto-discover`; custom checks config; behavior-oriented test needs for models, APIs, forms, auth, browser, responsive, accessibility, security, N+1/performance and business rules.
+- **Universal polyglot layer (`universal/`)**: 73 language/dialect specs, weighted source/generated/vendor/asset/binary classification, manifest-boundary components, source/config-evidenced frameworks, toolchain candidates, 15 lazy built-in adapters, validated opt-in entry-point registry (`neuroforge.adapters`), recursive nested requirements/constraints/cycles/conflicts/installed-vs-declared across nine ecosystems.
+- **Official L1-L5 maturity and conformance**: per-capability `SUPPORTED`/`PARTIAL`/`BLOCKED`/`NOT_SUPPORTED`/`NOT_RUN`, isolated fixture probes and executed version evidence, `maturity [--native --repairs]`, generated `.neuroforge/reports/UNIVERSAL_POLYGLOT_SUPPORT_REPORT.md` (+ tracked docs copy and JSON evidence). Static declarations never earn L4/L5.
+- **Engineering identity (`identity/`)**: deterministic `DecisionPolicy` challenges unsound shortcuts and unverified claims and requires approval for high-impact actions; `EvidenceLedger` separates observed facts, inferences, recommendations and assumptions; `EngineeringReport` structure; agent role contracts; same contract appended for every optional LLM provider; used in mission/review/report flows.
+- **CLI and integrations**: `inspect`, `repair`, `improve`, `resume`, `mission-status`, `maturity`, `verify --auto-discover`; OpenCode plugin and MCP expose 14 tools (original 8 + new six) with compact valid mission/maturity JSON under host limits; live OpenCode v2.6.5 validation passed 9/9 scenarios and 35/35 checks.
+- **Fixtures and tests**: `examples/polyglot_fixtures/` (15 ecosystems + mixed polyglot) and `examples/autonomous_fixtures/` (Django/plain lint, broken test, offline dependency vulnerability, nested requirements, BOM, browser, performance, accessibility, business rule); 140 new core tests (340 core total), 15 Node tests, reproducible `scripts/generate_v3_reports.py`.
+
+### Changed
+
+- Version bumped to `0.3.0` (package, CLI, MCP server info, OpenCode plugin).
+- `TestStatus` adds `NEEDS_EXTERNAL_VERIFICATION`; existing gate behaviour preserved for backwards compatibility.
+- `CodebaseIndex` strips a leading UTF-8 BOM for parsers while preserving original bytes/hash; analyzer extension map expanded for new ecosystems.
+- Config supports `custom_checks`; default config includes it.
+- OpenCode skill and installer payload updated; existing `opencode.json(c)` remains untouched.
+
+### Known limitations / not verified in 0.3.0
+
+- Autonomous repair is intentionally limited to the providers listed above. Arbitrary business-rule/test-logic repair, feature synthesis, type-error repair, performance/UI/a11y code fixes and major dependency upgrades are not implemented and are reported `FAILED`/`BLOCKED`/`unsupported` with evidence.
+- L4/L5 conformance: Python earned L4+L5 in this environment, JS/TS and Dart earned L4 (`node --test`, `dart analyze`); other native toolchains are BLOCKED or NOT_RUN without isolated probes/tools. L5 probe covers the Python BOM defect class, not arbitrary Python bugs.
+- Built-in semantic intelligence is limited to Python/JS/TS/Dart; other adapters are lexical or recognition-only. SQL has no structural parser. Tree-sitter remains optional.
+- Django checks are BLOCKED when Django is not installed in the active interpreter; offline production readiness is BLOCKED on required external dependency audit.
+- Adapter plugins run in-process; untrusted third-party adapters are not sandboxed. Automatic new-adapter generation is not implemented.
+- Task graph/mission orchestration is deterministic provider-baseline only; optional LLM reasoning is not used to synthesize arbitrary repair providers in v0.3.
+
 ## [0.2.0] — 2026-12-20
 
 Engineering intelligence expansion. Deterministic engines remain the authority; optional LLM and external integrations never replace the quality gate.

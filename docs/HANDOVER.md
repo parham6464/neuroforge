@@ -1,11 +1,11 @@
-# Handover and progress (v0.2.0)
+# Handover and progress (v0.3.0)
 
-This file lets another agent or maintainer continue without rediscovering the whole repository. Last updated 2026-12-20.
+This file lets another agent or maintainer continue without rediscovering the whole repository. Last updated 2026-12-21.
 
 ## Current state
 
-- Version `0.2.0`; package builds sdist + wheel (`artifacts/tmp/dist` local proof; CI package job).
-- Branch `main`, remote `https://github.com/parham6464/neuroforge.git`.
+- Version `0.3.0`; package builds sdist + wheel; branch `main`, remote `https://github.com/parham6464/neuroforge.git`.
+- Fresh evidence: [AUTONOMOUS_V3_IMPLEMENTATION_REPORT.md](AUTONOMOUS_V3_IMPLEMENTATION_REPORT.md), [UNIVERSAL_POLYGLOT_SUPPORT_REPORT.md](UNIVERSAL_POLYGLOT_SUPPORT_REPORT.md), [polyglot_conformance.json](evidence/polyglot_conformance.json), [opencode_live_validation.md](evidence/opencode_live_validation.md).
 - Test commands (PowerShell):
 
 ```powershell
@@ -13,34 +13,57 @@ This file lets another agent or maintainer continue without rediscovering the wh
 .\.venv\Scripts\python.exe -m pytest -o addopts="" -q tests
 .\.venv\Scripts\python.exe -m pytest -o addopts="" -q examples\demo_store\tests
 cd integrations\opencode\neuroforge-plugin; node --test test\tools.test.mjs test\plugin.test.mjs
+.\.venv\Scripts\python.exe scripts\generate_v3_reports.py
 .\.venv\Scripts\python.exe scripts\live_opencode_plugin_check.py
 ```
 
-## Implemented in this mission (grouped by commit milestone)
+## Implemented in v0.3.0
 
-1. **LLM layer & orchestration** (`src/neuroforge/llm/`):
-   - OpenAI-compatible, local/Ollama, Anthropic and Gemini adapters with adapter-specific tool/structured-output mapping.
-   - Bounded retries with exponential backoff, `Retry-After` handling, normalized auth/rate-limit/timeout/server/request/response errors and secret scrubbing.
-   - Token usage, user-configured dated cost book (unknown not zero), streaming SSE, JSON parsing.
-   - Orchestrator: deterministic plan pre-analysis → budgeted context → tool loop → structured final JSON → trace and searchable `memory/llm_runs/`.
-   - Controlled tool registry with JSON-Schema validation + permission checks (10 default tools; Report Mode read-only; model cannot pass arbitrary test commands).
-   - CLI `llm status|ask|models`; config `ProviderConfig` extended; env overrides.
-2. **Tree-sitter analyzers**: JS/TS/TSX + Dart structural parsing (symbols, components, classes/methods/fields, interfaces/types/enums, imports/exports, Next App Router, NestJS, Express, Flutter routes, API calls), regex fallback kept; cross-language `api_contract` edges in the SQLite index; TS ESM `.js` → `.ts` resolution; new `treesitter` optional extra.
-3. **Deployment intelligence**: `deployment/cost.py` (dated catalog, four tiers, missing price = unknown, no FX), `strategy.py` (six topologies, transparent scoring), `runbook.py` (unexecuted grounded runbook), extended capacity models (background queue workers/backlog, WebSockets, RAM, bandwidth, DB query p95, saturation view), CLI `cost`, `deploy-strategy`, `runbook`, extended `capacity`.
-4. **Testing/security infra**: PostgreSQL schema-per-run adapter (`postgres.py`, optional psycopg/Testcontainers; production/remote guards, fake-driver tested, Docker unavailable here), OpenAPI 3 contract linter/runner (`contract.py`, local $refs, valid/invalid generation, protected ops blocked without auth), ZAP/Schemathesis adapters (blocked without binaries; fake/mocked execution tested), OSV dependency scanner with manifest inventory (`dependencies.py`), CLI `deps`, `contract`.
-5. **Research**: conditional HTTP cache, freshness window, retries/backoff, per-host min interval, disabled/invalid/DOCTYPE feed handling, trust annotation, stack-focused source selection, deterministic actionable insight extraction, security/deprecation watch + actionable-insights + technology-radar views, `sources.yaml`/README archive docs, expanded authoritative source registry, auto-research in `plan` when `auto_research=true` and network allowed (failure-safe), CLI `research run --max-age|--force|--for-stack`, `research watch`.
-6. **LLM evaluation harness**: 16 independently accepted tasks across all required categories (`benchmark/llm_tasks.py`), isolated runner/config/metrics/cost/secret scrubbing/report (`llm_harness.py`), CLI `eval tasks|run`, example config; every task proven to fail untouched and pass an oracle in tests; strong-vs-lazy scripted self-test (synthetic only).
-7. **OpenCode + MCP**: dependency-free V2 plugin entry (`{id, setup}`), direct tools (`codemode:false`), fit-to-host-limit valid JSON payloads, hardened installer with backups/validation/uninstall, live validation on OpenCode 2.6.5 (8 scenarios/30 checks) with isolated config and mock model, MCP stdio server (`mcp.py`, `neuroforge-mcp`), version bump to 0.2.0.
-8. **CI/CD**: Python 3.11/3.12/3.13 matrix, ruff, compileall, core+demo+Node tests, packaging clean-wheel smoke job, scheduled pip-audit workflow, tag release workflow.
+1. **Universal polyglot layer (`src/neuroforge/universal/`):**
+   - `models.py`: official L1-L5 `SupportLevel` plus status vocabulary `SUPPORTED/PARTIAL/BLOCKED/NOT_SUPPORTED/NOT_RUN`.
+   - `registry.py`: 73 language/dialect specs with extension/filename/shebang/content resolution (Objective-C vs MATLAB, Kubernetes/Ansible/Helm).
+   - `discovery.py`: weighted polyglot inventory; classifies source/tests/config/docs/generated/vendor/infra/assets/binary; manifest-boundary components; evidence-coupled framework detection; native toolchain candidate availability.
+   - `dependencies.py`: recursive requirements with chains/constraints/cycles/conflicts/root-escape protection, plus pyproject/locks/npm/Pub/Go/Cargo/Composer/Gemfile/Maven/Gradle/NuGet. Not a full range resolver; exact conflicts and cycles are reported.
+   - `adapters/`: stable `LanguageAdapter` contract, explicit capabilities, 15 lazy built-ins; `plugins.py` validated registry with opt-in entry points (`neuroforge.adapters`), broken plugin isolation, no project auto-loading.
+   - `maturity.py` + `conformance.py`: per-capability conformance in temporary fixtures; static declarations never earn L4/L5; native/repair probes record versions/evidence.
 
-## Verified evidence (see final mission report for exact fresh numbers)
+2. **Dynamic Quality Gate and test planning (`testing/providers.py`, `testing/test_planning.py`):**
+   - Providers discover manifest/script-driven checks for Python/Django, JS/TS, Dart/Flutter, Go, Rust, JVM, C/C++, .NET, PHP, Ruby, Swift, Foundry, Godot, sqlfluff; custom checks from config.
+   - Dependency-ordered parallel execution, timeouts/retries, explicit classifications/statuses including `needs_external_verification`; required missing tools/blocked checks never PASS; no checks or only optional checks never PASS.
+   - `verify --auto-discover` integrated into existing `NeuroForge.verify`; static scan/browser additional evidence can only lower a PASS.
+   - `TestPlanner` proposes behavior-oriented needs (models, APIs, forms, auth, browser, responsive/a11y, security, performance/N+1, business rule regression).
 
-- **Final local verification (2026-12-20):** ruff clean on `src tests examples scripts`; `200 passed` core pytest (226.62 s); `23 passed` demo store (4.31 s); `12/12` Node plugin tests; live OpenCode v2.6.5 check 8/8 scenarios, 30/30 checks (`docs/evidence/opencode_live_validation.{json,md}`); wheel built (`neuroforge-0.2.0`) and installed in a clean venv with version/analyze/eval/MCP smoke pass.
-- No live calls to paid LLM providers were made. PostgreSQL/Testcontainers/ZAP/Schemathesis live integrations were not exercised because Docker daemon, psycopg driver/Postgres server and those binaries are absent; their refusal/blocked and mocked paths are tested. No real LLM A/B result is claimed.
+3. **Transactional repair engine (`repair/`):**
+   - Models/provider protocol; providers: UTF-8 BOM, Python unused imports via AST/token analysis, same-major advisory dependency pin update (requires verification commands; major upgrades approval-only), valid JSON formatting. Provider category ownership enforced; protected paths/escapes/symlinks refused; `.nfbackup` snapshots; atomic writes; targeted/broader validation; independent diff review; exact rollback; bounded attempts.
+   - L5 probe: isolated BOM defect fixture reproduces failing test, repairs, validates targeted `py_compile` + broader `pytest`, reviews diff, passes. Only this defect class is L5-verified.
+
+4. **Autonomous mission orchestrator (`mission/`):**
+   - `states.py`: 13 states, explicit transition table, invalid/self transitions raise `InvalidMissionTransition`.
+   - `models.py`: live task graph (transactional revisions, dependency checks, cascade removal safe with cycles, priorities/risk/evidence/outcomes) and persisted mission model.
+   - `store.py`: atomic `mission.json`, append-only `events.jsonl`, `latest(resumable_only=True)`.
+   - `workflows.py`: ordinary short-request routing across three modes and workflow-specific requirements.
+   - `engine.py`: discovery → analysis → investigation → planning → implementing/testing/repair/review → verification; dynamic check tasks and repair tasks from real failures; fresh reruns after edits; review checks post-repair drift, diff verdicts and fresh changed-file security; resume refreshes fingerprint/drift/invalidates stale tasks; `build_missing` cannot fake completion; production readiness requires external dependency audit (offline BLOCKED); reports `EngineeringReport` with evidence classifications and boundaries.
+
+5. **Engineering identity (`identity/`):**
+   - `DecisionPolicy`: rejects disabling/skipping checks, weakening assertions/deleting tests, fake completion claims, silent error suppression, blanket suppressions, hardcoded secrets; approval required for production deploy/push/destructive/secret/major upgrades; respects governing negations.
+   - `EvidenceLedger`: observed facts/inferences/recommendations/assumptions with source-required verification.
+   - `EngineeringReport` + `ROLE_CONTRACTS`; optional LLM orchestrator appends same provider-independent contract for all providers.
+
+6. **CLI/config/integrations:**
+   - New commands: `inspect`, `repair`, `improve`, `resume`, `mission-status`, `maturity`; `verify --auto-discover`; `custom_checks` config field.
+   - OpenCode plugin + MCP: 14 tools (original 8 + new six), compact valid mission/maturity payloads (tested under 10.5 KB), updated skill docs; installer preserves `opencode.json(c)`.
+   - Fixtures: `examples/polyglot_fixtures/` 15 ecosystems + mixed polyglot; `examples/autonomous_fixtures/` 10 defect fixtures; root ruff excludes fixture workspaces because some intentionally fail lint.
+   - `scripts/generate_v3_reports.py` produces `.neuroforge/reports/UNIVERSAL_POLYGLOT_SUPPORT_REPORT.md`, docs copy and JSON evidence.
+
+## Verified evidence
+
+- Fresh full local run (2026-12-21): `340 passed` core pytest + `23 passed` demo store; ruff clean; 15/15 Node plugin tests; clean wheel/sdist build + install smoke; full conformance report generated (Python L4+L5 in this environment, JS/TS and Dart L4; others truthful BLOCKED/NOT_RUN/NOT_SUPPORTED). Live OpenCode validation updated and passed: 9/9 scenarios, 35/35 checks, 14 `neuroforge_*` tools visible, in `docs/evidence/opencode_live_validation.*`.
+- No paid LLM calls, real production deploys, external pushes by NeuroForge, or native tool auto-installs were performed.
 
 ## Where to continue
 
-- Configure real provider/agent wrappers for `neuroforge eval run` (see `docs/EVALUATION_HARNESS.md`); never commit keys.
-- Install optional PostgreSQL/Testcontainers/ZAP/Schemathesis extras in an isolated environment and run live adapter checks; adapter commands are isolated in their modules.
-- OpenCode plugin: verify on macOS/Linux and a live paid model when desired; V1 wrapper not provided; GUI-only TUI plugin functions not implemented.
-- Remaining nice-to-haves: reference-project pattern extraction lab, mypy/pyright type gate, external-client MCP UI test, container security scan.
+- Add transaction-safe repair providers one category at a time (each with conformance fixtures, rollback tests and explicit category ownership) and extend the L5 probe beyond the BOM class.
+- Add native execution probes for JVM, .NET, PHP, Ruby, Swift, smart contracts and GDScript; currently tool presence without a probe remains NOT_RUN.
+- Replace lexical adapters with official parsers incrementally while preserving explicit capability declarations and L1/L2 separation.
+- Optional: dependency range resolver, isolated subprocess sandbox for third-party adapter plugins, automatic adapter proposals, real LLM-assisted task/provider synthesis under the same validation/review gates.
+- Not verified live: paid models, macOS/Linux installer, OpenCode V1, physical devices, production external audits/PostgreSQL/ZAP/Schemathesis.
