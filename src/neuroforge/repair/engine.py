@@ -15,12 +15,14 @@ from typing import Any
 
 from ..core.models import Evidence, Finding, RiskLevel, TestStatus, new_id
 from ..core.permissions import PermissionManager
+from ..debugging import RootCauseEngine
 from ..identity.policy import DecisionPolicy
 from ..testing.runner import CommandTestRunner
 from ..testing.security import SecretScanner
 from ..universal.discovery import discover_inventory
 from .models import FileChange, RepairCandidate, RepairContext, RepairRequest
-from .providers import RepairProvider, default_repair_providers
+from .providers import RepairProvider
+from .strategies import RepairStrategy, LegacyProviderStrategy, default_repair_strategies
 
 
 @dataclass
@@ -51,6 +53,7 @@ class RepairResult:
     review: dict[str, Any] | None = None
     rollback_restored: bool | None = None
     policy: dict[str, Any] | None = None
+    investigation: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -65,6 +68,7 @@ class RepairResult:
             "review": self.review,
             "rollback_restored": self.rollback_restored,
             "policy": self.policy,
+            "investigation": self.investigation,
         }
 
 
@@ -148,6 +152,7 @@ class RepairEngine:
         project_root: str | Path,
         *,
         providers: list[RepairProvider] | None = None,
+        strategies: list[RepairStrategy] | None = None,
         runner: CommandTestRunner | None = None,
         permissions: PermissionManager | None = None,
         state_dir: str | Path | None = None,
@@ -157,13 +162,24 @@ class RepairEngine:
         self.root = Path(project_root).expanduser().resolve()
         if not self.root.is_dir():
             raise FileNotFoundError(f"project root does not exist: {self.root}")
-        self.providers = list(providers) if providers is not None else default_repair_providers()
+        if strategies is not None:
+            self.providers = list(strategies)
+        elif providers is not None:
+            self.providers = [item if isinstance(item, RepairStrategy) else LegacyProviderStrategy(item) for item in providers]
+        else:
+            self.providers = default_repair_strategies()
         self.runner = runner or CommandTestRunner(default_timeout=300)
         self.permissions = permissions or PermissionManager(allow_local_writes=True)
         self.state_dir = Path(state_dir) if state_dir else self.root / ".neuroforge"
         self.backups_dir = self.state_dir / "repair_backups"
         self.max_attempts = max(1, max_attempts)
-        self.protected_patterns = list(protected_patterns or [".env", ".env.*", "**/*.pem", "**/*.key", "**/migrations/0*.py"])
+        # Policy and trusted configuration are never silently editable by a repair.
+        default_protected = [
+            ".env", ".env.*", "**/*.pem", "**/*.key", "**/migrations/0*.py",
+            "src/neuroforge/core/permissions.py", "src/neuroforge/identity/policy.py",
+            "src/neuroforge/core/modes.py", ".neuroforge/config.json",
+        ]
+        self.protected_patterns = list(dict.fromkeys([*default_protected, *(protected_patterns or [])]))
 
     def _prepare_context(self, request: RepairRequest) -> RepairContext:
         targets = list(dict.fromkeys([d.file for d in request.diagnostics if d.file] + [f for f in request.target_files if f]))
@@ -308,13 +324,25 @@ class RepairEngine:
         max_attempts: int | None = None,
     ) -> RepairResult:
         policy = DecisionPolicy.evaluate_proposal(request.description)
+        investigation_engine = RootCauseEngine(self.root, state_dir=self.state_dir, runner=self.runner)
+        investigation = investigation_engine.investigate(
+            request.defect_id or new_id("defect"),
+            request.description,
+            diagnostics=request.diagnostics,
+            target_files=request.target_files,
+            output_excerpt=str(request.metadata.get("output_excerpt") or request.output_excerpt),
+            logs=request.metadata.get("logs"),
+            reproduction_command=request.metadata.get("reproduction_command"),
+            metadata=dict(request.metadata),
+        )
+        investigation_dict = investigation.to_dict()
         if policy.outcome == "reject":
-            return RepairResult("rejected_by_policy", policy.summary, request, policy=policy.to_dict())
+            return RepairResult("rejected_by_policy", policy.summary, request, policy=policy.to_dict(), investigation=investigation_dict)
         if policy.outcome == "approval_required":
-            return RepairResult("requires_approval", policy.summary, request, policy=policy.to_dict())
+            return RepairResult("requires_approval", policy.summary, request, policy=policy.to_dict(), investigation=investigation_dict)
         proposals = self.propose(request)
         if not proposals:
-            return RepairResult("unsupported", "No safe, context-aware repair provider can handle this defect; no changes were made.", request, policy=policy.to_dict())
+            return RepairResult("unsupported", "No safe, context-aware repair strategy can handle this defect; no changes were made.", request, policy=policy.to_dict(), investigation=investigation_dict)
         if not apply:
             top = proposals[0]
             return RepairResult(
@@ -324,6 +352,7 @@ class RepairEngine:
                 candidate=top.to_dict(),
                 alternatives=[p.to_dict() for p in proposals[1:]],
                 policy=policy.to_dict(),
+                investigation=investigation_dict,
             )
         self.permissions.require("write.source", str(self.root))
         attempts: list[RepairAttempt] = []
@@ -389,6 +418,11 @@ class RepairEngine:
                 attempts.append(attempt)
                 changed = sorted(rel for rel in after if snapshot.get(rel) != after[rel])
                 evidence = [item for item in static if True] + [ev.to_dict() for ev in all_evidence]
+                confirmed = investigation_engine.confirm(
+                    investigation,
+                    validation_evidence=[ev.actual for ev in all_evidence] + ["independent diff review approved"],
+                    passed=True,
+                )
                 return RepairResult(
                     "repaired",
                     f"Applied: {selected.title}. {len(changed)} file(s) changed; validation and independent diff review approved.",
@@ -400,6 +434,7 @@ class RepairEngine:
                     evidence=evidence,
                     review=review,
                     policy=policy.to_dict(),
+                    investigation=confirmed.to_dict(),
                 )
             # Roll back on any failed static/command/review.
             restored = self._restore(snapshot)
@@ -414,7 +449,7 @@ class RepairEngine:
         all_rolled_back = all(a.rolled_back for a in attempts if a.applied)
         status = "validation_failed" if any(a.applied for a in attempts) else ("requires_approval" if proposals and all(p.requires_approval for p in proposals) else "blocked")
         summary = "All candidates failed validation or review and were rolled back." if any(a.applied for a in attempts) else "No candidate could be safely applied; review the attempt errors."
-        return RepairResult(status, summary, request, candidate=None, alternatives=[p.to_dict() for p in proposals], attempts=attempts, rollback_restored=all_rolled_back if attempts else None, policy=policy.to_dict())
+        return RepairResult(status, summary, request, candidate=None, alternatives=[p.to_dict() for p in proposals], attempts=attempts, rollback_restored=all_rolled_back if attempts else None, policy=policy.to_dict(), investigation=investigation.to_dict())
 
 
 __all__ = ["RepairAttempt", "RepairEngine", "RepairResult", "review_repair_diff"]
