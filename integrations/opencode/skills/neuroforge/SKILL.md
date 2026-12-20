@@ -39,6 +39,10 @@ CLI equivalent: `python -m neuroforge <command> --json` (or the `neuroforge` com
 7. **Record durable decisions.** Use `neuroforge_record_decision` for architecture choices, and keep failure lessons in memory instead of retrying the same failed approach blindly.
 8. **Technology choices are contextual.** Prefer the best justified option for this product; do not switch stacks for popularity. Validate uncertain choices with a small proof of concept.
 
+## Optional CLI tools added in v0.2
+
+These live in the `neuroforge` CLI (not as extra OpenCode tools): `llm status|ask|models` (provider-independent reasoning with permission-checked tools; requires `allow_network` and an env-var key), `cost --prices <dated.yaml>` (never invent prices; missing prices are unknown), `deploy-strategy`, `runbook`, `deps [--online]`, `contract <openapi> [--url --authorized]`, `eval tasks|run`, and `mcp` / `neuroforge-mcp` for MCP stdio clients. Docs: `docs/LLM_AND_TOOL_ORCHESTRATION.md`, `docs/EVALUATION_HARNESS.md`, `docs/OPERATIONS_AND_COST.md`. Keep using `neuroforge_plan`, `neuroforge_impact` and `neuroforge_verify` as the core loop.
+
 ## Suggested sequence for an implementation request
 
 1. `neuroforge_plan(request, ...)` → read mode, discovered requirements, blueprint and risks.

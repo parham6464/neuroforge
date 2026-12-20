@@ -18,22 +18,28 @@ On Linux/macOS use `source .venv/bin/activate` and `playwright install chromium`
 # lint (must be clean)
 .\.venv\Scripts\python.exe -m ruff check src tests examples scripts
 
-# core tests (146; includes real Chromium browser tests and subprocess CLI tests)
+# core tests (includes real Chromium browser tests, loopback LLM protocol servers,
+# Tree-sitter analyzers, contract/OSV/PostgreSQL fake-driver/ads adapters, MCP, eval harness)
 .\.venv\Scripts\python.exe -m pytest -o addopts="" -q tests
 
 # demo store tests (23; real SQLite + real HTTP)
 .\.venv\Scripts\python.exe -m pytest -o addopts="" -q examples\demo_store\tests
 
-# OpenCode plugin tool tests (8)
+# OpenCode plugin tool + entry-point tests (12)
 cd integrations\opencode\neuroforge-plugin
-node --test test\tools.test.mjs
+node --test test\tools.test.mjs test\plugin.test.mjs
+
+# optional: live OpenCode v2.6 host validation with isolated config + mock model
+cd ..\..\..
+.\.venv\Scripts\python.exe scripts\live_opencode_plugin_check.py
 
 # optional: full live proof (updates docs/evidence and screenshots)
-cd ..\..\..
 .\.venv\Scripts\python.exe scripts\live_verification.py
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, the core and demo pytest suites and the Node plugin tests on Ubuntu with Playwright Chromium.
+CI (`.github/workflows/ci.yml`) runs lint, compile, core/demo pytest and Node plugin tests on Ubuntu Python 3.11/3.12/3.13 with Playwright Chromium, then builds sdist/wheel, installs the wheel in a clean venv for smoke checks and validates the Node plugin pack. A scheduled `security.yml` runs `pip-audit` and NeuroForge's own static scan. `release.yml` builds artifacts on `v*` tags.
+
+Optional extras: `pip install -e ".[treesitter]"` for AST parsers (included in `[dev]`), `.[postgres]` for psycopg, `.[testcontainers]` for container PostgreSQL. ZAP/Schemathesis are external CLIs configured via `NEUROFORGE_ZAP_BIN` / `NEUROFORGE_SCHEMATHESIS_BIN`; they are never bundled and return BLOCKED evidence when absent.
 
 ## Engineering rules
 

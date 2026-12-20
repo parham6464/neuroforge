@@ -1,0 +1,32 @@
+name: Security audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  python-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and pip-audit
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          python -m pip install -e ".[dev]"
+      - name: Audit installed Python dependencies against public advisories
+        run: python -m pip_audit --strict
+      - name: Static source secret/security scan via NeuroForge
+        run: python -m neuroforge security --project . --json > security-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-security-report
+          path: security-report.json
+          if-no-files-found: ignore

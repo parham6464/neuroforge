@@ -1,0 +1,44 @@
+name: Release artifacts
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Python distribution
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          sha256sum dist/* > dist/SHA256SUMS.txt
+      - name: Pack OpenCode plugin and verify wheel
+        run: |
+          cd integrations/opencode/neuroforge-plugin
+          npm pack --pack-destination "$GITHUB_WORKSPACE/dist"
+          cd "$GITHUB_WORKSPACE"
+          python -m venv /tmp/nf-release
+          /tmp/nf-release/bin/python -m pip install --upgrade pip
+          /tmp/nf-release/bin/python -m pip install dist/*.whl
+          /tmp/nf-release/bin/neuroforge version
+          /tmp/nf-release/bin/neuroforge eval tasks --json | python -c "import json,sys; assert len(json.load(sys.stdin)) == 16"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neuroforge-release
+          path: dist/*
+      - name: Publish GitHub release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

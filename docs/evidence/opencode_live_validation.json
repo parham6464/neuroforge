@@ -1,0 +1,781 @@
+{
+  "generated_at": "2026-12-20T12:52:22Z",
+  "opencode_binary": "C:\\Users\\10\\AppData\\Roaming\\OpenBot\\provider-runtimes\\opencode\\win32-x64\\2.6.5\\bin\\opencode.exe",
+  "opencode_version": "opencode v2.6.5",
+  "host_isolated": true,
+  "notes": "Isolated temporary OpenCode config and mock OpenAI-compatible model server; no paid model or real API credentials were used.",
+  "installer": {
+    "returncode": 0,
+    "ok": true,
+    "plugin_version": "0.2.0",
+    "python": "D:\\neuroforge\\.venv\\Scripts\\python.exe",
+    "validation": [
+      "node imported installed plugin entry point: id=neuroforge, setup=function",
+      "CLI smoke ok: neuroforge 0.2.0",
+      "installed files present and valid"
+    ],
+    "opencode_config_untouched": true
+  },
+  "plugin_list_probe": {
+    "error": "",
+    "matched": [
+      {
+        "id": "neuroforge",
+        "source": {
+          "type": "local",
+          "path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-opencode-live-86cj53mg\\config\\opencode\\plugins\\neuroforge"
+        },
+        "features": {
+          "server": true
+        },
+        "state": {
+          "status": "active"
+        }
+      }
+    ],
+    "raw_type": "dict"
+  },
+  "scenarios": [
+    {
+      "id": "inspect",
+      "title": "Inspect architecture with neuroforge_analyze",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "analyze_returned_overview": true,
+        "stack_contains_django": true,
+        "no_source_changes": true
+      },
+      "returncode": 0,
+      "duration_ms": 7413,
+      "requests": [
+        {
+          "scenario": "inspect",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "inspect",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"stats\":{\"total\":18,\"changed\":18,\"unchanged\":0,\"removed\":0,\"parse_errors\":0,\"edges\":15,\"duration_ms\":95,\"built_at\":\"2026-12-20T12:52:39Z\",\"languages\":{\"python\":17,\"text\":1}},\"overview\":{\"root\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-inspect\",\"built_at\":\"2026-12-20T12:52:39Z\",\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"edge_count\":15,\"api_cal"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "report",
+      "title": "Report-only plan from neuroforge_plan",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "mode_is_report": true,
+        "gate_is_none_in_report": true,
+        "no_source_changes": true
+      },
+      "returncode": 0,
+      "duration_ms": 7225,
+      "requests": [
+        {
+          "scenario": "report",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "report",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"run_id\":\"run-ff86500f733e\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-report\",\"mode\":\"report\",\"intent\":{\"mode\":\"report\",\"confidence\":0.95,\"reason\":\"read-only instruction overrides every other signal\",\"signals\":[\"en:only-report\",\"en:no-change\"],\"explicit\":true},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\""
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "debug",
+      "title": "Debug-mode plan for a defect question",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "mode_is_debug": true,
+        "root_cause_signals_present": true
+      },
+      "returncode": 0,
+      "duration_ms": 6987,
+      "requests": [
+        {
+          "scenario": "debug",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "debug",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"run_id\":\"run-6485ead7d469\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-86cj53mg\\\\project-debug\",\"mode\":\"debug\",\"intent\":{\"mode\":\"debug\",\"confidence\":0.9,\"reason\":\"a defect or unexpected behaviour is described\",\"signals\":[\"en:why\",\"en:debug\",\"en:symptom\"],\"explicit\":false},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\":0},\"ar"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": [
+        "payload_types=['dict'], plan_keys=['run_id', 'project', 'mode', 'intent', 'overview', 'architecture', 'product', 'blueprint'], raw_len=7506, raw_head='{\"run_id\":\"run-6485ead7d469\",\"project\":\"', raw_tail='te\":\"Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.\"}'"
+      ]
+    },
+    {
+      "id": "impact",
+      "title": "Impact analysis for payments/services.py",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "payments_views_dependent": true,
+        "api_boundary_risk_reason": true
+      },
+      "returncode": 0,
+      "duration_ms": 8520,
+      "requests": [
+        {
+          "scenario": "impact",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "impact",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"changed_files\":[\"payments/services.py\"],\"changed_symbols\":[],\"seed_files\":[\"payments/services.py\"],\"direct_dependents\":[\"orders/services.py\",\"orders/tests/test_orders.py\",\"payments/views.py\"],\"transitive_dependents\":[\"config/urls.py\",\"orders/urls.py\",\"orders/views.py\",\"payments/urls.py\"],\"dependencies\":[\"payments/models.py\"],\"affected_routes\":[{\"file\":\"orders/urls.py\",\"method\":\"*\",\"path\":\"\",\"handler\":\"create_order_view\",\"framework\":\"django\",\"line\":6},{\"file\":\"orders/urls.py\",\"method\":\"*\",\"path"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "verify",
+      "title": "Real verification pass through neuroforge_verify",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "gate_pass": true,
+        "evidence_file_exists": true,
+        "tests_executed_check_present": true
+      },
+      "returncode": 0,
+      "duration_ms": 6705,
+      "requests": [
+        {
+          "scenario": "verify",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "verify",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"status\":\"PASS\",\"gate\":{\"status\":\"PASS\",\"checks\":[{\"name\":\"no failing evidence\",\"status\":\"passed\",\"reason\":\"all recorded evidence is non-failing\",\"required\":true},{\"name\":\"tests executed and passed\",\"status\":\"passed\",\"reason\":\"1 passed evidence item(s): tests: \\\"D:\\\\neuroforge\\\\.venv\\\\Scripts\\\\python.exe\\\" -c \\\"print('live-ok')\\\"\",\"required\":true},{\"name\":\"real database verification\",\"status\":\"not_applicable\",\"reason\":\"not required for this task\",\"required\":false},{\"name\":\"real browser verifica"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "verify_fail",
+      "title": "Failing verification is reported as FAIL, not pass",
+      "passed": true,
+      "checks": {
+        "run_completed": true,
+        "gate_is_fail": true,
+        "evidence_file_exists": true
+      },
+      "returncode": 0,
+      "duration_ms": 7234,
+      "requests": [
+        {
+          "scenario": "verify_fail",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "verify_fail",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"status\":\"FAIL\",\"gate\":{\"status\":\"FAIL\",\"checks\":[{\"name\":\"no failing evidence\",\"status\":\"failed\",\"reason\":\"tests: \\\"D:\\\\neuroforge\\\\.venv\\\\Scripts\\\\python.exe\\\" -c \\\"import sys; sys.exit(3)\\\" (exit=3)\",\"required\":true},{\"name\":\"tests executed and passed\",\"status\":\"failed\",\"reason\":\"test evidence exists but at least one check failed\",\"required\":true},{\"name\":\"real database verification\",\"status\":\"not_applicable\",\"reason\":\"not required for this task\",\"required\":false},{\"name\":\"real browser verif"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "workflow",
+      "title": "ADR, memory, technology and research tools",
+      "passed": true,
+      "checks": {
+        "run_exit_zero": true,
+        "adr_file_created": true,
+        "tech_recommends_postgresql": true,
+        "memory_search_finds_adr": true,
+        "research_latest_returns_item": true
+      },
+      "returncode": 0,
+      "duration_ms": 14816,
+      "requests": [
+        {
+          "scenario": "workflow",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "workflow",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        },
+        {
+          "scenario": "workflow",
+          "step": 3,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 2
+        },
+        {
+          "scenario": "workflow",
+          "step": 4,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 3
+        },
+        {
+          "scenario": "workflow",
+          "step": 5,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 4
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"topic\":\"live-opencode-plugin-adr\",\"status\":\"active\",\"context\":\"Live host validation\",\"decision\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"alternatives\":[],\"consequences\":[],\"affected_files\":[],\"sources\":[],\"created_at\":\"2026-12-20T12:53:23Z\",\"supersedes\":null,\"superseded_by\":null}"
+        },
+        {
+          "name": null,
+          "excerpt": "{\"recommendation\":{\"layer\":\"database\",\"product_type\":\"fintech\",\"weights\":{\"performance\":0.08,\"accuracy\":0.2,\"seo\":0.01,\"ui_power\":0.03,\"usability\":0.07,\"scalability\":0.09,\"security\":0.2,\"ecosystem\":0.07,\"maintainability\":0.15,\"cost_efficiency\":0.04,\"compatibility\":0.06},\"ranked\":[{\"name\":\"PostgreSQL\",\"score\":81.9,\"strongest\":[\"accuracy\",\"security\",\"maintainability\"],\"summary\":\"Mature relational database with strong constraints, transactions, indexing, JSONB and full-text search. The safe default"
+        },
+        {
+          "name": null,
+          "excerpt": "[{\"category\":\"decisions\",\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"excerpt\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"score\":8,\"file\":\"decisions/adr-0001.json\"}]"
+        },
+        {
+          "name": null,
+          "excerpt": "[{\"id\":\"live-validation-item\",\"title\":\"Idempotency keys for payment APIs\",\"link\":\"https://example.org/idempotency\",\"published\":\"2026-12-20\",\"summary\":\"Store payment idempotency keys with durable results.\",\"source\":\"Live Validation Feed\",\"category\":\"payments\",\"tags\":[\"payments\",\"idempotency\"],\"fetched_at\":\"2026-12-20T00:00:00Z\",\"relevance_score\":5.5,\"relevance_label\":\"high\",\"matched_tags\":[\"payments\"],\"trust\":\"unverified\"}]"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    },
+    {
+      "id": "invalid_args",
+      "title": "Invalid tool arguments must be rejected cleanly",
+      "passed": true,
+      "checks": {
+        "run_completed_cleanly": true,
+        "no_crash_in_transcript": true,
+        "error_visible_or_rejected": true,
+        "source_unchanged": true
+      },
+      "returncode": 0,
+      "duration_ms": 4295,
+      "requests": [
+        {
+          "scenario": "invalid_args",
+          "step": 1,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 0
+        },
+        {
+          "scenario": "invalid_args",
+          "step": 2,
+          "tool_names": [
+            "edit",
+            "glob",
+            "grep",
+            "neuroforge_analyze",
+            "neuroforge_impact",
+            "neuroforge_memory_search",
+            "neuroforge_plan",
+            "neuroforge_record_decision",
+            "neuroforge_research_latest",
+            "neuroforge_tech_recommend",
+            "neuroforge_verify",
+            "question",
+            "read",
+            "shell",
+            "skill",
+            "subagent",
+            "webfetch",
+            "websearch",
+            "write",
+            "execute"
+          ],
+          "tool_result_count": 1
+        }
+      ],
+      "tool_results": [
+        {
+          "name": null,
+          "excerpt": "{\"error\":{\"type\":\"tool.execution\",\"message\":\"Invalid arguments for tool \\\"neuroforge_plan\\\":\\n- request: Missing key\\n\\nArguments provided:\\n{}\\n\\nUpdate the arguments and call the tool again.\"},\"content\":[]}"
+        }
+      ],
+      "assistant_final_excerpt": "",
+      "stderr_excerpt": "",
+      "notes": []
+    }
+  ],
+  "all_passed": true,
+  "available_tools": [
+    "edit",
+    "execute",
+    "glob",
+    "grep",
+    "neuroforge_analyze",
+    "neuroforge_impact",
+    "neuroforge_memory_search",
+    "neuroforge_plan",
+    "neuroforge_record_decision",
+    "neuroforge_research_latest",
+    "neuroforge_tech_recommend",
+    "neuroforge_verify",
+    "question",
+    "read",
+    "shell",
+    "skill",
+    "subagent",
+    "webfetch",
+    "websearch",
+    "write"
+  ],
+  "completed_at": "2026-12-20T12:53:37Z"
+}

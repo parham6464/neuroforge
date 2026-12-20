@@ -8,17 +8,44 @@
 import { spawnSync } from "node:child_process";
 
 const MAX_CONTENT_CHARS = 60000;
+const MAX_JSON_BYTES = 10500; // stay below OpenCode's 12,000-character tool-result cap
 
 function truncate(text, limit = MAX_CONTENT_CHARS) {
   if (text.length <= limit) return text;
   return text.slice(0, limit) + `\n…[truncated ${text.length - limit} characters; rerun the CLI with --json for the full record]`;
 }
 
+function clip(value, max) {
+  const text = typeof value === "string" ? value : JSON.stringify(value ?? "");
+  return text.length > max ? text.slice(0, Math.max(0, max - 1)) + "…" : text;
+}
+
+function byteLength(text) {
+  return Buffer.byteLength(text, "utf8");
+}
+
+/** Valid JSON always: oversized payloads become a truncation envelope, never broken JSON. */
+export function jsonPayload(data, maxBytes = MAX_JSON_BYTES) {
+  const text = JSON.stringify(data);
+  if (byteLength(text) <= maxBytes) return text;
+  const envelope = {
+    _truncated: true,
+    _original_bytes: byteLength(text),
+    note: "Result exceeded the host tool-result budget; preview only. Run the NeuroForge CLI with --json or read plan_file for the full result.",
+  };
+  const overhead = byteLength(JSON.stringify(envelope)) + 32;
+  let budget = Math.max(200, maxBytes - overhead);
+  let preview = text.slice(0, budget);
+  while (byteLength(preview) > budget && preview.length > 120) preview = preview.slice(0, Math.floor(preview.length * 0.9));
+  envelope.preview = preview;
+  return JSON.stringify(envelope);
+}
+
 function stringList(value) {
   return Array.isArray(value) ? value.filter((v) => typeof v === "string" && v.trim().length > 0) : [];
 }
 
-/** Slim plan payload for an agent context window: dump diagnostics stay in the CLI/session JSON. */
+/** Slim plan payload for an agent context window: diagnostics stay in the CLI/session JSON. */
 export function compactPlan(data) {
   const sections = data.sections || {};
   const overview = sections.overview || {};
@@ -30,8 +57,8 @@ export function compactPlan(data) {
   const counts = {};
   for (const req of reqs) counts[req.category] = (counts[req.category] || 0) + 1;
   const pickReq = (req) => ({
-    id: req.id, title: req.title, category: req.category, discovered: req.discovered,
-    coverage: req.coverage, risk_if_missing: req.risk_if_missing, rationale: req.rationale,
+    id: req.id, title: clip(req.title, 90), category: req.category, discovered: req.discovered,
+    coverage: req.coverage, risk_if_missing: clip(req.risk_if_missing || "", 70), rationale: clip(req.rationale || "", 110),
   });
   return {
     run_id: data.run_id,
@@ -41,32 +68,55 @@ export function compactPlan(data) {
     overview: {
       file_count: overview.file_count, languages: overview.languages, symbol_count: overview.symbol_count,
       route_count: overview.route_count, model_count: overview.model_count,
-      test_file_count: overview.test_file_count, test_files: (overview.test_files || []).slice(0, 12),
+      test_file_count: overview.test_file_count, test_files: (overview.test_files || []).slice(0, 10),
       parse_error_count: (overview.parse_errors || []).length,
     },
     architecture: {
       style: architecture.architecture_style, stack: architecture.stack, primary_language: architecture.primary_language,
     },
     product: {
-      domains: (product.domains || []).map((d) => ({ domain: d.domain, title: d.title, confidence: d.confidence, score: d.score, request_hits: d.request_hits })),
+      domains: (product.domains || []).slice(0, 3).map((d) => ({ domain: d.domain, title: d.title, confidence: d.confidence, score: d.score, request_hits: d.request_hits })),
       domain_confident: product.domain_confident,
       roles: product.roles,
       requirement_counts: counts,
       discovered_requirements: reqs.filter((r) => r.discovered && ["essential", "expected"].includes(r.category)).map(pickReq),
-      optional_capabilities: reqs.filter((r) => r.category === "optional").map((r) => r.title),
-      assumptions: reqs.filter((r) => r.category === "assumption").map((r) => ({ title: r.title, rationale: r.rationale })),
-      open_questions: product.open_questions,
+      optional_capabilities: reqs.filter((r) => r.category === "optional").slice(0, 6).map((r) => clip(r.title, 80)),
+      assumptions: reqs.filter((r) => r.category === "assumption").slice(0, 4).map((r) => ({ title: clip(r.title, 90), rationale: clip(r.rationale || "", 100) })),
+      open_questions: (product.open_questions || []).slice(0, 5).map((q) => clip(q, 130)),
     },
-    blueprint,
+    blueprint: {
+      task_id: blueprint.task_id, request: clip(blueprint.request || "", 220), goal: clip(blueprint.goal || "", 220),
+      mode: blueprint.mode, revision: blueprint.revision,
+      current_state: clip(blueprint.current_state || "", 300),
+      steps: (blueprint.steps || []).map((s) => ({
+        order: s.order, title: clip(s.title, 100), description: clip(s.description, 180),
+        files: (s.files || []).slice(0, 6), tests: (s.tests || []).slice(0, 4), done_when: clip(s.done_when || "", 130),
+      })),
+      affected_files: (blueprint.affected_files || []).slice(0, 16),
+      must_not_touch: (blueprint.must_not_touch || []).slice(0, 8),
+      dependencies: (blueprint.dependencies || []).slice(0, 6).map((d) => clip(d, 130)),
+      business_rules: (blueprint.business_rules || []).slice(0, 5).map((x) => clip(x, 140)),
+      risks: (blueprint.risks || []).slice(0, 5).map((x) => clip(x, 150)),
+      alternatives: (blueprint.alternatives || []).slice(0, 3).map((x) => clip(x, 130)),
+      test_requirements: (blueprint.test_requirements || []).slice(0, 5).map((x) => clip(x, 130)),
+      acceptance_criteria: (blueprint.acceptance_criteria || []).slice(0, 7).map((x) => clip(x, 150)),
+      rollback: clip(blueprint.rollback || "", 150),
+      discovered_scope: (blueprint.discovered_scope || []).slice(0, 4).map((x) => clip(x, 130)),
+      out_of_scope_ideas: (blueprint.out_of_scope_ideas || []).slice(0, 3).map((x) => clip(x, 120)),
+      unknown_questions: (blueprint.unknown_questions || []).slice(0, 4).map((x) => clip(x, 130)),
+      task_id_full: undefined,
+    },
     impact: impact ? {
-      risk: impact.risk, risk_reasons: impact.risk_reasons,
-      direct_dependents: impact.direct_dependents, transitive_dependents: impact.transitive_dependents,
-      affected_routes: (impact.affected_routes || []).map((r) => `${r.method} ${r.path} (${r.file})`).slice(0, 12),
-      affected_models: (impact.affected_models || []).map((m) => `${m.name} (${m.file})`),
-      affected_tests: impact.affected_tests, migration_required: impact.migration_required, unknowns: impact.unknowns,
+      risk: impact.risk, risk_reasons: (impact.risk_reasons || []).slice(0, 4).map((x) => clip(x, 130)),
+      direct_dependents: (impact.direct_dependents || []).slice(0, 12),
+      transitive_dependents: (impact.transitive_dependents || []).slice(0, 18),
+      affected_routes: (impact.affected_routes || []).slice(0, 8).map((r) => `${r.method} ${r.path} (${r.file})`),
+      affected_models: (impact.affected_models || []).slice(0, 5).map((m) => `${m.name} (${m.file})`),
+      affected_tests: (impact.affected_tests || []).slice(0, 10), migration_required: impact.migration_required,
+      unknowns: (impact.unknowns || []).slice(0, 4).map((x) => clip(x, 110)),
     } : null,
-    knowledge: (sections.knowledge || []).map((k) => ({ title: k.title, publisher: k.publisher, url: k.url, heading: k.heading })),
-    memory_hits: (sections.memory_hits || []).map((m) => ({ category: m.category, id: m.id, title: m.title, excerpt: m.excerpt })),
+    knowledge: (sections.knowledge || []).slice(0, 3).map((k) => ({ title: clip(k.title, 90), publisher: clip(k.publisher, 50), url: k.url, heading: clip(k.heading, 70) })),
+    memory_hits: (sections.memory_hits || []).slice(0, 3).map((m) => ({ category: m.category, id: m.id, title: clip(m.title, 80), excerpt: clip(m.excerpt || "", 100) })),
     evidence: data.evidence || [],
     findings: data.findings || [],
     gate: data.gate,
@@ -78,6 +128,59 @@ export function compactPlan(data) {
     plan_file: sections.plan_file,
     note: "Planning output only; no source files were changed. Implement per mode: never edit code in report mode. Attach executed evidence before claiming completion.",
   };
+}
+
+/** Fit the compact plan into the host tool-result budget while keeping it valid JSON. */
+export function fitPlanPayload(plan, maxBytes = MAX_JSON_BYTES) {
+  let text = JSON.stringify(plan);
+  if (byteLength(text) <= maxBytes) return text;
+  const trimmed = JSON.parse(text);
+  trimmed.note = "Trimmed to fit the host tool-result budget. Full details are in plan_file and via `neuroforge ... --json`.";
+  if (trimmed.blueprint) {
+    trimmed.blueprint.steps = (trimmed.blueprint.steps || []).map((s) => ({
+      order: s.order, title: clip(s.title, 80), description: clip(s.description, 110), files: (s.files || []).slice(0, 4), done_when: clip(s.done_when || "", 90),
+    }));
+    for (const key of ["business_rules", "dependencies", "risks", "test_requirements", "discovered_scope", "out_of_scope_ideas", "unknown_questions"]) {
+      if (Array.isArray(trimmed.blueprint[key])) trimmed.blueprint[key] = trimmed.blueprint[key].slice(0, 3).map((x) => clip(x, 95));
+    }
+    if (Array.isArray(trimmed.blueprint.acceptance_criteria)) trimmed.blueprint.acceptance_criteria = trimmed.blueprint.acceptance_criteria.slice(0, 5).map((x) => clip(x, 100));
+    trimmed.blueprint.current_state = clip(trimmed.blueprint.current_state || "", 180);
+  }
+  if (trimmed.product) {
+    trimmed.product.discovered_requirements = (trimmed.product.discovered_requirements || []).map((r) => ({
+      id: r.id, title: clip(r.title, 70), category: r.category, discovered: r.discovered, coverage: r.coverage, risk_if_missing: clip(r.risk_if_missing || "", 50),
+    }));
+    trimmed.product.assumptions = (trimmed.product.assumptions || []).slice(0, 2).map((a) => ({ title: clip(a.title, 70) }));
+  }
+  text = JSON.stringify(trimmed);
+  if (byteLength(text) <= maxBytes) return text;
+  // Final fallback: keep essential structure (mode, product discovery IDs, step count/titles, gate, plan file) valid JSON.
+  const minimal = {
+    run_id: plan.run_id, project: plan.project, mode: plan.mode, intent: plan.intent, overview: plan.overview,
+    architecture: plan.architecture,
+    product: {
+      domains: (plan.product?.domains || []).slice(0, 2),
+      domain_confident: plan.product?.domain_confident,
+      roles: (plan.product?.roles || []).slice(0, 6),
+      requirement_counts: plan.product?.requirement_counts,
+      discovered_requirements: (plan.product?.discovered_requirements || []).map((r) => ({ id: r.id, title: clip(r.title, 45), category: r.category, discovered: r.discovered, coverage: r.coverage })),
+      open_questions: (plan.product?.open_questions || []).slice(0, 3).map((q) => clip(q, 80)),
+    },
+    blueprint: {
+      task_id: plan.blueprint?.task_id, goal: clip(plan.blueprint?.goal || "", 140), mode: plan.blueprint?.mode,
+      current_state: clip(plan.blueprint?.current_state || "", 140),
+      steps: (plan.blueprint?.steps || []).map((s) => ({ order: s.order, title: clip(s.title, 55), files: (s.files || []).slice(0, 4) })),
+      affected_files: (plan.blueprint?.affected_files || []).slice(0, 10),
+      risks: (plan.blueprint?.risks || []).slice(0, 3).map((x) => clip(x, 80)),
+      acceptance_criteria: (plan.blueprint?.acceptance_criteria || []).slice(0, 3).map((x) => clip(x, 80)),
+    },
+    impact: plan.impact ? { risk: plan.impact.risk, direct_dependents: (plan.impact.direct_dependents || []).slice(0, 8), affected_routes: (plan.impact.affected_routes || []).slice(0, 4) } : null,
+    evidence: plan.evidence || [], findings: plan.findings || [], context_budget: plan.context_budget || null,
+    gate: plan.gate, plan_file: plan.plan_file, note: "Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.",
+  };
+  text = JSON.stringify(minimal);
+  if (byteLength(text) <= maxBytes) return text;
+  return JSON.stringify({ run_id: plan.run_id, project: plan.project, mode: plan.mode, architecture: plan.architecture, overview: plan.overview, evidence: plan.evidence || [], findings: plan.findings || [], gate: plan.gate, plan_file: plan.plan_file, note: minimal.note });
 }
 
 /**
@@ -115,9 +218,9 @@ export function createTools({ directory, python = "python", timeoutMs = 240000, 
     if (result.status === 2) {
       return { content: truncate(result.stderr || result.stdout || "NeuroForge refused the request (exit code 2)."), isError: true };
     }
-    if (data !== null) {
+    if (data !== null && data !== undefined) {
       // Exit code 1 with JSON (verify FAIL / review blocked) is a valid result to show to the model.
-      return { content: truncate(JSON.stringify(data, null, 1)) };
+      return { content: jsonPayload(data) };
     }
     if (result.status !== 0) {
       return { content: truncate(`NeuroForge exited with code ${result.status}:\n${result.stderr || result.stdout}`), isError: true };
@@ -154,7 +257,7 @@ export function createTools({ directory, python = "python", timeoutMs = 240000, 
       try {
         const data = JSON.parse(result.stdout);
         if (data && data.blueprint && data.sections) {
-          return { content: truncate(JSON.stringify(compactPlan(data), null, 1)) };
+          return { content: fitPlanPayload(compactPlan(data)) };
         }
       } catch {
         // fall through to generic formatting (launch errors, CLI errors, non-JSON output)

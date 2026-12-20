@@ -10,12 +10,12 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 
 | | |
 |---|---|
-| **Version** | `0.1.0` (alpha, working reference implementation) |
-| **Runtime** | Python 3.11+ (developed on 3.13), stdlib-first; `typer`, `rich`, `PyYAML`; `playwright` optional |
+| **Version** | `0.2.0` (alpha; LLM layer, Tree-sitter, cost/runbooks, eval harness, live-validated OpenCode V2 plugin + MCP) |
+| **Runtime** | Python 3.11+ (developed on 3.13), stdlib-first; `typer`, `rich`, `PyYAML`; `playwright` optional; optional Tree-sitter extras (`pip install -e ".[treesitter]"`) |
 | **Repo** | <https://github.com/parham6464/neuroforge> |
 | **License** | MIT |
-| **Tests** | **169 pytest tests** (146 core + 23 demo store) and **8 Node tests** for the OpenCode plugin — all passing at the time of writing |
-| **Live evidence** | [`docs/evidence/live_verification.json`](docs/evidence/live_verification.json) |
+| **Tests** | **223 pytest tests** (200 core + 23 demo store) and **12 Node tests** for the OpenCode plugin — all passing in the final local run (details in [TESTING_STRATEGY](docs/TESTING_STRATEGY.md)); live OpenCode validation 30/30 checks |
+| **Live evidence** | [`docs/evidence/live_verification.json`](docs/evidence/live_verification.json) · [`docs/evidence/opencode_live_validation.md`](docs/evidence/opencode_live_validation.md) |
 
 ---
 
@@ -26,22 +26,22 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 | **Core orchestrator** | Three missions only: `report` (read-only), `debug` (root-cause fix), `full_engineering` (everything else). Intent detection in Persian and English, explicit overrides, JSONL tracing, handover, risk-based permission policy. **There is no "normal/quick" mode that lowers quality.** | Implemented |
 | **Strategic planner** | A living `Blueprint`: goal, current state, ordered steps, affected files, must-not-touch list, dependencies, business rules, discovered scope, risks, alternatives, test requirements, acceptance criteria, rollback, open questions. Revised when evidence changes. | Implemented |
 | **Context manager** | Priority-budgeted context assembly: task → blueprint → affected symbol outlines → requirements → knowledge → memory. Drops low-priority sections under a tight character budget. | Implemented |
-| **Codebase intelligence** | Incremental SQLite index (SHA-256 invalidation, deleted files removed). Deep Python AST analyzer; JS/TS and Dart analyzers (heuristic, clearly labelled); generic analyzer for other languages. Resolves internal imports, Django `include()` edges, symbols, routes, models, serializers, tests, external dependencies. Architecture/stack detection with per-claim evidence. | Implemented (JS/TS/Dart are regex heuristics, not full ASTs) |
+| **Codebase intelligence** | Incremental SQLite index (SHA-256 invalidation, deleted files removed). Python AST analyzer; **Tree-sitter** JS/TS/TSX + Dart analyzers (with regex fallback) extracting interfaces/types/enums/methods/fields/constructors, imports/exports, components, tests, Express/NestJS/Next App Router/Flutter routes and frontend/Dart API calls; cross-language `api_contract` edges; TS ESM `.js`→`.ts` resolution; generic analyzer for other languages. Architecture/stack detection with per-claim evidence. | Implemented; Tree-sitter active when optional wheels installed |
 | **Impact analysis** | Reverse dependency traversal from changed files, `file::Symbol` or changed symbols. Reports direct/transitive dependents, affected routes/models/tests, API-boundary and migration risk, risk level with reasons, explicit unknowns. | Implemented |
 | **Root-cause helper** | Hypothesis bookkeeping with evidence for/against and decisive tests; Python/JS traceback frame correlation to indexed files, dependents and tests. No private chain-of-thought transcripts. | Implemented |
 | **Product intelligence** | 10 domain packs (e-commerce, cafe/restaurant, payments/fintech, SaaS subscriptions, booking, CRM, LMS, logistics, healthcare clinic, social/community): **87 requirements, 12 lifecycles, 20 user journeys** plus edge cases, security and testing scenarios. Bilingual (Persian/English) domain detection, implicit requirement discovery, classification into `essential` / `expected` / `optional` / `assumption`, signal-based coverage review, lifecycle state/actor validator. | Implemented; packs are curated starting knowledge, not legal advice |
 | **Project memory** | Human-readable JSON + Markdown under `.neuroforge/memory`: ADRs with supersession, failure lessons, sessions, handover, architecture snapshots, state. Search, stale-file detection, contradiction detection. | Implemented |
-| **Knowledge engine** | 11 cited corpus files (38 BM25-indexed chunks) with provenance; source registry of 20 authoritative sources with trust classification; offline retrieval with no paid API. | Implemented (no embeddings/vector DB yet) |
+| **Knowledge engine** | 11 cited corpus files (38 BM25-indexed chunks) with provenance; source registry of authoritative sources with trust classification (expanded for OpenAI/Anthropic/Gemini/MCP/LangChain/Redis/Nginx/ZAP/Schemathesis/etc.); offline retrieval with no paid API. | Implemented (no embeddings/vector DB yet) |
 | **Technology selection** | Weighted comparison across 5 layers (backend, frontend, mobile, database, infrastructure) and **19 options** for 6 product profiles, generating Technology Decision Records and a technology radar. Scores are **explicit curated judgements, not benchmarks**. | Implemented |
-| **AI research radar** | Official RSS/Atom feeds (10 configured), relevance scoring against the project stack, dedupe, daily/category archive, actionable technique library; stored in a global archive separate from project memory. Network access is explicit (`--online`) and never silently faked. | Implemented; live run below |
-| **Real-world testing** | Disposable SQLite test databases with manifest-scoped cleanup (guaranteed on failure); command runner (never `shell=True`) with pytest parsing; API input-variation generator and HTTP probe; Playwright browser audits (console/page errors, failed requests/HTTP ≥400, horizontal overflow at 5 viewports, basic accessibility, screenshots); browser session helper for user flows; secret + dangerous-pattern scanners; security-header review; HTTP load tester. | Implemented; see [Testing](#real-world-verification) |
+| **AI research radar** | Official RSS/Atom feeds (10 configured), stack-aware relevance scoring, dedupe, HTTP conditional caching (ETag/Last-Modified + freshness window), retries/backoff, per-host min interval, DOCTYPE refusal, source trust annotations, stack-focused feed selection, deterministic **actionable insight extraction**, security/deprecation watch, actionable-insights and technology-signal views, technique library; global archive separate from project memory. Network explicit (`--online`); optional `auto_research` in `plan`. | Implemented; live run evidence from v0.1 + new loopback tests |
+| **Real-world testing** | Disposable SQLite test databases with manifest-scoped cleanup; **PostgreSQL schema-per-run adapter + optional Testcontainers wrapper** (production/remote guards, verified DROP/absence via fake-driver tests); command runner (`shell=False`); API input-variation generator/probe; **OpenAPI 3 contract linter + live valid/invalid contract checks**; Playwright browser audits/flows; **OSV dependency inventory/scanner**; **optional ZAP/Schemathesis adapters** returning BLOCKED when absent (authorized/non-prod/local guards); secret/static scanners; HTTP load tester. | Implemented; SQLite/browser/contract/OSV loopback live tested; PostgreSQL/Testcontainers/ZAP/Schemathesis real execution not available here (fails safe) |
 | **Quality gate** | Aggregates evidence and findings into `PASS` / `FAIL` / `INCOMPLETE`. A missing or blocked required check is `INCOMPLETE`, never a pass. Blocking/high/critical findings fail the gate. Saves evidence JSON. | Implemented |
-| **Multi-agent roles** | 10 role contracts with missions, inputs, outputs, permissions and acceptance criteria, including prompt builders. Optional OpenAI-compatible provider adapter exists, but deterministic engines never require an LLM. | Implemented (role separation + deterministic reviewer); optional LLM narration not wired into the default flow |
+| **Multi-agent roles & LLM layer** | 10 role contracts with missions/inputs/outputs/permissions/acceptance. **Provider-independent LLM layer**: OpenAI-compatible/local, Anthropic and Gemini adapters; streaming, tool calling, structured JSON, retries/backoff, normalized scrubbed errors, token usage, dated user-configured cost pricing; `llm status|ask|models`. **Tool orchestrator**: deterministic plan pre-analysis → budgeted context → JSON-schema + permission-checked tools (never bypass policy) → concise structured summary + trace/memory record. Deterministic engines never require an LLM. | Implemented; protocols tested with loopback mock servers; no real paid provider calls yet |
 | **Independent review** | Reviews the actual working-tree diff against blueprint scope, protected files, high-signal deferral language, security scan, test evidence and shortcut markers. Returns `approved` / `changes_requested` / `blocked`. | Implemented (deterministic checks) |
 | **Self-correction** | Failure taxonomy, retry budget, duplicate-strategy rejection (`reassess`), permission-block escalation, failure memory. Stops blind retry loops. | Implemented |
-| **Deployment & capacity** | Transparent capacity arithmetic (Little's Law, worker throughput, DB connection headroom) with confidence `measured` only when load-test data exists; readiness checklist from actual project evidence; 6-stage scaling roadmap. | Implemented; cost estimation is not implemented yet |
-| **Benchmarks** | Reproducible harness + 3 deterministic cases comparing a naive baseline with NeuroForge on the same fixtures. | Implemented; LLM A/B protocol documented, not executed |
-| **OpenCode integration** | V2 plugin exposing 8 tools in the `neuroforge` namespace, an agent skill, and a PowerShell installer. Tool definitions are tested with Node against the real CLI. | Implemented; wrapper loading inside a live OpenCode host was not exercised in this environment |
+| **Deployment, capacity & cost** | Transparent capacity arithmetic (Little's Law, workers, DB headroom, queues/background workers, WebSockets, RAM, network Mbps, DB query p95, saturation view) with `measured` confidence only when load-test data exists; readiness checklist; 6-stage scaling roadmap; **dated price-catalog cost estimator** (4 tiers; missing/currency-mismatch = unknown, never zero; no FX); **strategy advisor** (6 topologies, proportional complexity); **grounded unexecuted runbook generator**; `cost`, `deploy-strategy`, `runbook`. | Implemented; user prices only; no live provider prices fetched; no real deployment executed |
+| **Benchmarks & evaluation** | Deterministic harness + 3 naive-vs-NeuroForge cases. **Reproducible LLM evaluation harness**: 16 isolated tasks across all required categories with independent hidden checks; command-template and scripted runners; secret scrubbing; plain/regression/hidden-discovery/false-completion/security/deferred-quality/token/cost metrics; JSON+Markdown reports; `eval tasks|run`. | Harness Done; scripted self-tests + oracle/baseline proof; no real-model A/B/C results claimed |
+| **OpenCode & MCP** | Dependency-free OpenCode V2 plugin exposing 8 direct `neuroforge_*` tools, valid host-limit-safe JSON payloads, skill, installer with backups/validation/dry-run/uninstall. **Live validated on OpenCode v2.6.5** (isolated config + local mock model, 8/30 checks). **MCP stdio server** exposing same 8 tools (`neuroforge-mcp`/`neuroforge mcp`). | Implemented & live-validated on Windows v2.6.5 with mock model; V1 wrapper/paid-model live run not done |
 
 ---
 
@@ -80,6 +80,13 @@ python -m venv .venv
 
 # deterministic benchmarks
 .\.venv\Scripts\python.exe -m neuroforge benchmark -p examples\sample_django
+
+# v0.2: optional LLM status/workflow, dependency scan, OpenAPI contract lint, cost/strategy/runbook, eval harness
+.\.venv\Scripts\python.exe -m neuroforge llm status -p examples\sample_django --json
+.\.venv\Scripts\python.exe -m neuroforge deps -p examples\sample_django --json
+.\.venv\Scripts\python.exe -m neuroforge deploy-strategy --team-size 2 --zero-downtime --json
+.\.venv\Scripts\python.exe -m neuroforge runbook -p examples\sample_django --strategy auto
+.\.venv\Scripts\python.exe -m neuroforge eval tasks --json
 ```
 
 `--json` works on every command and is what the OpenCode plugin consumes. Add `neuroforge` to PATH with `pip install -e .` (the `neuroforge` entry point) if you prefer it over `python -m neuroforge`.
@@ -142,7 +149,24 @@ Reproduce:
 .\.venv\Scripts\python.exe scripts\live_verification.py
 ```
 
-**Not tested:** physical phones/tablets, production servers, real payment gateways, live OpenCode plugin loading, and any LLM A/B benchmark. See [Limitations](#explicit-limitations-and-what-is-not-done).
+### v0.2.0 live OpenCode V2 validation
+
+[`scripts/live_opencode_plugin_check.py`](scripts/live_opencode_plugin_check.py) installed the NeuroForge plugin with the real installer into an isolated temporary config and drove a real **OpenCode v2.6.5** process against a scripted local OpenAI-compatible mock model (no paid model or real credentials; user's global config untouched by the check). Result: **8/8 scenarios, 30/30 checks passed** ([evidence markdown](docs/evidence/opencode_live_validation.md) · [JSON](docs/evidence/opencode_live_validation.json)).
+
+| Scenario | What was proven in the live host |
+|---|---|
+| `inspect` | `/api/plugin` lists `neuroforge` as active local plugin; model sees all 8 `neuroforge_*` tools; `neuroforge_analyze` runs CLI and returns sample Django stack including Django. |
+| `report` | `neuroforge_plan` returns compact valid JSON under host cap with `mode=report`, `blueprint.mode=report`, `gate=null`; no project source changed. |
+| `debug` | Defect question produces `mode=debug` blueprint with steps. |
+| `impact` | `neuroforge_impact` returns real dependents including `payments/views.py` and API-boundary risk reason. |
+| `verify` | `neuroforge_verify` executes a real command and returns gate PASS with evidence file created. |
+| `verify_fail` | Nonzero test command is reported as gate FAIL with evidence, not hidden or passed. |
+| `workflow` | ADR file created, memory search finds it, tech recommendation picks PostgreSQL, research latest returns seeded item. |
+| `invalid_args` | Host schema validation rejects `{}` for `neuroforge_plan` (error routed back to model) without crashing or changing source. |
+
+The plugin was then installed into the user's global OpenCode config with the same validated installer (a backup was created under `~/.config/opencode/backups`; `opencode.jsonc` was untouched). Restart/reload OpenCode to load it.
+
+**Not tested in live host:** paid/real model calls (mock model only), physical phones, macOS/Linux installers, OpenCode V1.
 
 ## Benchmarks, honest and deterministic
 
@@ -154,7 +178,9 @@ Reproduce:
 | Implicit requirements for “online store admin panel … payments” (8 critical expected) | R 0.00 | **critical recall 1.00** · R 1.00 · P 0.36 · F1 0.53 |
 | Stack detection on sample Django (Django, DRF, PostgreSQL) | F1 0.00 | **P 1.00 · R 1.00 · F1 1.00** |
 
-Read the requirements precision honestly: the narrow expected set contains only 8 critical requirements; the other 14 legitimate discovered requirements are counted as false positives by that metric. This measures NeuroForge's deterministic engines against a strawman, **not** DeepSeek vs Claude. The protocol for a real A/B evaluation (raw model vs skills vs NeuroForge on identical repositories and acceptance tests) is in [docs/BENCHMARKS.md](docs/BENCHMARKS.md); no results are claimed until such runs exist.
+Read the requirements precision honestly: the narrow expected set contains only 8 critical requirements; the other 14 legitimate discovered requirements are counted as false positives by that metric. This measures NeuroForge's deterministic engines against a strawman, **not** DeepSeek vs Claude.
+
+**LLM evaluation harness (v0.2.0):** `neuroforge eval run --configs <file>` runs 16 isolated tasks covering feature implementation, ambiguous/implicit requirements, architecture, debugging, multi-file/DB/frontend integration, UI/accessibility, security, performance, deployment, technology selection, regression prevention, research-assisted engineering and flow analysis. Hidden independent checks decide completion; reports include plain/regression/hidden-discovery/security/false-completion/token/cost metrics and scrub secrets. Tests prove every task fails untouched and passes a reference oracle, and a scripted strong-vs-lazy self-test (synthetic only) is reported. No real-model A/B/C results are claimed until you configure real command wrappers and credentials (`docs/EVALUATION_HARNESS.md`); the protocol is in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Project memory, global knowledge and state
 
@@ -171,16 +197,16 @@ Read the requirements precision honestly: the narrow expected set contains only 
     ├── failures/fail-0001.json        # failed approaches + lessons
     ├── sessions/<stamp>-<run>.json
     ├── sessions/latest-handover.md
+    ├── llm_runs/<run>.json + latest.md  # concise model summaries (no chain-of-thought/secrets)
     ├── state/current.json
-    └── benchmarks/
+    └── benchmarks/                     # eval JSON/Markdown reports
 
-~/.neuroforge/research/                # GLOBAL archive, shared across projects
-├── items/<id>.json
-├── categories/*.md
-├── archive/YYYY-MM-DD.md
-├── latest.md
-├── runs/*.json
-└── techniques/                        # actionable technique library
+~/.neuroforge/research/                 # GLOBAL archive, shared across projects
+├── items/<id>.json, insights/<id>.json # raw items + low-confidence actionable insights
+├── cache/http.json                     # ETag/Last-Modified/freshness metadata (no feed bodies)
+├── categories/*.md, archive/YYYY-MM-DD.md, latest.md
+├── actionable-insights.md, security-watch.md, deprecation-watch.md, technology-radar.md
+├── README.md, sources.yaml, runs/*.json, techniques/
 ```
 
 Key rules: Report Mode writes only `.neuroforge` state/traces (never source files or external databases, never commands). Secrets are never stored in config or memory; the optional provider reads its key from an environment variable named in config. Memory is treated as fallible: ADRs carry dates and sources, can be superseded, and stale/contradictory decisions are flagged.
@@ -206,22 +232,21 @@ Long prompts are not the strategy. NeuroForge separates:
 - **Durable memory**: human-readable project records, retrieved by search, never dumped wholesale.
 - **Global research**: kept apart from project memory and searched contextually.
 
-## OpenCode integration
+## OpenCode integration and MCP
 
-Files: [`integrations/opencode/`](integrations/opencode/)
+Files: [`integrations/opencode/`](integrations/opencode/); full guide: [`integrations/opencode/README.md`](integrations/opencode/README.md).
 
-- **Plugin** (`neuroforge-plugin/`): OpenCode V2 API, namespace `neuroforge`, eight tools: `neuroforge_plan`, `neuroforge_analyze`, `neuroforge_impact`, `neuroforge_verify`, `neuroforge_memory_search`, `neuroforge_record_decision`, `neuroforge_tech_recommend`, `neuroforge_research_latest`. `neuroforge_plan` returns a compacted, valid JSON payload that fits an agent context window (full record stays on disk/CLI).
-- **Skill** (`skills/neuroforge/SKILL.md`): tells the agent when and how to use the tools and which rules change its behaviour.
-- **Installer** (`install.ps1`): copies the plugin and skill into `~/.config/opencode/plugins/neuroforge` and `~/.config/opencode/skills/neuroforge`, and writes `runtime.json` so the plugin calls the right Python.
+- **Plugin** (`neuroforge-plugin/`): dependency-free OpenCode V2 entry `export default { id: "neuroforge", async setup(ctx) }` (no `@opencode/plugin` import or npm install). Registers 8 **direct** tools (`codemode:false`) with full schemas: `neuroforge_plan`, `neuroforge_analyze`, `neuroforge_impact`, `neuroforge_verify`, `neuroforge_memory_search`, `neuroforge_record_decision`, `neuroforge_tech_recommend`, `neuroforge_research_latest`. Plan output is compacted and fitted below the host's 12,000-character tool-result limit while staying valid JSON; other JSON results use a valid truncation envelope.
+- **Skill** (`skills/neuroforge/SKILL.md`): tells the agent when/how to use the tools, plus v0.2 optional CLI capabilities.
+- **Installer** (`install.ps1`): validates Python, backs up existing plugin/skill, copies only `package.json` + `src/` and skill, writes `runtime.json`, validates installed files + Node import + CLI smoke, supports `-DryRun`, `-Uninstall`, `-Json`, `-OpenCodeConfig`, and never edits `opencode.json(c)`.
+- **MCP:** `neuroforge-mcp --project <dir>` / `python -m neuroforge mcp --project <dir>` exposes the same 8 tools over MCP stdio JSON-RPC for other clients.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File integrations\opencode\install.ps1
-# then restart OpenCode
+powershell -ExecutionPolicy Bypass -File integrations\opencode\install.ps1 -Json
+# restart OpenCode (or reload the server/plugins)
 ```
 
-Node tests (`node --test test/tools.test.mjs`) ran the actual tool definitions against the real CLI and sample Django project: **8/8 passed** (schemas, analyze, plan in full and report modes, impact, ADR persistence + memory search, tech recommendation, verify PASS/FAIL, error handling).
-
-**Compatibility note:** the plugin uses the current OpenCode V2 plugin API (`@opencode/plugin`, `Plugin.define`, `ctx.tool.transform`). A live OpenCode host was not available in the build environment, so the thin `src/index.js` wrapper was not loaded inside OpenCode; only the tool layer was executed. Older OpenCode V1 plugin loading is not provided.
+Tests: 12 Node tests (`test/tools.test.mjs`, `test/plugin.test.mjs`) run tools against the real CLI and test the entry point with simulated `ctx.tool.transform`; live host validation on OpenCode **v2.6.5** passed 8/8 scenarios / 30/30 checks as detailed above. MCP tested via direct protocol calls and a real subprocess pipe. Not covered: OpenCode V1, paid models, macOS/Linux installer, external MCP UI clients.
 
 ## Command reference (most used)
 
@@ -236,11 +261,17 @@ Node tests (`node --test test/tools.test.mjs`) ran the actual tool definitions a
 | `review [--file ...]` | Independent deterministic review of working-tree changes |
 | `security` | Secret + dangerous-pattern scan |
 | `loadtest URL [-n N] [-c N] [--duration S]` | Real HTTP load test |
-| `capacity --dau ... --workers ... [--measured-rps ...]` | Capacity estimate with stated assumptions |
+| `capacity --dau ... --workers ... [--measured-rps ...] [--jobs-per-day ... --job-workers ... --websockets ... --memory-per-worker-mb ... --avg-response-kb ... --bandwidth-mbps ... --db-query-p95-ms ...]` | Capacity estimate with stated assumptions, queues/WebSockets/RAM/network saturation view |
+| `cost --prices <dated.yaml> ...` | Four-tier infrastructure cost estimate from user prices (missing = unknown, no FX) |
+| `deploy-strategy ...`, `runbook [--strategy auto] [--output FILE]` | Strategy recommendation; grounded unexecuted operational runbook |
 | `deploy-review --product ecommerce` | Readiness checklist, runtime hints, roadmap, radar |
 | `tech recommend --layer database --product fintech [--tdr]`, `tech radar --product ...` | Technology selection & radar |
-| `research run --online [--stack django,python]`, `research latest`, `research stats` | Global research archive |
-| `memory search\|decisions\|failures\|record-decision\|record-failure\|show-handover` | Project memory |
+| `research run --online [--stack django,python] [--max-age 60] [--force] [--for-stack]`, `research latest`, `research watch [--kind security\|deprecation\|all]`, `research stats` | Global research archive, cache, insights, watch views |
+| `deps [--online]`, `contract <openapi.yaml> [--url URL --authorized] [--operation ID]` | Dependency inventory/OSV scan; OpenAPI lint + deterministic live contract checks |
+| `llm status`, `llm ask "<request>" [--mode ... --max-steps N]`, `llm models` | Provider availability; model-assisted workflow with permission-checked tools; model discovery |
+| `eval tasks`, `eval run --configs <file> [--tasks ...] [--report-dir DIR]` | 16-task evaluation harness (command-template runners, independent hidden checks) |
+| `mcp --project ...` / `neuroforge-mcp` | MCP stdio server exposing the same 8 tools |
+| `memory search|decisions|failures|record-decision|record-failure|show-handover` | Project memory |
 | `benchmark` | Deterministic baseline comparison |
 | `sources --query payments` | Curated authoritative sources with trust class |
 
@@ -248,40 +279,43 @@ Node tests (`node --test test/tools.test.mjs`) ran the actual tool definitions a
 
 ```
 src/neuroforge/
-├── cli.py, orchestrator.py, reporting.py, workspace.py, errors.py
-├── core/        models, config, modes, permissions, events, providers, policy, planner, context
-├── intelligence/ analyzers/{python_ast,js_ts,dart,generic,registry}, codebase, graph, architecture, impact, root_cause
+├── cli.py, orchestrator.py, reporting.py, workspace.py, errors.py, mcp.py
+├── core/        models, config, modes, permissions, events, providers (re-export), policy, planner, context
+├── llm/         types, pricing, http, providers (OpenAI-compatible/local/Anthropic/Gemini), tools, orchestrator
+├── intelligence/ analyzers/{python_ast,js_ts,dart,generic,registry,treesitter_common,*_regex}, codebase, graph, architecture, impact, root_cause
 ├── product/     domain, requirements, lifecycle + packs/*.yaml (10 domains)
-├── knowledge/   retrieval (BM25), corpus/*.md, sources, technology, radar, research, feeds.yaml
+├── knowledge/   retrieval (BM25), corpus/*.md, sources, technology, research (cache/insights/watch), feeds.yaml
 ├── memory/      store (ADRs, failures, sessions, health checks)
-├── testing/     testdata, runner, api, browser, security, loadtest, quality_gate
-├── deployment/  capacity (planner, readiness, runtime analyzer, roadmap)
+├── testing/     testdata, postgres, runner, api, contract, adapters, dependencies, browser, security, loadtest, quality_gate
+├── deployment/  capacity (extended), cost, strategy, runbook
 ├── agents/      roles, review, self_correct
-└── benchmark/   harness, tasks
-integrations/opencode/   V2 plugin + skill + installer + node tests
+└── benchmark/   harness, tasks, llm_tasks, llm_harness
+integrations/opencode/   dependency-free V2 plugin + skill + hardened installer + Node tests
 examples/sample_django/  analysis/impact/benchmark fixture
 examples/demo_store/     real dependency-free cafe store with 23 tests
-scripts/live_verification.py
-tests/                   146 pytest tests
-docs/                    architecture, protocols, testing strategy, roadmap, benchmarks, evidence
+examples/pricing.template.yaml, llm_eval_config.example.json
+scripts/live_verification.py, live_opencode_plugin_check.py
+tests/                   pytest suites incl. loopback LLM, Tree-sitter, cost/runbooks, contracts, eval harness, MCP
+docs/                    architecture, protocols, testing, cost/runbooks, LLM, eval harness, handover, roadmap, evidence
 ```
 
 ## Explicit limitations and what is not done
 
-- **Not an LLM benchmark.** Internal numbers compare deterministic engines with a naive baseline on tiny fixtures. Real model A/B testing is planned and specified, not run.
-- **Not a full static analyzer.** Python uses the AST; JS/TS and Dart analyses are regex heuristics and can miss dynamic imports, aliases, framework magic and computed routes. Other languages get limited symbol extraction. Tree-sitter integration is planned.
-- **No full LLM-orchestrated agent loop.** The optional OpenAI-compatible provider adapter is not used by the default flow; `review` and the quality gate are deterministic checks, not an independent model reviewer. There is no hidden chain-of-thought prompting.
-- **ZAP, Testcontainers, Schemathesis and Hypothesis are not integrated.** Real SQLite databases and a real browser are used; PostgreSQL/container/Django test-database adapters and schema-based API fuzzing are roadmap items. Test data cleanup covers the disposable SQLite databases created by `TestDataManager`.
-- **No MCP server, no Claude Code adapter, no OpenCode V1 wrapper, no cost estimator, no background daemon.** Global research and cost estimation are not scheduled automatically; capacity costs need user-provided prices once that module exists.
-- **Coverage review is keyword/signal-based**, not semantic proof of implemented behaviour.
-- **Feeds change.** The live research run reflects 2026-12-20; broken or changed feeds are reported in `source_errors`, never hidden.
-- **No physical-device or payment-gateway tests.** The demo store is a local example, not a production payment system.
+- **No real-model benchmark claim.** The deterministic benchmark compares engines with a naive baseline; the 16-task evaluation harness is implemented and self-tested with scripted/oracle runners, but real paid-model A/B/C runs were not executed. Do not infer model comparisons from the harness self-tests.
+- **Live LLM providers untested.** OpenAI-compatible, Anthropic and Gemini adapters are tested against loopback HTTP mock servers (protocols/streams/tools/retries/cost); no paid provider key was used. Provider-specific edge cases may differ.
+- **Optional external tools not live-run.** PostgreSQL/Testcontainers adapters were verified with fake drivers/mocked containers (Docker daemon, PostgreSQL server and psycopg were unavailable); ZAP/Schemathesis were not installed, so only BLOCKED evidence and mocked executions are tested. `contract` and OSV were tested against loopback HTTP servers, not live OSV/third-party APIs.
+- **Syntax coverage.** Python uses AST; JS/TS/TSX and Dart use Tree-sitter when optional wheels are installed (regex fallback otherwise). Dynamic imports, computed routes, framework magic and other languages (limited generic extraction) can be missed.
+- **OpenCode live validation used a local mock model on Windows v2.6.5.** Paid real models, macOS/Linux installer paths, physical devices and OpenCode V1 are untested. MCP was tested through handler calls and a subprocess pipe, not a third-party MCP UI.
+- **Cost estimator has no bundled/live prices.** Users must supply dated, sourced prices; missing prices are unknown (partial totals), and no FX conversion is performed. Cost outputs are estimates, not invoices.
+- **Runbooks are unexecuted templates.** No real production deployment, backup restore or load test against staging was performed by the runbook generator.
+- **Feeds and insights.** Live research results reflect the run date; keyword-extracted insights are low-confidence metadata heuristics and must be verified at primary sources. `auto_research` is opt-in (`auto_research=true` plus network allowed) and cached by default for 60 minutes.
+- **Demo store tests remain local.** No physical-device or real payment-gateway tests.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the next phases and [docs/SECURITY.md](docs/SECURITY.md) for threat boundaries.
+See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/HANDOVER.md](docs/HANDOVER.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Documentation
 
-[VISION](docs/VISION.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [MODULES](docs/MODULES.md) · [AGENT_PROTOCOL](docs/AGENT_PROTOCOL.md) · [PRODUCT_INTELLIGENCE](docs/PRODUCT_INTELLIGENCE.md) · [KNOWLEDGE_ENGINE](docs/KNOWLEDGE_ENGINE.md) · [TESTING_STRATEGY](docs/TESTING_STRATEGY.md) · [DEPLOYMENT_INTELLIGENCE](docs/DEPLOYMENT_INTELLIGENCE.md) · [SECURITY](docs/SECURITY.md) · [BENCHMARKS](docs/BENCHMARKS.md) · [ROADMAP](docs/ROADMAP.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md)
+[VISION](docs/VISION.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [MODULES](docs/MODULES.md) · [AGENT_PROTOCOL](docs/AGENT_PROTOCOL.md) · [PRODUCT_INTELLIGENCE](docs/PRODUCT_INTELLIGENCE.md) · [KNOWLEDGE_ENGINE](docs/KNOWLEDGE_ENGINE.md) · [LLM & TOOL ORCHESTRATION](docs/LLM_AND_TOOL_ORCHESTRATION.md) · [EVALUATION HARNESS](docs/EVALUATION_HARNESS.md) · [OPERATIONS & COST](docs/OPERATIONS_AND_COST.md) · [TESTING_STRATEGY](docs/TESTING_STRATEGY.md) · [DEPLOYMENT_INTELLIGENCE](docs/DEPLOYMENT_INTELLIGENCE.md) · [SECURITY](docs/SECURITY.md) · [BENCHMARKS](docs/BENCHMARKS.md) · [ROADMAP](docs/ROADMAP.md) · [HANDOVER](docs/HANDOVER.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md)
 
 ## Contributing & license
 

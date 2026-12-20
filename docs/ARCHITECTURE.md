@@ -79,6 +79,28 @@ All models serialise to JSON-safe primitives (`core.models.to_primitive`).
 | A research feed | Add an entry in `knowledge/feeds.yaml` or pass a custom file with `--feeds`. |
 | A new gate requirement | Add evidence of the relevant `kind`, then extend `QualityGate.evaluate` with an explicit required check and tests. |
 
+## v0.2.0 architecture additions
+
+```mermaid
+flowchart LR
+    U[User request / OpenCode / MCP] --> NF[NeuroForge deterministic plan]
+    NF -->|budgeted evidence context| LLM[Optional LLM provider layer<br/>OpenAI-compatible / local / Anthropic / Gemini]
+    LLM -->|tool calls: schema + permission checked| TR[Tool registry<br/>read / impact / memory / configured tests]
+    TR --> NF
+    LLM --> SUM[Structured summary + trace + llm_runs record]
+    NF --> TSI[Tree-sitter analyzers + api_contract edges]
+    NF --> DEP[Capacity / cost / strategy / runbook]
+    NF --> RES[Research cache + insights + watch views]
+    OPEN[OpenCode V2 plugin: direct tools] --> CLI[neuroforge CLI --json]
+    MCP[MCP stdio server: 8 tools] --> CLI
+    CLI --> NF
+    EVAL[Eval harness: 16 isolated tasks] --> CHECKS[Independent hidden acceptance]
+```
+
+- LLM providers are optional and never replace deterministic parsing, indexing, permissions, verification or the quality gate.
+- OpenCode plugin (`integrations/opencode/neuroforge-plugin`) and MCP (`src/neuroforge/mcp.py`) are thin CLI clients; they share the same JSON tool schemas and permission boundaries.
+- Cost/runbooks/strategy consume explicit user data and static project evidence; research archive lives globally under `NEUROFORGE_HOME`.
+
 ## Concurrency & limits
 
 - The codebase index is a single-process SQLite database; incremental builds are deterministic. Very large repositories are capped by `max_index_files` (20,000) and `max_file_bytes` (800 KB).

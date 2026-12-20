@@ -2,6 +2,38 @@
 
 All notable changes to NeuroForge are documented here. Format follows Keep a Changelog; versioning follows SemVer for the public API.
 
+## [0.2.0] — 2026-12-20
+
+Engineering intelligence expansion. Deterministic engines remain the authority; optional LLM and external integrations never replace the quality gate.
+
+### Added
+
+- **LLM layer (`llm/`)**: provider-independent adapters for OpenAI-compatible, local/Ollama, Anthropic and Gemini APIs; SSE streaming, tool calling, structured output, model discovery, bounded retries/backoff, `Retry-After`, normalized errors, secret scrubbing, token usage and dated user-configured cost pricing; `llm status|ask|models`.
+- **Model-assisted orchestration**: deterministic plan pre-analysis → budgeted context → permission-checked tool registry (schema-validated, 10 tools incl. guarded file read, impact, product, knowledge, memory, configured-only tests, git diff) → structured summary/trace/memory record; Report Mode read-only.
+- **Tree-sitter analyzers**: real AST parsing for JavaScript, TypeScript, TSX and Dart with regex fallback; new symbols (interfaces, types, enums, methods, fields, constructors), Next.js App Router, NestJS and Express routes, frontend/Dart API call extraction; cross-language `api_contract` edges; TS ESM `.js`→`.ts` resolution; optional `treesitter` extra.
+- **Cost, strategy & runbooks**: dated price-catalog cost estimator with four deployment tiers and explicit unknown/missing prices (no FX, no invented prices); proportional deployment strategy advisor (6 topologies); grounded unexecuted runbook generator; capacity extensions for background jobs/queues, WebSockets, RAM, bandwidth, DB query p95 and a saturation view.
+- **Testing & security**: PostgreSQL schema-per-run test adapter + optional Testcontainers wrapper (unsafe/production refusal, verified teardown in fake-driver tests); OpenAPI 3 contract linter and deterministic valid/invalid live checker (`contract`); optional OWASP ZAP baseline and Schemathesis adapters returning honest BLOCKED evidence when binaries are absent; OSV.dev dependency vulnerability scanner + manifest inventory (`deps`, `--online` opt-in).
+- **Research intelligence**: conditional HTTP cache (ETag/Last-Modified), freshness window, bounded retries/backoff, per-host rate limiting, disabled/invalid/DOCTYPE feed handling, trust annotations, stack-focused source selection, deterministic actionable insight extraction, `security-watch.md`, `deprecation-watch.md`, `actionable-insights.md`, `technology-radar.md`, archive README/sources snapshot, expanded authoritative source registry, opt-in `auto_research` in `plan`, `research run --max-age|--force|--for-stack`, `research watch`.
+- **LLM evaluation harness (`benchmark/llm_*`)**: 16 independently checked tasks covering all required categories, command-template runner with minimal env/secret scrubbing, scripted runner for self-tests, independent acceptance checks, plain/regression/false-completion/security/deferred-quality/token/cost metrics, JSON/Markdown reports, `eval tasks|run`, example config. Every task fails untouched and passes an oracle in tests; synthetic self-test is labelled, no real-model benchmark is claimed.
+- **OpenCode integration**: dependency-free V2 plugin entry (`{id, setup}`), direct `neuroforge_*` tools (`codemode:false`), host-limit-safe valid JSON payloads (compact/fit plan, truncation envelope), installer with backups/validation/DryRun/Uninstall/Json and no `opencode.json(c)` edits, skill update. Live validation on OpenCode v2.6.5: 8 scenarios / 30 checks passed (plugin active, all tools visible, real CLI execution, read-only report, debug, impact, verify PASS/FAIL, ADR/memory/tech/research, invalid-argument rejection) using isolated config + local mock model. Plugin installed to the user's OpenCode config and skill is available.
+- **MCP server**: dependency-free stdio JSON-RPC server (`mcp`, `neuroforge-mcp`) exposing the same 8 tools with the same schemas/CLI backend.
+- **CI/CD**: Python 3.11–3.13 CI matrix with ruff, compileall, core/demo/Node tests; package build + clean-venv wheel smoke + Node npm pack validation; scheduled pip-audit security workflow; tag-triggered release artifacts workflow.
+- **Docs**: `docs/LLM_AND_TOOL_ORCHESTRATION.md`, `docs/EVALUATION_HARNESS.md`, `docs/OPERATIONS_AND_COST.md`, `docs/HANDOVER.md`, updated README/ROADMAP/BENCHMARKS/DEPLOYMENT/TESTING/SECURITY/MODULES/CONTRIBUTING/OpenCode README.
+
+### Changing
+
+- Version bumped to `0.2.0`.
+- `core.providers` is a compatibility re-export of `llm.providers`; `ProviderConfig` gained retry/max-token/temperature/API-version/pricing fields; provider configs reject unknown keys; `providers` list supported.
+- Report Mode read-only policy additionally permits `network.read`/`network.research` when `allow_network` is enabled (still blocked by default).
+- OpenCode plugin tools are direct tools (`codemode:false`) instead of Code Mode hidden namespace tools.
+
+### Known limitations / not verified in 0.2.0
+
+- No real paid LLM provider calls or real-model A/B/C benchmark executed; provider protocols are tested against loopback HTTP mock servers. No claim that NeuroForge makes any model equal to another.
+- PostgreSQL adapter verified with fake drivers only (Docker daemon/PostgreSQL/psycopg not available in this environment); Testcontainers live container not started. ZAP/Schemathesis binaries absent: blocked paths and mocked execution tested, not real scans.
+- OpenCode live validation used a mock model, Windows and OpenCode 2.6.5; no paid-model, physical-device, macOS/Linux installer or OpenCode V1 test.
+- Reference-project pattern extraction lab, mypy/pyright gate and external MCP client UI validation are not implemented.
+
 ## [0.1.0] — 2026-12-20
 
 First working reference implementation.
@@ -26,4 +58,5 @@ First working reference implementation.
 
 JS/TS/Dart analysis is regex-based; no PostgreSQL/Testcontainers/ZAP/Schemathesis/Hypothesis adapters; no MCP/Claude Code/OpenCode V1 wrapper; no cost estimator; optional LLM provider not wired into default review; OpenCode plugin wrapper not exercised in a live host; no LLM A/B benchmark results claimed.
 
+[0.2.0]: https://github.com/parham6464/neuroforge/releases/tag/v0.2.0
 [0.1.0]: https://github.com/parham6464/neuroforge/releases/tag/v0.1.0

@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,19 +23,67 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install package and dependencies
+      - name: Install package and dependencies (with optional Tree-sitter parsers)
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
           python -m playwright install --with-deps chromium
       - name: Lint
         run: python -m ruff check src tests examples scripts
-      - name: Core tests (includes real browser + CLI subprocess tests)
+      - name: Byte-compile sources
+        run: python -m compileall -q src
+      - name: Core tests (includes real browser, loopback providers, CLI subprocess tests)
         run: python -m pytest -o addopts="" -q tests
       - name: Demo store tests
         run: python -m pytest -o addopts="" -q examples/demo_store/tests
-      - name: OpenCode plugin tool tests
+      - name: OpenCode plugin tool and entry-point tests
         working-directory: integrations/opencode/neuroforge-plugin
-        run: node --test test/tools.test.mjs
+        run: node --test test/tools.test.mjs test/plugin.test.mjs
         env:
           NEUROFORGE_PYTHON: python
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          sha256sum dist/* > dist/SHA256SUMS.txt
+      - name: Install the built wheel into a clean environment and smoke test
+        run: |
+          python -m venv /tmp/nf-clean
+          /tmp/nf-clean/bin/python -m pip install --upgrade pip
+          /tmp/nf-clean/bin/python -m pip install dist/*.whl
+          /tmp/nf-clean/bin/neuroforge version
+          /tmp/nf-clean/bin/neuroforge analyze -p examples/sample_django --json > /tmp/nf-analyze.json
+          /tmp/nf-clean/bin/python - <<'PY'
+          import json
+          data = json.load(open('/tmp/nf-analyze.json', encoding='utf-8'))
+          assert data['overview']['file_count'] >= 8, data['overview']
+          assert 'Django' in data['architecture']['stack'], data['architecture']
+          assert data['routes'], 'routes missing from clean wheel install'
+          print('clean wheel smoke OK:', data['overview']['file_count'], 'files,', len(data['routes']), 'routes')
+          PY
+          /tmp/nf-clean/bin/neuroforge eval tasks --json > /tmp/nf-eval-tasks.json
+          /tmp/nf-clean/bin/python -c "import json; t=json.load(open('/tmp/nf-eval-tasks.json')); assert len(t)==16; print('eval tasks:', len(t))"
+          /tmp/nf-clean/bin/neuroforge-mcp --help > /dev/null
+      - name: Validate Node plugin package contents
+        working-directory: integrations/opencode/neuroforge-plugin
+        run: |
+          npm pack --dry-run
+          npm pack
+          tar -tzf opencode-neuroforge-*.tgz | grep -E 'package/(package.json|src/index.js|src/tools.js)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neuroforge-dist
+          path: |
+            dist/*
+            integrations/opencode/neuroforge-plugin/opencode-neuroforge-*.tgz

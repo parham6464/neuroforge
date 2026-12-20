@@ -196,8 +196,10 @@ def test_cli_core_commands_emit_valid_json(copy_sample_django: Path, tmp_path: P
     home = tmp_path / "nf-home"
     project = str(copy_sample_django)
 
+    from neuroforge import __version__
+
     version = _cli("version", cwd=tmp_path)
-    assert version.returncode == 0 and version.stdout.strip() == "0.1.0"
+    assert version.returncode == 0 and version.stdout.strip() == __version__
 
     init = _cli("init", "--project", project, "--json", cwd=tmp_path, home=home)
     assert init.returncode == 0 and json.loads(init.stdout)["ok"] is True

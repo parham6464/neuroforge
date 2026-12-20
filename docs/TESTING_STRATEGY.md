@@ -95,11 +95,37 @@ The probe counts a case as passed if a valid case returns an expected 2xx/3xx st
 | `examples/demo_store/tests` — business/DB/concurrency + real HTTP | **23** |
 | OpenCode plugin Node tests (`node --test`) | **8** |
 
-Latest full run: `146 passed` (~117 s), `23 passed` (~4 s), Node `8/8 pass`. Ruff lint on `src tests examples scripts`: clean.
+Latest v0.1 run: `146 passed` (~117 s), `23 passed` (~4 s), Node `8/8 pass`.
+
+## v0.2.0 test inventory
+
+| Suite | Tests | Coverage highlights |
+|---|---:|---|
+| Existing suites (core, memory, codebase, product, knowledge, testing, browser, agents, deployment, CLI, benchmark) | 146 | Unchanged behaviour regressions; test_orchestrator_cli now reads version dynamically |
+| `tests/test_llm.py` | 17 | Loopback HTTP OpenAI-compatible/Anthropic/Gemini protocol, SSE streaming, tools, structured JSON, 429/503 retries/exhaustion, secret scrubbing, pricing, schema/permissions, orchestrator tool loop/Report safety/cost/trace |
+| `tests/test_treesitter.py` | 5 | JS/TS/TSX/Dart AST extraction, NestJS/Next routes/API calls, syntax-error tolerance + regex fallback, cross-language `api_contract` edges, ESM `.js`→`.ts` |
+| `tests/test_deployment_cost.py` | 7 | Price catalog validation/template, cost tiers/math/provenance/partial/currency mismatch, strategy proportionality, runbook grounded/unexecuted/gaps, extended capacity saturation, orchestrator+CLI |
+| `tests/test_testing_advanced.py` | 10 | PostgreSQL DSN safety/fake-driver isolation/teardown/failed cleanup, Testcontainers fake/blocked, OpenAPI contract live valid/invalid/schema/auth-block, ZAP fake script/blocked, Schemathesis mocked/blocked, OSV inventory/online/failed lookup, CLI `deps`/`contract` |
+| `tests/test_research_enhanced.py` | 6 | ETag/Last-Modified cache & freshness, force, retries/backoff, rate-limit sleep, invalid/disabled/DOCTYPE feeds, actionable insights/watch views, stack source selection, expanded source trust, plan `auto_research` + cache + failure degradation |
+| `tests/test_llm_benchmark.py` | 6 | 16 task categories/ids, every task fails untouched & passes oracle, strong vs lazy scripted/metrics/cost/secret scrub, real subprocess runner minimal env/usage, config rejection, CLI eval |
+| `tests/test_mcp.py` | 3 | initialize/list/call/error handling, real CLI invoke tools + verify, real subprocess stdio roundtrip |
+| **Root tests total (v0.2.0)** | **200** | `pytest -q tests` |
+| `examples/demo_store/tests` | **23** | real SQLite + HTTP |
+| OpenCode plugin Node tests (`tools.test.mjs` 8 + `plugin.test.mjs` 4) | **12** | CLI-backed tools + dependency-free V2 entry/tool registration |
+| Live OpenCode host check (`scripts/live_opencode_plugin_check.py`) | 8 scenarios / 30 checks | OpenCode v2.6.5, isolated config + local mock model; evidence committed |
+
+Final v0.2.0 local run (Windows, Python 3.13.3, 2026-12-20): **200 passed** in 226.62 s; demo store **23 passed** in 4.31 s; Node plugin **12/12**; ruff clean on `src tests examples scripts`; live OpenCode check **8/8 scenarios / 30/30 checks**. No real paid LLM provider, live PostgreSQL/Testcontainers, real ZAP/Schemathesis or real-model A/B run was executed.
+
+## v0.2.0 additions
+
+- **PostgreSQL/Testcontainers adapter** (`testing.postgres`): schema-per-run isolation, production-name/remote-host/`NEUROFORGE_ENV=production` refusal, password-masked DSNs, verified `DROP SCHEMA` + absence check even on exceptions. Tested with an injected fake driver; live PostgreSQL/Testcontainers were not run because psycopg/Docker daemon/PostgreSQL server were unavailable. The adapter reports `DatabaseAdapterUnavailable` or BLOCKED rather than success.
+- **OpenAPI 3 contract testing** (`testing.contract`): local `$ref` resolver (refuses remote refs), lint of path vars/responses/request schemas, deterministic valid + invalid request generation, independent response schema validation, security-required operations reported BLOCKED unless auth headers are explicitly supplied. Tested against a real loopback API server. CLI `contract --url ... --authorized` requires explicit authorization; production safety for active scans enforced by adapters.
+- **ZAP/Schemathesis adapters** (`testing.adapters`): return BLOCKED when binaries absent; require `authorized=True`, non-production environment and local URL unless remote explicitly allowed; mocked/fake-script execution tests parse reports and fail on missing reports/high alerts. Real ZAP/Schemathesis binaries were not installed.
+- **Dependency inventory + OSV scanner** (`testing.dependencies`, CLI `deps`): requirements*.txt/pyproject.toml/package.json/package-lock.json/pubspec.yaml parsing; offline is inventory only with no vulnerability claim; `--online` query batch tested against a loopback OSV mock for findings, failure=unknown and unpinned-range notes.
 
 ## Honest gaps
 
-- No PostgreSQL/MySQL test-database adapters, Testcontainers, Schemathesis, Hypothesis property tests, ZAP, or coverage thresholds yet.
+- Real PostgreSQL/Testcontainers/Docker/ZAP/Schemathesis executions are not covered by automated tests in this environment; adapters are designed to fail safe.
+- No Hypothesis property tests, MySQL adapter, full axe-core accessibility audit, or physical-device tests.
 - Browser tests run headless Chromium for flows; WebKit/Firefox were verified in the live multi-engine audit but not in every automated flow test.
-- No physical-device tests, no cross-browser visual diff, no full accessibility audit.
-- No load tests beyond modest local loopback runs.
+- No cross-browser visual diff and no real load test beyond modest loopback runs.

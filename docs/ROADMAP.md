@@ -17,16 +17,20 @@ Status legend: **Done** = implemented and covered by tests/evidence in v0.1.0; *
 | 8 | Deployment/capacity/readiness/roadmap, deterministic benchmarks, live verification script | Done |
 | 9 | OpenCode V2 plugin (8 tools), skill, installer, Node tests | Done (wrapper not yet loaded in live host) |
 
-## v0.2.0 — Deeper verification & closer agent loop (Planned / Partial)
+## v0.2.0 — Engineering intelligence expansion (Done)
 
-- **PostgreSQL & MySQL test-database adapters / Testcontainers**; Django `manage.py test` database handling with real migrations and rollback; optional pytest plugin marker for tagged test rows.
-- **Schema-driven API fuzzing** (OpenAPI/Schemathesis-style, but not necessarily that exact library) and **Hypothesis** property tests for pure logic. Current variation generator is deterministic and hand-specified.
-- **Tree-sitter analyzers** for JS/TS and Dart (replace regex heuristics) plus richer framework detection (NestJS, Nuxt, SvelteKit, Astro, Flutter state management).
-- **MCP server** exposing the same JSON tools to any MCP-capable agent; **OpenCode V1** wrapper if still needed; verify plugin `src/index.js` against a live OpenCode V2 host and publish to npm.
-- **Optional LLM-assisted review narrative and architecture explanation** using the existing provider adapter, with explicit provenance and no hidden chain-of-thought. Deterministic gate stays authoritative.
-- **Cost estimator** with dated, sourced provider price tables supplied by users; runbook generation from actual deployment topology.
-- **Better memory search** (weighted by category; session summarisation; memory compaction) while keeping Markdown/JSON files human-readable.
-- **Research improvements**: per-feed scheduling via OpenCode routines/external cron, HTTP caching/ETag, retry/backoff, better HTML article summaries, automatic technique extraction with human review.
+| Area | Scope | Status |
+|---|---|---|
+| LLM layer | OpenAI-compatible/local, Anthropic, Gemini adapters; streaming, tool calling, structured JSON, retries/rate limits, normalized errors, secret scrubbing, dated cost pricing, model discovery | Done; loopback protocol tests pass; real paid provider calls not executed |
+| Tool orchestrator | `llm ask` deterministic pre-analysis + budgeted context + permission/schema-checked tools + structured summary + trace/memory record; `llm status/models` | Done; Report Mode read-only; mock server + CLI tests |
+| Tree-sitter | JS/TS/TSX + Dart structural analyzers, fallback regex, Next App Router, NestJS/Express/Flutter routes, API calls, cross-language `api_contract` edges, TS ESM resolution | Done; live dependency extras not required (regex fallback) |
+| Cost & operations | Dated price catalog, 4 cost tiers, missing=unknown/no FX; strategy advisor (6 topologies); grounded unexecuted runbook; extended capacity (queues/WebSockets/RAM/bandwidth/DB p95/saturation) | Done; user-supplied prices only; no live provider price fetch |
+| Testing/security | PostgreSQL schema-per-run adapter + Testcontainers wrapper; OpenAPI 3 contract linter/runner; ZAP + Schemathesis adapters; OSV dependency scanner; CLI `deps`, `contract` | Partial: fake-driver/mocked/blocked tests pass; real PostgreSQL/Testcontainers/ZAP/Schemathesis not executed (Docker/binaries absent) |
+| Research | HTTP cache/revalidation, freshness window, retries/backoff, host interval, DOCTYPE safety, stack source selection, actionable insights, security/deprecation/radar views, auto_research | Done; optional auto research opt-in |
+| LLM evaluation | 16 independent tasks, command/scripted runners, metrics, JSON/MD reports, `eval run`; oracle + baseline verification | Harness Done; real-model A/B/C runs require user credentials/commands and are not claimed |
+| OpenCode | Dependency-free V2 direct tools, compact/safe JSON outputs, installer backups/validation/uninstall, live v2.6.5 validation | Done (mock model, Windows); V1 wrapper/paid-model live run not done |
+| MCP | Dependency-free stdio JSON-RPC server exposing 8 same tools | Done; tested via handler + subprocess pipe; not yet in third-party MCP UI |
+| CI/CD | Python 3.11–3.13, lint, compile, tests, wheel clean-install smoke, npm pack, pip-audit schedule, release artifacts | Done in workflow files; GitHub-hosted runner execution pending push |
 
 ## v0.3.0 — Evaluation & ecosystem (Planned)
 

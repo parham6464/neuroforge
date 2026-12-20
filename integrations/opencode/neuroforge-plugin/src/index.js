@@ -54,7 +54,11 @@ export default {
           name: definition.name,
           description: definition.description,
           input: definition.input,
-          options: { namespace: "neuroforge", codemode: true },
+          // Direct tools (codemode: false) appear to every model as
+          // neuroforge_<name> with their full input schema. Code Mode
+          // namespaces hide tools behind execute+search, which makes plain
+          // "neuroforge_plan" skill instructions fail unless discovered first.
+          options: { namespace: "neuroforge", codemode: false },
           execute: definition.execute,
         });
       }

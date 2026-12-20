@@ -51,7 +51,7 @@ test("setup registers the namespace and all tools through ctx.tool.transform", a
   assert.deepEqual(names, ["plan", "analyze", "impact", "verify", "memory_search", "record_decision", "tech_recommend", "research_latest"]);
   for (const tool of registered) {
     assert.equal(tool.options.namespace, "neuroforge");
-    assert.equal(tool.options.codemode, true);
+    assert.equal(tool.options.codemode, false);
     assert.equal(tool.input.type, "object");
     assert.equal(typeof tool.execute, "function");
     assert.ok(tool.description.length > 30);

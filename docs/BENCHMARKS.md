@@ -70,6 +70,8 @@ Task completion (acceptance tests passing), hidden/regression test pass rate, re
 - Report model/version/date and environment; results expire as models change.
 - Never derive an LLM claim from the deterministic benchmark table above.
 
-### Why this is not automated in v0.1.0
+### v0.2.0 harness (implemented; real-model runs still not executed)
 
-Running external LLM agents requires API keys, paid quotas, isolated repositories and long job orchestration. Those credentials are intentionally absent from the repository. The harness above (`BenchmarkHarness`) can record any evaluator that calls external runners once added (roadmap Phase 7).
+`neuroforge eval` now implements the protocol mechanics in `benchmark/llm_tasks.py` + `benchmark/llm_harness.py` (see `docs/EVALUATION_HARNESS.md`): 16 isolated tasks covering feature implementation, ambiguous requirements, implicit discovery, architecture, root-cause debugging, multi-file changes, database changes, frontend/backend integration, UI/accessibility, security, performance, deployment, technology selection, regression prevention, research-assisted engineering and end-to-end flow analysis. Configurations are command templates; tokens/cost are recorded only when the wrapper reports them; independent hidden tests/checks decide completion; false completion claims are counted; reports are saved as JSON + Markdown.
+
+Verified in tests: every task fails on an untouched workspace and passes a reference oracle; scripted strong vs lazy self-test reports 4/4 vs 0/4, false completion claims 0 vs 4, and scrubs secret env values; a real subprocess command runner writes `answer.json` and a usage file and is evaluated independently. **These scripted numbers are harness self-tests, not real LLM results.** Running configurations A/B/C on real repositories requires the user to supply command wrappers and credentials via `env_passthrough`; no such result is claimed here. The earlier v0.1 note that external runners were absent is superseded for the harness mechanics only; paid model runs remain blocked on credentials/quotas.

@@ -95,8 +95,10 @@ Six stages with explicit triggers; Kubernetes appears only at stage 6 and is exp
 5. Read replicas / reporting separation / partitioning (reporting or read load slows primary writes).
 6. High availability, multi-zone failover, orchestration/autoscaling, DR drills (when downtime/compliance cost exceeds operational complexity).
 
-## 5. Not implemented
+## 5. v0.2.0 additions: cost, strategy and runbooks
 
-- **Cost estimation**: no pricing catalog is implemented; infrastructure prices change by provider/region and were deliberately not invented. Add dated, sourced prices before shipping cost estimates.
-- **Automated deployment, runbook generation, load-test orchestration against staging**: not part of v0.1.0.
-- **PostgreSQL/Redis monitoring**: not implemented; capacity is computed from supplied inputs and optional measured RPS.
+- **Cost estimator** (`deployment.cost.CostEstimator`, CLI `neuroforge cost --prices <dated.yaml>`): consumes a user-supplied price catalog with mandatory source/date per price; four tiers (minimum viable, recommended production, growth, high availability); missing or currency-mismatched prices are reported as unknown with a partial total, never zero; no FX conversion and no invented provider prices. `examples/pricing.template.yaml` contains no numbers. See `docs/OPERATIONS_AND_COST.md`.
+- **Extended capacity**: optional background job arrival/workers/backlog growth, WebSocket memory, RAM requirement, network Mbps, DB queries/second and query p95 share; saturation view identifies the tightest resource at stated peak. Existing outputs unchanged when new inputs are omitted.
+- **Deployment strategy advisor** (`deployment.strategy.StrategyAdvisor`, CLI `deploy-strategy`): six topologies scored from stated constraints/measured loads with cautions; recommends orchestration/HA only when justified.
+- **Runbook generator** (`deployment.runbook.RunbookGenerator`, CLI `runbook`): unexecuted Markdown/JSON template grounded in detected stack + readiness gaps, with placeholders for environment-specific values, stack hints (Django/DRF/Next.js/Vite/Prisma/Flutter/PostgreSQL), backup/restore drill, migration safety, smoke/browser verification, rollback, monitoring and evidence log.
+- **Not implemented:** fetching live provider prices, automated deployment execution, Prometheus/Redis metric scraping, Kubernetes manifest synthesis, automated load orchestration against staging. Runbooks are templates; no production deployment was performed.
