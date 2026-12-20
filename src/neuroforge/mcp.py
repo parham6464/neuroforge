@@ -293,6 +293,49 @@ def _cli_arguments(name: str, args: dict[str, Any]) -> list[str]:
 
 def _compact_for_mcp(name: str, data: Any) -> Any:
     """Keep MCP tool results valid JSON and within content limits; full evidence stays on disk."""
+    if name == "plan" and isinstance(data, dict) and isinstance(data.get("sections"), dict):
+        sections = data["sections"]
+        blueprint = data.get("blueprint") or {}
+        product = sections.get("product") or {}
+        deep = sections.get("deep_engineering") or {}
+        cap = deep.get("capability_plan") or {}
+        research = deep.get("research_plan") or {}
+        graph = deep.get("task_graph") or {}
+        context = sections.get("context") or {}
+        return {
+            "run_id": data.get("run_id"), "project": data.get("project"), "mode": data.get("mode"), "intent": data.get("intent"),
+            "overview": sections.get("overview"), "architecture": sections.get("architecture"),
+            "product": {
+                "domains": (product.get("domains") or [])[:3],
+                "domain_confident": product.get("domain_confident"),
+                "roles": (product.get("roles") or [])[:8],
+                "requirements": [{"id": r.get("id"), "title": r.get("title"), "category": r.get("category"), "discovered": r.get("discovered"), "coverage": r.get("coverage")} for r in (product.get("requirements") or [])[:12]],
+                "open_questions": (product.get("open_questions") or [])[:5],
+            },
+            "blueprint": {
+                "task_id": blueprint.get("task_id"), "goal": blueprint.get("goal"), "mode": blueprint.get("mode"), "current_state": blueprint.get("current_state"),
+                "steps": [{"order": s.get("order"), "title": s.get("title"), "done_when": s.get("done_when"), "files": (s.get("files") or [])[:6]} for s in (blueprint.get("steps") or [])[:10]],
+                "affected_files": (blueprint.get("affected_files") or [])[:20], "must_not_touch": (blueprint.get("must_not_touch") or [])[:10],
+                "business_rules": (blueprint.get("business_rules") or [])[:5], "risks": (blueprint.get("risks") or [])[:6], "alternatives": (blueprint.get("alternatives") or [])[:3],
+                "test_requirements": (blueprint.get("test_requirements") or [])[:6], "acceptance_criteria": (blueprint.get("acceptance_criteria") or [])[:8],
+                "rollback": blueprint.get("rollback"), "discovered_scope": (blueprint.get("discovered_scope") or [])[:5], "unknown_questions": (blueprint.get("unknown_questions") or [])[:5],
+            },
+            "deep_engineering": {
+                "plan_id": deep.get("plan_id"), "deep_engineering": deep.get("deep_engineering", True), "profile": deep.get("profile"), "status": deep.get("status"),
+                "needs_human_input": deep.get("needs_human_input"), "read_only": deep.get("read_only"),
+                "intent": deep.get("intent"), "agents": deep.get("agents"), "questions": (deep.get("questions") or [])[:6], "assumptions": (deep.get("assumptions") or [])[:8],
+                "research_plan": {k: research.get(k) for k in ("required", "status", "profile", "network_required", "counter_research_rounds")} | {"policy": {k: (research.get("policy") or {}).get(k) for k in ("unique_references_target", "inspected_target", "primary_target", "expansion_rounds", "counter_rounds", "saturation_rounds")}},
+                "capability_plan": {"required": (cap.get("required") or [])[:20], "missing": [g.get("gap_id") for g in (cap.get("missing") or [])][:12], "actions": (cap.get("actions") or [])[:10]},
+                "task_graph": {"revision": graph.get("revision"), "counts": graph.get("counts"), "tasks": [{"id": t.get("id"), "title": t.get("title"), "kind": t.get("kind"), "status": t.get("status"), "depends_on": t.get("depends_on"), "assigned_agent": t.get("assigned_agent"), "risk": t.get("risk"), "verification_status": t.get("verification_status")} for t in (graph.get("tasks") or [])[:30]]},
+                "report_sections": deep.get("report_sections"), "risk": deep.get("risk"), "permissions": deep.get("permissions"),
+                "acceptance_criteria": (deep.get("acceptance_criteria") or [])[:8], "validation_procedure": deep.get("validation_procedure"),
+            },
+            "impact": sections.get("impact"), "knowledge": (sections.get("knowledge") or [])[:4], "memory_hits": (sections.get("memory_hits") or [])[:4],
+            "evidence": data.get("evidence", []), "findings": data.get("findings", []), "gate": data.get("gate"),
+            "sections": {"context": {"total_chars": context.get("total_chars"), "max_chars": context.get("max_chars"), "dropped": context.get("dropped")}, "plan_file": sections.get("plan_file"), "delivery_lifecycle": sections.get("delivery_lifecycle")},
+            "plan_file": sections.get("plan_file"),
+            "note": "Compact plan for MCP; full DEO plan, market/domain evidence and blueprint are in plan_file and the CLI/session JSON.",
+        }
     if name == "maturity" and isinstance(data, dict) and isinstance(data.get("adapters"), list):
         return {
             "project": data.get("project"),

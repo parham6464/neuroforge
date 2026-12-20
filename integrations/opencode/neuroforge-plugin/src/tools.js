@@ -52,6 +52,7 @@ export function compactPlan(data) {
   const architecture = sections.architecture || {};
   const product = sections.product || {};
   const blueprint = data.blueprint || {};
+  const deep = sections.deep_engineering || {};
   const impact = sections.impact || null;
   const reqs = Array.isArray(product.requirements) ? product.requirements : [];
   const counts = {};
@@ -120,6 +121,15 @@ export function compactPlan(data) {
     evidence: data.evidence || [],
     findings: data.findings || [],
     gate: data.gate,
+    deep_engineering: {
+      plan_id: deep.plan_id, profile: deep.profile, status: deep.status, needs_human_input: deep.needs_human_input,
+      intent: deep.intent ? { primary_intent: deep.intent.primary_intent, confidence: deep.intent.confidence, mode: deep.intent.mode } : null,
+      agents: (deep.agents || []).map((a) => a.role).slice(0, 12),
+      questions: (deep.questions || []).slice(0, 5).map((q) => ({ id: q.id, type: q.type, question: clip(q.question || "", 140), options: (q.options || []).map((o) => o.label).slice(0, 4), recommended_option: q.recommended_option || "" })),
+      research_plan: deep.research_plan ? { required: deep.research_plan.required, status: deep.research_plan.status, profile: deep.research_plan.profile } : null,
+      capability_gaps: ((deep.capability_plan || {}).missing || []).map((g) => g.gap_id).slice(0, 8),
+      report_sections: deep.report_sections || [],
+    },
     context_budget: {
       total_chars: sections.context?.total_chars, max_chars: sections.context?.max_chars,
       estimated_tokens: sections.context?.estimated_tokens, sections: (sections.context?.sections || []).map((s) => s.name),
