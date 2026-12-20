@@ -150,7 +150,7 @@ _DOMAIN_SPECS: dict[str, dict[str, Any]] = {
     },
     "specialized_technology": {
         "title": "Specialized Technology Discovery",
-        "keywords": ["geckoview", "custom rendering engine", "unfamiliar library", "less popular library", "embedded browser engine", "فناوری خاص", "کتابخانه کمتر شناخته شده"],
+        "keywords": ["geckoview", "custom rendering engine", "unfamiliar library", "less popular library", "embedded browser engine", "embedded browser", "browser engine", "browser library", "فناوری خاص", "کتابخانه کمتر شناخته شده"],
         "purpose": "Discover, evaluate and validate specialized or unfamiliar technologies in isolation before integration.",
         "users": ["developer", "architect"],
         "roles": ["developer", "architect"],
@@ -557,7 +557,7 @@ class DomainTechnologyIntelligence:
                 required=True,
                 safe_default="Perpetual signed offline license if no server is allowed",
             )
-        if "android_mobile" in domain_ids and any(token in text for token in ("geckoview", "gecko")):
+        if "android_mobile" in domain_ids and any(token in text for token in ("geckoview", "gecko", "browser", "embedded", "مرورگر")):
             add(
                 "geckoview.scope",
                 "architecture_decision",

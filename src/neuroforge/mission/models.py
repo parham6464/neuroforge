@@ -34,6 +34,17 @@ class TaskNode:
     actual_outcome: str = ""
     verification_status: str = "not_run"
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Deep Engineering Orchestrator task contract (v0.4, backward-compatible defaults).
+    objective: str = ""
+    inputs: list[str] = field(default_factory=list)
+    assigned_agent: str = ""
+    required_capabilities: list[str] = field(default_factory=list)
+    evidence_requirements: list[str] = field(default_factory=list)
+    permission_requirements: list[str] = field(default_factory=list)
+    acceptance_criteria: list[str] = field(default_factory=list)
+    validation_procedure: str = ""
+    retry_policy: str = ""
+    rollback_procedure: str = ""
     created_at: str = field(default_factory=utc_now)
     updated_at: str = field(default_factory=utc_now)
 
@@ -238,6 +249,16 @@ class Mission:
     outcome: str = ""
     outcome_reason: str = ""
     report: dict[str, Any] | None = None
+    # v0.4 DEO + interactive harness state (all optional for old mission files).
+    deo_plan: dict[str, Any] = field(default_factory=dict)
+    interaction: dict[str, Any] = field(default_factory=dict)
+    context_answers: dict[str, str] = field(default_factory=dict)
+    active_agents: list[str] = field(default_factory=list)
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+    capability_plan: dict[str, Any] = field(default_factory=dict)
+    research_plan: dict[str, Any] = field(default_factory=dict)
+    cancelled: bool = False
+    cancel_reason: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

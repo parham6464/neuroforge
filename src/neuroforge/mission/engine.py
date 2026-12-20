@@ -157,25 +157,98 @@ class MissionOrchestrator:
             return None
         return graph.revise(task_id, status=TaskStatus(status).value, **changes)
 
-    def start(self, request: str, *, mode: str | None = None) -> Mission:
-        intent = classify_intent(request, mode)
-        mode_value = intent.mode.value
-        workflow = classify_workflow(request, intent.mode)
+    def start(self, request: str, *, mode: str | None = None, answers: dict[str, str] | None = None) -> Mission:
+        from ..deo import DeepEngineeringOrchestrator
+        from ..harness import InteractiveHarness
+
+        plan = DeepEngineeringOrchestrator(self.root, config=self.config).plan(request, mode=mode, context={"answers": dict(answers or {})})
+        mode_value = plan.mode
+        workflow = classify_workflow(request, mode_value)
         workflow.mode = mode_value
         mission = Mission(request=request, mode=mode_value, workflow=workflow.to_dict(), max_steps=self.max_steps, max_repairs=self.max_repairs)
-        mission.task_graph = TaskGraph(seed_task_graph(workflow))
+        mission.deo_plan = plan.to_dict()
+        mission.task_graph = TaskGraph.from_dict(plan.task_graph.to_dict())
+        mission.active_agents = [item["role"] for item in plan.agents]
+        mission.decisions = list(plan.decisions)
+        mission.capability_plan = dict(plan.capability_plan)
+        mission.research_plan = dict(plan.research_plan)
+        mission.context_answers = dict(answers or {})
         mission.repo_fingerprint = project_fingerprint(self.root)
         self._bind_mode(mission)
+        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir)
+        harness.set_context(
+            mission.id,
+            objective=request,
+            pending_tasks=[t.id for t in mission.task_graph.tasks.values() if t.status == TaskStatus.PENDING.value],
+            evidence=["Deep Engineering plan created"],
+        )
+        ledger = harness.ledger(mission.id)
+        for decision in plan.decisions:
+            source = decision.get("source") if decision.get("source") in {"USER_EXPLICIT", "USER_CLARIFIED", "REPOSITORY_EVIDENCE", "TEST_EVIDENCE", "TOOL_EVIDENCE", "ENGINEERING_INFERENCE", "TEMPORARY_ASSUMPTION"} else "ENGINEERING_INFERENCE"
+            if not any(d.get("statement") == decision.get("statement") for d in ledger.decisions()):
+                ledger.record_decision(decision_type=decision.get("decision_type", "assumption"), statement=str(decision.get("statement") or ""), source=source, evidence=list(decision.get("evidence") or []))
+        if plan.needs_human_input:
+            for question in plan.questions:
+                harness.create_question(mission.id, question)
+            mission.interaction = harness.snapshot(mission.id)
+            mission.decisions = ledger.decisions()
+            mission.outcome = "waiting_for_user"
+            mission.outcome_reason = f"Waiting for answers to {len(mission.interaction.get('pending_questions', []))} required question(s); no source changes were made."
+            self._save(mission)
+            self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, waiting_for_user=True)
+            harness.bus(mission.id).emit("MISSION_SUSPENDED", {"reason": mission.outcome_reason, "pending_questions": [q["id"] for q in mission.interaction.get("pending_questions", [])]}, mission_id=mission.id)
+            self._transition(mission, MissionState.BLOCKED, mission.outcome_reason)
+            return mission
         self._save(mission)
-        self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, intent={**intent.to_dict()})
-        self._transition(mission, MissionState.DISCOVERING, f"workflow={workflow.id}; {intent.reason}")
+        self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, intent={**plan.intent.to_dict()})
+        self._transition(mission, MissionState.DISCOVERING, f"workflow={workflow.id}; DEO plan {plan.plan_id}")
         return self._drive(mission)
 
+    def _apply_harness_answers(self, mission: Mission, harness: Any) -> tuple[bool, dict[str, Any] | None]:
+        """Return (still_waiting, new_plan_dict). Reads only persisted answers; never invents one."""
+        from ..deo import DeepEngineeringOrchestrator
+
+        pending = harness.pending(mission.id)
+        if pending:
+            mission.interaction = harness.snapshot(mission.id)
+            return True, None
+        answers = dict(mission.context_answers)
+        for question in harness.ledger(mission.id).questions():
+            if question.get("status") == "answered" and question.get("answer") is not None:
+                answers[str(question["id"])] = str(question["answer"])
+        mission.context_answers = answers
+        plan = DeepEngineeringOrchestrator(self.root, config=self.config).plan(mission.request, mode=mission.mode, context={"answers": answers})
+        if plan.needs_human_input:
+            for question in plan.questions:
+                harness.create_question(mission.id, question)
+            mission.deo_plan = plan.to_dict()
+            mission.interaction = harness.snapshot(mission.id)
+            return bool(harness.pending(mission.id)), plan.to_dict()
+        mission.deo_plan = plan.to_dict()
+        mission.task_graph = TaskGraph.from_dict(plan.task_graph.to_dict())
+        mission.active_agents = [item["role"] for item in plan.agents]
+        mission.capability_plan = dict(plan.capability_plan)
+        mission.research_plan = dict(plan.research_plan)
+        mission.decisions = harness.ledger(mission.id).decisions()
+        mission.interaction = harness.snapshot(mission.id)
+        return False, plan.to_dict()
+
     def resume(self, mission_id: str | None = None) -> Mission:
+        from ..harness import InteractiveHarness
+
         mission = self.store.load(mission_id) if mission_id else self.store.latest(resumable_only=True)
         if mission.is_terminal:
             return mission
         self._bind_mode(mission)
+        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir)
+        if mission.outcome == "waiting_for_user":
+            still_waiting, _ = self._apply_harness_answers(mission, harness)
+            if still_waiting:
+                return mission
+            mission.outcome = ""
+            mission.outcome_reason = ""
+            harness.bus(mission.id).emit("MISSION_RESUMED", {"answers": mission.context_answers}, mission_id=mission.id)
+            harness.set_context(mission.id, objective=mission.request, pending_tasks=[t.id for t in mission.task_graph.tasks.values() if t.status == TaskStatus.PENDING.value], evidence=["User answers applied; mission replanned from persisted state"])
         # A resume is a fresh bounded execution window; prior step history stays persisted.
         mission.max_steps = self.max_steps
         mission.max_repairs = max(mission.max_repairs, self.max_repairs)
@@ -363,6 +436,34 @@ class MissionOrchestrator:
                     mission.task_graph.add_or_get(TaskNode(id=tid, title=check.name, kind="verification", depends_on=["baseline"], priority=2 if check.required else 4, risk="low", expected_outcome=check.description or check.name, metadata={"check_id": check.id, "required": check.required, "ecosystem": check.ecosystem, "check_kind": check.kind}))
         test_needs = mission.test_plan.get("needs", [])
         summary = f"{len(plan.checks)} native check(s) discovered; {len(test_needs)} behavior-oriented test need(s) identified; inventory components={len(inv.components)}"
+        # DEO capability planning: acquire safe internal adapters automatically; never privileged installs.
+        cap_plan = dict(mission.capability_plan or {})
+        if cap_plan.get("gaps"):
+            from ..capabilities import CapabilityAcquisitionEngine, CapabilityGap
+
+            acquisition = CapabilityAcquisitionEngine(self.root, state_dir=self.config.state_dir)
+            results = list(cap_plan.get("acquisition_results") or [])
+            for gap_dict in cap_plan.get("gaps", []):
+                gap_id = str(gap_dict.get("gap_id") or "")
+                if gap_id not in {"parser.toml", "parser.yaml"}:
+                    continue
+                try:
+                    run = acquisition.acquire(CapabilityGap.from_dict(gap_dict), approve=True, activate=True)
+                    results.append({"gap_id": gap_id, "acquisition_id": run.acquisition_id, "status": run.status, "summary": run.summary})
+                    mission.evidence.append({"kind": "capability", "name": f"Capability acquisition: {gap_id}", "status": "passed" if run.status in {"active", "verified"} else "blocked", "actual": run.summary, "details": {"acquisition_id": run.acquisition_id, "status": run.status, "lifecycle": run.lifecycle}})
+                    self._event(mission, "capability.acquisition", gap_id=gap_id, status=run.status, acquisition_id=run.acquisition_id)
+                except Exception as exc:
+                    results.append({"gap_id": gap_id, "status": "failed", "summary": f"{type(exc).__name__}: {exc}"})
+            cap_plan["acquisition_results"] = results
+            mission.capability_plan = cap_plan
+        for task in mission.task_graph.tasks.values():
+            if task.kind == "research" and task.status == TaskStatus.PENDING.value:
+                research = mission.research_plan or {}
+                note = "Research plan created but external providers/network were not executed in this mission; status NOT_RUN (use `neuroforge research deep --online` or a configured provider)."
+                mission.task_graph.revise(task.id, status=TaskStatus.DONE.value, verification_status="not_run", actual_outcome=note, evidence=[f"research_profile={research.get('profile')}", "no external sources inspected inside mission run"])
+                mission.findings.append({"title": "Deep external research not executed", "severity": "medium", "category": "research", "message": note, "file": None, "evidence": [f"profile={research.get('profile')}"], "blocks_completion": False})
+            elif task.kind == "capability" and task.status == TaskStatus.PENDING.value:
+                mission.task_graph.revise(task.id, status=TaskStatus.DONE.value, verification_status="passed", actual_outcome="Capability plan evaluated; see capability_plan.acquisition_results.", evidence=["DEO capability planning"])
         self._mark(mission.task_graph, "investigate", TaskStatus.DONE, actual_outcome=summary, evidence=[summary, *[f"check: {c.id} ({'required' if c.required else 'optional'})" for c in plan.checks[:8]]])
         mission.actions.append({"phase": "investigation", "at": utc_now(), "summary": summary, "checks": [c.id for c in plan.checks]})
         self._event(mission, "quality.plan", checks=[c.to_dict() for c in plan.checks], notes=plan.notes)
@@ -797,10 +898,49 @@ class MissionOrchestrator:
             agents=agents,
         )
         data = report.to_dict()
-        data["markdown"] = report.to_markdown()
+        deep_plan = mission.deo_plan or {}
+        domain_info = deep_plan.get("domain_intelligence") or {}
+        bugs = [f.get("title") for f in mission.findings if f.get("category") in {"dependency", "encoding", "static-security", "tests", "lint", "quality_gate", "security", "review", "verification"}]
+        missing_caps = [gap.get("description") or gap.get("gap_id") for gap in (mission.capability_plan or {}).get("gaps", [])]
+        upgrade_proposals = [req.get("statement") for req in domain_info.get("requirements", []) if req.get("classification") in {"OPTIONAL_FEATURE", "HYPOTHESIS"}][:10]
+        product_ideas = [bp.get("purpose") for bp in domain_info.get("blueprints", [])][:8]
+        root_causes: list[str] = []
+        for action in mission.actions:
+            if action.get("phase") == "repair" and isinstance(action.get("result"), dict):
+                inv = action["result"].get("investigation") or {}
+                primary = inv.get("primary_hypothesis") or {}
+                if primary:
+                    root_causes.append(f"[{inv.get('root_cause_status', 'unknown')}] {primary.get('statement')} (task {action.get('task_id')})")
+        if not root_causes:
+            root_causes = [f"[suspected] {f.get('title')}: {str(f.get('message', ''))[:220]}" for f in mission.findings[:6]]
+        tested_summary = [{"name": t.get("name"), "status": t.get("status"), "detail": str(t.get("detail", ""))[:220]} for t in tested]
+        deep_report = {
+            "current_status": {"state": mission.state, "outcome": mission.outcome, "mode": mission.mode, "gate": gate.get("verdict") if gate else "NOT_RUN", "summary": mission.outcome_reason or "Mission evaluated with evidence-backed report.", "findings_count": len(mission.findings)},
+            "root_causes": root_causes,
+            "debug_and_fixes": changes,
+            "project_gaps": {"missing_capabilities": missing_caps, "unresolved": unresolved[:20]},
+            "upgrade_proposals": upgrade_proposals,
+            "validation": {"executed": tested_summary, "verified": [t for t in tested_summary if t.get("status") == "passed"], "not_verified": unresolved[:12], "research_plan": mission.research_plan or {}},
+            "finding_classification": {"bugs": bugs, "missing_requirements": [f.get("title") for f in mission.findings if f.get("severity") in {"high", "critical"}], "missing_capabilities": missing_caps, "proposed_features": upgrade_proposals, "product_ideas": product_ideas, "hypotheses_or_assumptions": [d.get("statement") for d in (deep_plan.get("decisions") or []) if d.get("source") == "TEMPORARY_ASSUMPTION"][:10]},
+            "permission_boundaries": boundaries,
+            "planned_actions": list((mission.workflow or {}).get("steps", [])),
+        }
+        data["deep_report"] = deep_report
+        data["finding_classification"] = deep_report["finding_classification"]
+        data["architecture_style"] = arch.get("architecture_style")
         data["outcome"] = mission.outcome
         data["outcome_reason"] = mission.outcome_reason
-        data["architecture_style"] = arch.get("architecture_style")
+        deep_md = [
+            "", "## Deep Engineering Report", "",
+            "### Current status", f"- State `{mission.state}`, outcome `{mission.outcome or 'in_progress'}`, mode `{mission.mode}`, gate `{deep_report['current_status']['gate']}`.", f"- {deep_report['current_status']['summary']}",
+            "", "### Root causes (confirmed vs suspected)", *([f"- {item}" for item in root_causes] or ["- No root cause was confirmed by reproduction; see findings as suspected leads."]),
+            "", "### Debug and fixes applied", *([f"- {c.get('title')}: {c.get('detail')} ({', '.join(c.get('files', []))})" for c in changes] or ["- No project files were changed."]),
+            "", "### Project gaps and missing capabilities", *([f"- {item}" for item in missing_caps] or ["- No missing capability gap recorded."]),
+            "", "### Upgrade proposals (not silently applied)", *([f"- {item}" for item in upgrade_proposals] or ["- No optional upgrade proposals recorded."]),
+            "", "### Validation (executed vs not verified)", *([f"- `{t['status']}` {t['name']}: {t['detail']}" for t in tested_summary[:20]] or ["- No quality checks were executed."]), *([f"- NOT VERIFIED: {item}" for item in unresolved[:12]]),
+            "", "### Finding classification", f"- Bugs/defects: {'; '.join(bugs[:8]) or 'none recorded'}", f"- Missing capabilities: {'; '.join(missing_caps[:6]) or 'none recorded'}", f"- Proposed features/upgrades: {'; '.join(upgrade_proposals[:6]) or 'none recorded'}", f"- Product ideas/blueprint candidates (not requirements): {'; '.join(product_ideas[:5]) or 'none recorded'}",
+        ]
+        data["markdown"] = report.to_markdown() + "\n".join(deep_md) + "\n"
         mission.report = data
 
     def inspect(self, request: str = "Inspect this project.") -> Mission:
