@@ -69,6 +69,7 @@ class TestStatus(str, Enum):
     SKIPPED = "skipped"
     BLOCKED = "blocked"
     NOT_RUN = "not_run"
+    NEEDS_EXTERNAL_VERIFICATION = "needs_external_verification"
     NOT_APPLICABLE = "not_applicable"
 
 

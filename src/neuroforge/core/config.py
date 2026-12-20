@@ -54,6 +54,7 @@ class NeuroForgeConfig:
     research_feeds_file: str = ""
     auto_research: bool = False
     research_refresh_minutes: int = 60
+    custom_checks: list[dict[str, Any]] = field(default_factory=list)
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -197,6 +198,7 @@ def write_default_config(project_root: str | Path, force: bool = False) -> Path:
         "research_feeds_file": "",
         "auto_research": False,
         "research_refresh_minutes": 60,
+        "custom_checks": [],
         "provider": {
             "kind": "openai_compatible",
             "base_url": "",

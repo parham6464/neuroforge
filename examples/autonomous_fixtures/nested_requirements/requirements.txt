@@ -1,0 +1,3 @@
+# root requirements
+-r requirements/base.txt
+-r requirements/features.txt
