@@ -127,6 +127,15 @@ def _scenarios(python: str) -> dict[str, dict[str, Any]]:
                 {"text": "LIVE_DONE: memory, decision, tech and research tools worked."},
             ],
         },
+        "mission": {
+            "title": "Autonomous read-only inspect mission and persisted status tools",
+            "prompt": "Run the read-only neuroforge_inspect mission, then read neuroforge_mission_status for the latest mission. [NF_LIVE:mission]",
+            "steps": [
+                {"tool": "neuroforge_inspect", "arguments": {"request": "Inspect this project without editing files."}},
+                {"tool": "neuroforge_mission_status", "arguments": {}},
+                {"text": "LIVE_DONE: inspect mission persisted and status returned."},
+            ],
+        },
         "invalid_args": {
             "title": "Invalid tool arguments must be rejected cleanly",
             "prompt": "Call neuroforge_plan with missing arguments to check error handling. [NF_LIVE:invalid_args]",
@@ -540,6 +549,14 @@ def main() -> int:
                 checks["tech_recommends_postgresql"] = "PostgreSQL" in json.dumps(tech, ensure_ascii=False)
                 checks["memory_search_finds_adr"] = any("Live OpenCode plugin ADR" in json.dumps(hit, ensure_ascii=False) for hit in mem)
                 checks["research_latest_returns_item"] = any("Idempotency keys" in json.dumps(item, ensure_ascii=False) for item in research)
+            elif scenario_id == "mission":
+                inspected = next((p for p in payloads if isinstance(p, dict) and p.get("workflow") == "inspect" and p.get("mission_id")), {})
+                status_payload = next((p for p in payloads if isinstance(p, dict) and p.get("mission_id") == inspected.get("mission_id") and "events" in p), {})
+                checks["run_exit_zero"] = completed.returncode == 0
+                checks["inspect_mission_completed_read_only"] = inspected.get("state") == "COMPLETED" and inspected.get("mode") == "report" and inspected.get("outcome") == "report_complete"
+                checks["status_returns_same_mission"] = bool(inspected.get("mission_id")) and status_payload.get("mission_id") == inspected.get("mission_id")
+                checks["live_task_graph_returned"] = bool(status_payload.get("tasks")) and bool(status_payload.get("transitions"))
+                checks["no_source_changes"] = before == after
             elif scenario_id == "invalid_args":
                 # OpenCode validates tool arguments against the plugin schema. The model-visible follow-up should contain a validation error,
                 # the run should not hang, and the CLI plugin must not execute a destructive action.

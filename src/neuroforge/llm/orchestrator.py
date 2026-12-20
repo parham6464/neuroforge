@@ -207,7 +207,11 @@ class LLMOrchestrator:
             f"BUDGETED PROJECT CONTEXT ({len(rendered)} chars):\n{rendered or '(no context sections fit the budget)'}\n\n"
             "Use tools if you need more evidence. Then return the final JSON object."
         )
-        return [LLMMessage(role="system", content=SYSTEM_PROMPT), LLMMessage(role="user", content=user_text)]
+        # The same deterministic identity and role contract is applied for every provider.
+        from ..identity.reporting import render_identity_contract
+
+        system_content = SYSTEM_PROMPT + "\n\nENGINEERING IDENTITY AND ROLE CONTRACT (provider-independent):\n" + render_identity_contract()
+        return [LLMMessage(role="system", content=system_content), LLMMessage(role="user", content=user_text)]
 
     def run(
         self,

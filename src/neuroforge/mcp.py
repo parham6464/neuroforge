@@ -121,6 +121,66 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             "additionalProperties": False,
         },
     },
+    "inspect": {
+        "description": "Run a read-only Report Mode mission: weighted technology discovery, static risks, dependencies and test needs, with an evidence-backed engineering report. Never edits project source.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"request": {"type": "string", "minLength": 1, "description": "What to inspect (default: Inspect this project.)."}},
+            "additionalProperties": False,
+        },
+    },
+    "repair": {
+        "description": "Run a bounded Debug Mode mission: discover/reproduce defects, apply only evidence-backed semantic repairs in declared files, validate, roll back on failure, independently review and verify.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "request": {"type": "string", "minLength": 1, "description": "Specific problem or short ordinary request."},
+                "max_repairs": {"type": "integer", "minimum": 0, "maximum": 12},
+            },
+            "required": ["request"],
+            "additionalProperties": False,
+        },
+    },
+    "improve": {
+        "description": "Run the persistent evidence-driven mission orchestrator with Full Engineering as the default mode for general development/improvement requests; returns state, live task graph, evidence and report.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "request": {"type": "string", "minLength": 1},
+                "mode": {"type": "string", "enum": ["report", "debug", "full_engineering"]},
+                "max_repairs": {"type": "integer", "minimum": 0, "maximum": 12},
+            },
+            "required": ["request"],
+            "additionalProperties": False,
+        },
+    },
+    "resume": {
+        "description": "Resume an interrupted mission after re-inspecting the current repository (detects repository drift rather than replaying stale actions). Omit mission_id for the latest unfinished mission.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"mission_id": {"type": "string", "minLength": 1}},
+            "additionalProperties": False,
+        },
+    },
+    "mission_status": {
+        "description": "Show persisted mission state, live task graph, verification evidence, findings and recent events. Omit mission_id for the latest mission.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"mission_id": {"type": "string", "minLength": 1}},
+            "additionalProperties": False,
+        },
+    },
+    "maturity": {
+        "description": "Report truthful official L1-L5 support maturity per adapter/capability with conformance status, detected project languages and optional isolated native/repair probes. Declarations alone never earn L4/L5.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "native": {"type": "boolean", "description": "Execute isolated native conformance probes in temporary fixtures."},
+                "repairs": {"type": "boolean", "description": "Execute the isolated autonomous-repair probe (implies native)."},
+            },
+            "additionalProperties": False,
+        },
+    },
 }
 
 
@@ -193,7 +253,86 @@ def _cli_arguments(name: str, args: dict[str, Any]) -> list[str]:
         if args.get("query"):
             out += ["--query", str(args["query"])]
         return out
+    if name == "inspect":
+        return ["inspect", "--json", "--", str(args.get("request") or "Inspect this project.")]
+    if name == "repair":
+        out = ["repair", "--json"]
+        if isinstance(args.get("max_repairs"), int):
+            out += ["--max-repairs", str(args["max_repairs"])]
+        out += ["--", str(args["request"])]
+        return out
+    if name == "improve":
+        out = ["improve", "--json"]
+        if args.get("mode"):
+            out += ["--mode", str(args["mode"])]
+        if isinstance(args.get("max_repairs"), int):
+            out += ["--max-repairs", str(args["max_repairs"])]
+        out += ["--", str(args["request"])]
+        return out
+    if name in {"resume", "mission_status"}:
+        command = "resume" if name == "resume" else "mission-status"
+        out = [command, "--json"]
+        if args.get("mission_id"):
+            out.append(str(args["mission_id"]))
+        return out
+    if name == "maturity":
+        out = ["maturity", "--json"]
+        if args.get("native") is True or args.get("repairs") is True:
+            out.append("--native")
+        if args.get("repairs") is True:
+            out.append("--repairs")
+        return out
     raise KeyError(name)
+
+
+def _compact_for_mcp(name: str, data: Any) -> Any:
+    """Keep MCP tool results valid JSON and within content limits; full evidence stays on disk."""
+    if name == "maturity" and isinstance(data, dict) and isinstance(data.get("adapters"), list):
+        return {
+            "project": data.get("project"),
+            "primary_language": (data.get("inventory") or {}).get("primary_language"),
+            "is_polyglot": (data.get("inventory") or {}).get("is_polyglot"),
+            "detected_languages": [
+                {"language": item.get("language"), "adapter": item.get("adapter"), "level": (item.get("maturity") or {}).get("level"), "status": (item.get("maturity") or {}).get("status"), "capabilities": [f"{c.get('capability')}:{c.get('status')}" for c in (item.get("maturity") or {}).get("capabilities", [])]}
+                for item in (data.get("detected_languages") or [])[:20]
+            ],
+            "adapters": [
+                {
+                    "adapter_id": row.get("adapter_id"),
+                    "level": (row.get("maturity") or {}).get("level"),
+                    "level_name": (row.get("maturity") or {}).get("level_name"),
+                    "status": (row.get("maturity") or {}).get("status"),
+                    "capabilities": [f"{c.get('capability')}:{c.get('status')}" for c in (row.get("maturity") or {}).get("capabilities", [])],
+                    "toolchain_versions": (row.get("maturity") or {}).get("toolchain_versions", {}),
+                    "tested_versions": (row.get("maturity") or {}).get("tested_versions", {}),
+                }
+                for row in data["adapters"]
+            ],
+            "identity_contract_present": bool(data.get("identity_contract")),
+            "note": "L4/L5 are SUPPORTED only after real isolated probes. Full evidence: `neuroforge maturity --json [--native --repairs]`.",
+        }
+    if name in {"inspect", "repair", "improve", "resume", "mission_status"} and isinstance(data, dict) and isinstance(data.get("mission"), dict):
+        mission = data["mission"]
+        report = data.get("report") or mission.get("report") or {}
+        graph = mission.get("task_graph") or {}
+        gate = mission.get("gate_report") or None
+        return {
+            "mission": {
+                "id": mission.get("id"), "state": mission.get("state"), "mode": mission.get("mode"),
+                "workflow": (mission.get("workflow") or {}).get("id"),
+                "outcome": mission.get("outcome"), "outcome_reason": str(mission.get("outcome_reason") or "")[:400],
+                "changed_files": sorted((mission.get("changes") or {}).keys()),
+                "tasks": [{"id": t.get("id"), "status": t.get("status"), "verification": t.get("verification_status")} for t in (graph.get("tasks") or [])[:40]],
+                "task_counts": graph.get("counts", {}),
+                "transitions": [h.get("to_state") for h in (mission.get("state_history") or [])],
+                "findings": [{"severity": f.get("severity"), "category": f.get("category"), "title": f.get("title")} for f in (mission.get("findings") or [])[:12]],
+            },
+            "gate": {"verdict": gate.get("verdict"), "summary": gate.get("summary"), "checks": [{"id": c.get("id"), "status": c.get("status"), "required": c.get("required"), "classification": c.get("classification")} for c in (gate.get("checks") or [])[:16]]} if gate else None,
+            "report": {"tested": (report.get("tested") or [])[:12], "changes": (report.get("changes") or [])[:8], "unresolved": (report.get("unresolved") or [])[:8], "remaining_risks": (report.get("remaining_risks") or [])[:6]},
+            "events": [{k: e.get(k) for k in ("event", "state", "at")} for e in (data.get("events") or [])[-10:]],
+            "note": "Compact mission result. Full evidence: .neuroforge/missions/<id>/mission.json and events.jsonl.",
+        }
+    return data
 
 
 class McpServer:
@@ -247,7 +386,7 @@ class McpServer:
         if completed.returncode == 2:
             return {"content": [{"type": "text", "text": _truncate((completed.stderr or stdout or "NeuroForge refused the request (exit code 2).").strip())}], "isError": True}
         if data is not None:
-            return {"content": [{"type": "text", "text": _truncate(json.dumps(data, ensure_ascii=False, indent=1))}], "isError": False}
+            return {"content": [{"type": "text", "text": _truncate(json.dumps(_compact_for_mcp(name, data), ensure_ascii=False, indent=1))}], "isError": False}
         if completed.returncode != 0:
             return {"content": [{"type": "text", "text": _truncate(f"NeuroForge exited with code {completed.returncode}: {(completed.stderr or stdout).strip()}")}], "isError": True}
         return {"content": [{"type": "text", "text": _truncate(stdout or "(no output)")}], "isError": False}

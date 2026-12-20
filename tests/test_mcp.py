@@ -20,7 +20,8 @@ def test_mcp_initialize_list_tools_notifications_and_errors(copy_sample_django: 
     assert server.handle_message({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     assert server.handle_message({"jsonrpc": "2.0", "id": "p", "method": "ping"}) == {"jsonrpc": "2.0", "id": "p", "result": {}}
     listed = server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert listed and {t["name"] for t in listed["result"]["tools"]} == {"plan", "analyze", "impact", "verify", "memory_search", "record_decision", "tech_recommend", "research_latest"}
+    expected_tools = {"plan", "analyze", "impact", "verify", "memory_search", "record_decision", "tech_recommend", "research_latest", "inspect", "repair", "improve", "resume", "mission_status", "maturity"}
+    assert listed and {t["name"] for t in listed["result"]["tools"]} == expected_tools
     assert set(TOOL_SCHEMAS) == {t["name"] for t in listed["result"]["tools"]}
     for tool in listed["result"]["tools"]:
         assert tool["inputSchema"]["type"] == "object" and tool["description"]
@@ -78,6 +79,20 @@ def test_mcp_tool_calls_validate_arguments_and_invoke_real_cli(copy_sample_djang
     gate = json.loads(verify["content"][0]["text"])
     assert gate["status"] == "PASS" and Path(gate["evidence_file"]).exists()
 
+    inspected = call(12, "inspect", {})
+    assert inspected["isError"] is False
+    mission_payload = json.loads(inspected["content"][0]["text"])
+    assert mission_payload["mission"]["mode"] == "report" and mission_payload["mission"]["state"] == "COMPLETED"
+    assert mission_payload["mission"]["outcome"] == "report_complete"
+    status_call = call(13, "mission_status", {})
+    assert status_call["isError"] is False
+    status_payload = json.loads(status_call["content"][0]["text"])
+    assert status_payload["mission"]["id"] == mission_payload["mission"]["id"]
+    maturity_call = call(14, "maturity", {})
+    assert maturity_call["isError"] is False
+    maturity_payload = json.loads(maturity_call["content"][0]["text"])
+    assert any(row["adapter_id"] == "python" for row in maturity_payload["adapters"])
+
 
 def test_mcp_stdio_subprocess_roundtrip(copy_sample_django: Path, tmp_path: Path) -> None:
     env = {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "NEUROFORGE_HOME": str(tmp_path / "home"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", ""), "PATH": __import__("os").environ.get("PATH", "")}
@@ -103,7 +118,7 @@ def test_mcp_stdio_subprocess_roundtrip(copy_sample_django: Path, tmp_path: Path
         assert len(lines) == 3, (stdout, stderr)
         responses = [json.loads(line) for line in lines]
         assert responses[0]["id"] == 1 and responses[0]["result"]["serverInfo"]["name"] == "neuroforge"
-        assert len(responses[1]["result"]["tools"]) == 8
+        assert len(responses[1]["result"]["tools"]) == len(TOOL_SCHEMAS) == 14
         assert responses[2]["id"] == 3 and responses[2]["result"]["isError"] is False and "payments/views.py" in responses[2]["result"]["content"][0]["text"]
     finally:
         if proc.poll() is None:

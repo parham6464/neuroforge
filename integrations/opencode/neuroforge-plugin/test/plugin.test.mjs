@@ -48,7 +48,7 @@ test("setup registers the namespace and all tools through ctx.tool.transform", a
   assert.equal(namespace.name, "neuroforge");
   assert.match(namespace.description, /Engineering intelligence/);
   const names = registered.map((tool) => tool.name);
-  assert.deepEqual(names, ["plan", "analyze", "impact", "verify", "memory_search", "record_decision", "tech_recommend", "research_latest"]);
+  assert.deepEqual(names, ["plan", "analyze", "impact", "verify", "memory_search", "record_decision", "tech_recommend", "research_latest", "inspect", "repair", "improve", "resume", "mission_status", "maturity"]);
   for (const tool of registered) {
     assert.equal(tool.options.namespace, "neuroforge");
     assert.equal(tool.options.codemode, false);
@@ -65,6 +65,19 @@ test("setup is a safe no-op when the host lacks ctx.tool.transform", async () =>
   await plugin.setup({ options: {}, location: {} });
   await plugin.setup({ tool: {} });
   await plugin.setup(undefined);
+});
+
+test("setup also exposes the autonomous mission tools in the same namespace", async () => {
+  const registered = [];
+  const ctx = { options: {}, location: { directory: os.tmpdir() }, tool: { async transform(cb) { cb({ namespace() {}, add(d) { registered.push(d); } }); } } };
+  await plugin.setup(ctx);
+  for (const name of ["inspect", "repair", "improve", "resume", "mission_status", "maturity"]) {
+    const tool = registered.find((item) => item.name === name);
+    assert.ok(tool, `missing ${name}`);
+    assert.equal(tool.options.codemode, false);
+    assert.equal(tool.input.additionalProperties, false);
+  }
+  assert.deepEqual(registered.find((item) => item.name === "repair").input.required, ["request"]);
 });
 
 test("setup executes a registered tool end-to-end through the real CLI", async () => {

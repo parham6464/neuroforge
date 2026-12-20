@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroforge"
-version = "0.2.0"
-description = "NeuroForge: an engineering intelligence layer for AI coding agents"
+version = "0.3.0"
+description = "NeuroForge: an autonomous, independent, evidence-driven polyglot engineering intelligence"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -67,6 +67,8 @@ markers = [
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+# Fixture projects are isolated test workspaces with their own configs; some intentionally contain lint defects.
+extend-exclude = ["examples/polyglot_fixtures", "examples/autonomous_fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

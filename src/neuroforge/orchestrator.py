@@ -491,8 +491,18 @@ class NeuroForge:
         require_database: bool = False,
         findings: list[Finding] | None = None,
         run_label: str | None = None,
+        auto_discover: bool = False,
     ) -> dict[str, Any]:
         """Execute verification checks and evaluate the Quality Gate. Saves evidence JSON."""
+        if auto_discover:
+            return self._verify_dynamic(
+                browser_url=browser_url,
+                viewports=viewports,
+                screenshot_dir=screenshot_dir,
+                static_scan=static_scan,
+                findings=findings,
+                run_label=run_label,
+            )
         effective_test = test_command if test_command is not None else (self.config.test_command or None)
         effective_lint = lint_command if lint_command is not None else (self.config.lint_command or None)
         permissions = PermissionManager(allow_local_writes=self.config.allow_local_writes, allow_network=self.config.allow_network, read_only=False)
@@ -584,8 +594,168 @@ class NeuroForge:
             "evidence_file": str(evidence_file),
         }
 
+    def _verify_dynamic(
+        self,
+        *,
+        browser_url: str | None,
+        viewports: list[tuple[str, int, int]] | None,
+        screenshot_dir: str | None,
+        static_scan: bool,
+        findings: list[Finding] | None,
+        run_label: str | None,
+    ) -> dict[str, Any]:
+        """Technology-discovered native checks with truthful PASS/FAIL/BLOCKED statuses."""
+        from .testing.providers import DynamicQualityGate
+
+        permissions = PermissionManager(allow_local_writes=self.config.allow_local_writes, allow_network=self.config.allow_network, read_only=False)
+        gate_runner = DynamicQualityGate()
+        plan = gate_runner.discover(self.root, custom_checks=self.config.custom_checks)
+        report = gate_runner.run(plan, self.root, permissions=permissions, allow_network=self.config.allow_network)
+        status = report.verdict
+        typed_evidence: list[Evidence] = list(report.evidence)
+        all_findings: list[Finding] = list(findings or [])
+        from .core.models import TestStatus
+
+        for check in report.checks:
+            if check.required and check.status in {TestStatus.FAILED.value, TestStatus.BLOCKED.value, TestStatus.NEEDS_EXTERNAL_VERIFICATION.value}:
+                all_findings.append(
+                    Finding(
+                        title=f"Required check not satisfied: {check.name}",
+                        severity="high" if check.status == TestStatus.FAILED.value else "medium",
+                        category=check.kind,
+                        message=f"{check.actual}. {check.recommendation}".strip()[:500],
+                        evidence=[check.id, check.actual[:300]],
+                        blocks_completion=check.status == TestStatus.FAILED.value,
+                    )
+                )
+        if static_scan:
+            scan_findings = [f for f in self.scanner_scan() if isinstance(f, Finding)]
+            all_findings.extend(scan_findings)
+            blocking = [f for f in scan_findings if f.severity in {"critical", "high"}]
+            static_ev = Evidence(
+                kind="static",
+                name="security static scan (secrets + dangerous patterns)",
+                status=TestStatus.FAILED if blocking else TestStatus.PASSED,
+                expected="no critical/high secret or static-security findings",
+                actual=f"{len(scan_findings)} finding(s): {len(blocking)} high/critical",
+                details={"findings": [f.to_dict() for f in scan_findings]},
+            )
+            typed_evidence.append(static_ev)
+            if blocking and status == "PASS":
+                status = "FAIL"
+        if browser_url:
+            permissions.require("browser.local", browser_url)
+            audit = BrowserAuditor().audit(
+                browser_url,
+                viewports=tuple(viewports) if viewports else DEFAULT_VIEWPORTS,
+                screenshot_dir=screenshot_dir or (self.config.evidence_dir / "screenshots"),
+                name=f"browser audit: {browser_url}",
+            )
+            ev = audit.to_evidence()
+            typed_evidence.append(ev)
+            if ev.status == TestStatus.FAILED and status == "PASS":
+                status = "FAIL"
+        high_findings = [f for f in all_findings if f.severity in {"critical", "high"} or f.blocks_completion]
+        if high_findings and status == "PASS":
+            status = "FAIL"
+        gate_payload = {
+            "status": status,
+            "verdict": status,
+            "summary": report.summary if status == report.verdict else f"Dynamic checks verdict was {report.verdict}; additional required evidence changed final status to {status}.",
+            "checks": [check.to_dict() for check in report.checks],
+            "findings": [f.to_dict() for f in all_findings],
+            "notes": report.notes,
+        }
+        payload = {
+            "run_label": run_label or "",
+            "evaluated_at": datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "project": str(self.root),
+            "auto_discovered": True,
+            "evidence": [ev.to_dict() for ev in typed_evidence],
+            "findings": [f.to_dict() for f in all_findings],
+            "gate": gate_payload,
+        }
+        evidence_file = self.config.evidence_dir / f"{(run_label or _now_compact())}-{new_id('evd').split('-')[1]}.json"
+        evidence_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+        lines = ["## Dynamic Quality Gate — " + status, "", gate_payload["summary"], "", "| Check | Ecosystem | Required | Result | Classification |", "|---|---|---|---|---|"]
+        for check in report.checks:
+            lines.append(f"| {check.name.replace('|', '/')} | {check.ecosystem} | {'yes' if check.required else 'no'} | `{check.status}` | {check.classification} |")
+        if report.notes:
+            lines += ["", "Notes:", *[f"- {note}" for note in report.notes]]
+        return {
+            "status": status,
+            "gate": gate_payload,
+            "gate_markdown": "\n".join(lines) + "\n",
+            "evidence": payload["evidence"],
+            "findings": payload["findings"],
+            "evidence_file": str(evidence_file),
+        }
+
     def scanner_scan(self) -> list[Finding]:
         return SecurityScanner().scan_files(self.root)
+
+    # ------------------------------------------------------------------ autonomous missions
+    def inspect_project(self, request: str = "Inspect this project.", *, max_steps: int = 32) -> dict[str, Any]:
+        from .mission import MissionOrchestrator
+
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps).inspect(request)
+        return {"mission": mission.to_dict(), "report": mission.report or {}}
+
+    def repair_project(self, request: str, *, max_repairs: int = 4, max_steps: int = 32) -> dict[str, Any]:
+        from .mission import MissionOrchestrator
+
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs).repair(request)
+        return {"mission": mission.to_dict(), "report": mission.report or {}}
+
+    def improve_project(self, request: str = "Improve this application.", *, mode: str | None = None, max_repairs: int = 4, max_steps: int = 32) -> dict[str, Any]:
+        from .mission import MissionOrchestrator
+
+        orchestrator = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs)
+        mission = orchestrator.start(request, mode=mode or "full_engineering")
+        return {"mission": mission.to_dict(), "report": mission.report or {}}
+
+    def resume_mission(self, mission_id: str | None = None, *, max_steps: int = 32, max_repairs: int = 4) -> dict[str, Any]:
+        from .mission import MissionOrchestrator
+
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs).resume(mission_id)
+        return {"mission": mission.to_dict(), "report": mission.report or {}}
+
+    def mission_list(self) -> list[dict[str, Any]]:
+        from .mission import MissionStore
+
+        return MissionStore(self.config.state_dir).list()
+
+    def mission_status(self, mission_id: str | None = None) -> dict[str, Any]:
+        from .mission import MissionStore
+
+        store = MissionStore(self.config.state_dir)
+        mission = store.load(mission_id) if mission_id else store.latest()
+        return {"mission": mission.to_dict(), "report": mission.report or {}, "events": store.events(mission.id)[-80:]}
+
+    def technology_inventory(self) -> dict[str, Any]:
+        from .universal import discover_inventory, inventory_dependencies
+
+        inventory = discover_inventory(self.root)
+        deps = inventory_dependencies(self.root)
+        return {"inventory": inventory.to_dict(), "dependencies": deps.to_dict()}
+
+    def maturity_report(self, *, run_native: bool = False, run_repairs: bool = False) -> dict[str, Any]:
+        from .identity.reporting import render_identity_contract
+        from .universal import build_adapter_registry, discover_inventory
+        from .universal.conformance import run_conformance
+
+        inventory = discover_inventory(self.root)
+        registry = build_adapter_registry()
+        adapters = [run_conformance(adapter, run_native=run_native or run_repairs, run_repairs=run_repairs).to_dict() for adapter in registry.all()]
+        detected_languages = []
+        for usage in inventory.languages:
+            if not usage.source_files and not usage.test_files:
+                continue
+            # Resolve adapter language coverage from registry metadata.
+            matching = [row for row in adapters if usage.language in next((a.metadata.languages for a in registry.all() if a.metadata.id == row["adapter_id"]), [])]
+            best = max(matching, key=lambda row: row["maturity"]["level"]) if matching else None
+            detected_languages.append({"language": usage.language, "source_files": usage.source_files, "test_files": usage.test_files, "adapter": best["adapter_id"] if best else None, "maturity": best["maturity"] if best else None})
+        return {"project": str(self.root), "inventory": inventory.to_dict(), "adapters": adapters, "detected_languages": detected_languages, "identity_contract": render_identity_contract(), "conformance_options": {"run_native": run_native, "run_repairs": run_repairs}}
 
     def review_changes(
         self,

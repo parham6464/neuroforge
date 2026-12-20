@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createTools } from "../src/tools.js";
+import { compactMaturity, compactMission, createTools } from "../src/tools.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../../../..");
@@ -24,10 +24,10 @@ test.after(() => {
   fs.rmSync(tempRoot, { recursive: true, force: true });
 });
 
-test("registers the eight neuroforge tools with strict JSON schemas", () => {
+test("registers all neuroforge tools with strict JSON schemas", () => {
   assert.deepEqual(
     tools.map((tool) => tool.name).sort(),
-    ["analyze", "impact", "memory_search", "plan", "record_decision", "research_latest", "tech_recommend", "verify"],
+    ["analyze", "impact", "improve", "inspect", "maturity", "memory_search", "mission_status", "plan", "record_decision", "repair", "research_latest", "resume", "tech_recommend", "verify"],
   );
   for (const tool of tools) {
     assert.ok(tool.description.length > 30, `${tool.name} needs a description`);
@@ -127,6 +127,47 @@ test("tech_recommend returns a decision record and research_latest uses the isol
   const research = await byName("research_latest").execute({});
   assert.equal(research.isError, undefined, research.content.slice(0, 300));
   assert.deepEqual(JSON.parse(research.content), []);
+});
+
+test("inspect and mission_status expose compact valid mission JSON without modifying source", async () => {
+  const before = fs.readFileSync(path.join(project, "orders", "services.py"), "utf-8");
+  const inspected = await byName("inspect").execute({ request: "Inspect this project." });
+  assert.equal(inspected.isError, undefined, inspected.content.slice(0, 500));
+  assert.ok(Buffer.byteLength(inspected.content, "utf8") <= 10600, "mission summary must fit the host result cap as valid JSON");
+  const data = JSON.parse(inspected.content);
+  assert.equal(data.mode, "report");
+  assert.equal(data.state, "COMPLETED");
+  assert.equal(data.outcome, "report_complete");
+  assert.equal(data.workflow, "inspect");
+  assert.ok(Array.isArray(data.tasks) && data.tasks.length >= 4);
+  assert.ok(data.report.markdown_excerpt.includes("Engineering Report"));
+  assert.equal(fs.readFileSync(path.join(project, "orders", "services.py"), "utf-8"), before);
+  const status = await byName("mission_status").execute({ mission_id: data.mission_id });
+  assert.equal(status.isError, undefined, status.content.slice(0, 400));
+  const statusData = JSON.parse(status.content);
+  assert.equal(statusData.mission_id, data.mission_id);
+  assert.ok(Array.isArray(statusData.events));
+});
+
+test("compactMission and compactMaturity handle oversized records safely", () => {
+  const tasks = Array.from({ length: 120 }, (_, i) => ({
+    id: `check:${i}:${"x".repeat(80)}`, title: `Task ${i}`, status: "done", verification_status: "passed",
+    actual_outcome: "evidence ".repeat(100), depends_on: ["discover"], priority: 2, risk: "low",
+  }));
+  const mission = {
+    id: "mission-test", state: "COMPLETED", mode: "full_engineering", workflow: { id: "improve" }, request: "Improve. ".repeat(100),
+    outcome: "verified", outcome_reason: "ok ".repeat(200), findings: Array.from({ length: 40 }, (_, i) => ({ severity: "high", category: "x", title: `Finding ${i}`, message: "m ".repeat(100) })),
+    task_graph: { tasks, counts: { done: 120 } }, changes: { "a.py": {}, "b.py": {} }, state_history: Array.from({ length: 80 }, () => ({ to_state: "TESTING" })),
+    gate_report: { verdict: "PASS", checks: Array.from({ length: 50 }, (_, i) => ({ id: `c${i}`, name: "Check ".repeat(40), required: true, status: "passed", classification: "verified", actual: "a ".repeat(100) })) },
+    review: { verdict: "approved", reviewed_files: ["a.py"] },
+  };
+  const compact = compactMission({ mission });
+  assert.ok(Buffer.byteLength(JSON.stringify(compact), "utf8") <= 10500);
+  assert.equal(compact.tasks.length, 18);
+  assert.equal(compact.tasks_truncated, true);
+  assert.ok(compact.report.markdown_excerpt.length <= 1200);
+  const maturity = compactMaturity({ adapters: [{ adapter_id: "x", maturity: { level: 3, status: "PARTIAL", capabilities: [{ capability: "recognition", status: "SUPPORTED" }, { capability: "native_execution", status: "NOT_RUN" }] } }] });
+  assert.equal(maturity.adapters[0].native, "NOT_RUN");
 });
 
 test("verify runs real pytest and returns gate PASS or FAIL (not a launch error)", async () => {

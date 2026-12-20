@@ -186,6 +186,79 @@ export function fitPlanPayload(plan, maxBytes = MAX_JSON_BYTES) {
 /**
  * @param {{directory: string, python?: string, timeoutMs?: number, env?: Record<string,string|undefined>}} options
  */
+/** Slim persistent-mission payload: state, live tasks, findings, gate and report stay valid JSON under the host cap. */
+export function compactMission(data) {
+  const mission = data.mission || data;
+  const report = data.report || mission.report || {};
+  const graph = mission.task_graph || {};
+  const tasks = (graph.tasks || []).slice(-18).map((task) => ({
+    id: clip(task.id || "", 70), title: clip(task.title || "", 65), status: task.status,
+    verification: task.verification_status, outcome: clip(task.actual_outcome || "", 100),
+    depends_on: (task.depends_on || []).slice(0, 6), priority: task.priority, risk: task.risk,
+  }));
+  const gateChecksAll = mission.gate_report?.checks || [];
+  const gateChecks = [...gateChecksAll]
+    .sort((a, b) => Number(["passed", "not_applicable"].includes(a.status)) - Number(["passed", "not_applicable"].includes(b.status)))
+    .slice(0, 10)
+    .map((check) => ({
+      id: clip(check.id || "", 60), name: clip(check.name || "", 55), required: check.required,
+      status: check.status, classification: check.classification,
+      actual: clip(check.actual || "", 85),
+    }));
+  const gate = mission.gate_report ? {
+    verdict: mission.gate_report.verdict,
+    summary: clip(mission.gate_report.summary || "", 180),
+    checks: gateChecks,
+    checks_truncated: gateChecksAll.length > gateChecks.length,
+  } : null;
+  const payload = {
+    mission_id: mission.id, state: mission.state, mode: mission.mode,
+    workflow: mission.workflow?.id, workflow_title: mission.workflow?.title,
+    objective: clip(mission.request || "", 220), outcome: mission.outcome,
+    outcome_reason: clip(mission.outcome_reason || "", 320),
+    steps_executed: mission.steps_executed, repair_attempts: mission.repair_attempts,
+    changed_files: Object.keys(mission.changes || {}),
+    review: mission.review ? { verdict: mission.review.verdict, files: mission.review.reviewed_files || [] } : null,
+    findings: (mission.findings || []).slice(0, 8).map((f) => ({ severity: f.severity, category: f.category, title: clip(f.title || "", 90), file: f.file || undefined })),
+    tasks,
+    task_counts: graph.counts || {},
+    tasks_truncated: (graph.tasks || []).length > 18,
+    transitions: (mission.state_history || []).slice(-30).map((h) => h.to_state),
+    gate,
+    report: {
+      tested: (report.tested || []).slice(0, 10).map((t) => ({ name: clip(t.name || "", 65), status: t.status, required: t.required, detail: clip(t.detail || "", 110) })),
+      changes: (report.changes || []).slice(0, 6).map((c) => ({ title: clip(c.title || "", 80), files: c.files || [], detail: clip(c.detail || "", 120) })),
+      unresolved: (report.unresolved || []).slice(0, 6).map((x) => clip(x, 160)),
+      remaining_risks: (report.remaining_risks || []).slice(0, 5).map((x) => clip(x, 140)),
+      confidence: report.confidence || {},
+      markdown_excerpt: clip(report.markdown || "", 1200),
+    },
+    events: Array.isArray(data.events) ? data.events.slice(-8).map((e) => ({ event: e.event, state: e.state, at: e.at })) : undefined,
+    note: "Persistent mission summary. Full evidence and report: `neuroforge mission-status --json` or .neuroforge/missions/<id>/.",
+  };
+  return payload;
+}
+
+export function compactMaturity(data) {
+  return {
+    project: data.project,
+    primary_language: data.inventory?.primary_language,
+    is_polyglot: data.inventory?.is_polyglot,
+    detected_languages: (data.detected_languages || []).slice(0, 20).map((item) => ({
+      language: item.language, adapter: item.adapter,
+      level: item.maturity?.level, status: item.maturity?.status,
+      capabilities: (item.maturity?.capabilities || []).map((c) => `${c.capability}:${c.status}`),
+    })),
+    adapters: (data.adapters || []).map((row) => ({
+      adapter: row.adapter_id, level: row.maturity.level, status: row.maturity.status,
+      capabilities: (row.maturity.capabilities || []).map((c) => `${c.capability}:${c.status}`),
+      native: (row.maturity.capabilities || []).find((c) => c.capability === "native_execution")?.status,
+      autonomous: (row.maturity.capabilities || []).find((c) => c.capability === "autonomous_engineering")?.status,
+    })),
+    note: "Official L1-L5: SUPPORTED only after conformance checks pass. BLOCKED/NOT_RUN are never boosted to supported. Run `neuroforge maturity --native --repairs --json` for tool versions and evidence.",
+  };
+}
+
 export function createTools({ directory, python = "python", timeoutMs = 240000, env = process.env }) {
   const run = (args, timeout = timeoutMs) => {
     const childEnv = { ...env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" };
@@ -416,5 +489,116 @@ export function createTools({ directory, python = "python", timeoutMs = 240000, 
     },
   };
 
-  return [plan, analyze, impact, verifyGate, memorySearch, recordDecision, techRecommend, researchLatest];
+  const missionFormat = (result) => {
+    if (result.launchError) return format(result);
+    let data = null;
+    try { data = JSON.parse(result.stdout); } catch { data = null; }
+    if (data && data.mission) {
+      if (data.ok === false) return format(result);
+      return { content: jsonPayload(compactMission(data)) };
+    }
+    return format(result);
+  };
+
+  const inspect = {
+    name: "inspect",
+    description: "Read-only Report Mode mission: discover weighted project technologies, frameworks, native checks, risks and test needs with an evidence-backed report. Never edits project source or runs mutating commands.",
+    input: { type: "object", properties: { request: { type: "string", description: "What to inspect (default: Inspect this project.)." } }, additionalProperties: false },
+    async execute(input = {}) {
+      const args = ["inspect", "--json"];
+      if (input.request) args.push("--", String(input.request));
+      return missionFormat(run(args, Math.max(timeoutMs, 360000)));
+    },
+  };
+
+  const repair = {
+    name: "repair",
+    description: "Debug Mode autonomous repair: reproduce discovered defects, apply bounded semantic repairs only in declared target files, validate, roll back failures, independently review the diff and verify. No production/push/secret/destructive actions.",
+    input: {
+      type: "object",
+      properties: {
+        request: { type: "string", description: "Specific problem or short ordinary request, e.g. Fix the problems." },
+        max_repairs: { type: "integer", minimum: 0, maximum: 12 },
+      },
+      required: ["request"], additionalProperties: false,
+    },
+    async execute(input) {
+      if (!input || typeof input.request !== "string" || !input.request.trim()) return { content: "Error: 'request' is required.", isError: true };
+      const args = ["repair", "--json"];
+      if (Number.isInteger(input.max_repairs)) args.push("--max-repairs", String(input.max_repairs));
+      args.push("--", input.request);
+      return missionFormat(run(args, Math.max(timeoutMs, 360000)));
+    },
+  };
+
+  const improve = {
+    name: "improve",
+    description: "Persistent evidence-driven mission for ordinary short development requests. Full Engineering is the default; discovers implicit technical checks, runs them, repairs only safe verified defects, reviews and reports PASS/FAIL/BLOCKED truthfully.",
+    input: {
+      type: "object",
+      properties: {
+        request: { type: "string", description: "Ordinary request, e.g. Make this project production-ready." },
+        mode: { type: "string", enum: ["report", "debug", "full_engineering"] },
+        max_repairs: { type: "integer", minimum: 0, maximum: 12 },
+      },
+      required: ["request"], additionalProperties: false,
+    },
+    async execute(input) {
+      if (!input || typeof input.request !== "string" || !input.request.trim()) return { content: "Error: 'request' is required.", isError: true };
+      const args = ["improve", "--json"];
+      if (input.mode) args.push("--mode", String(input.mode));
+      if (Number.isInteger(input.max_repairs)) args.push("--max-repairs", String(input.max_repairs));
+      args.push("--", input.request);
+      return missionFormat(run(args, Math.max(timeoutMs, 420000)));
+    },
+  };
+
+  const resumeMission = {
+    name: "resume",
+    description: "Resume an interrupted NeuroForge mission. It always re-inspects the current repository fingerprint first and invalidates stale pending repair/check assumptions instead of replaying old actions.",
+    input: { type: "object", properties: { mission_id: { type: "string" } }, additionalProperties: false },
+    async execute(input = {}) {
+      const args = ["resume", "--json"];
+      if (input.mission_id) args.push(String(input.mission_id));
+      return missionFormat(run(args, Math.max(timeoutMs, 360000)));
+    },
+  };
+
+  const missionStatus = {
+    name: "mission_status",
+    description: "Inspect the persisted mission state machine, live task graph, changes, evidence, findings and recent events (latest mission by default).",
+    input: { type: "object", properties: { mission_id: { type: "string" } }, additionalProperties: false },
+    async execute(input = {}) {
+      const args = ["mission-status", "--json"];
+      if (input.mission_id) args.push(String(input.mission_id));
+      return missionFormat(run(args));
+    },
+  };
+
+  const maturity = {
+    name: "maturity",
+    description: "Report official evidence-based L1-L5 support maturity per adapter/capability for this project. L4 requires executed native probes; L5 requires a verified isolated autonomous repair. Optional probes run only in temporary fixtures.",
+    input: {
+      type: "object",
+      properties: {
+        native: { type: "boolean", description: "Execute isolated native conformance probes." },
+        repairs: { type: "boolean", description: "Execute isolated repair conformance probe (implies native)." },
+      },
+      additionalProperties: false,
+    },
+    async execute(input = {}) {
+      const args = ["maturity", "--json"];
+      if (input.native === true || input.repairs === true) args.push("--native");
+      if (input.repairs === true) args.push("--repairs");
+      const result = run(args, Math.max(timeoutMs, 180000));
+      if (result.launchError) return format(result);
+      try {
+        const data = JSON.parse(result.stdout);
+        if (data && data.adapters) return { content: jsonPayload(compactMaturity(data)) };
+      } catch { /* fall through */ }
+      return format(result);
+    },
+  };
+
+  return [plan, analyze, impact, verifyGate, memorySearch, recordDecision, techRecommend, researchLatest, inspect, repair, improve, resumeMission, missionStatus, maturity];
 }

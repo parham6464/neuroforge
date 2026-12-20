@@ -270,6 +270,168 @@ def debug(
     _run_plan(request, project, "debug", run_tests, test_cmd, None, json_output)
 
 
+# --------------------------------------------------------------------------- autonomous missions
+def _mission_output(data: dict, json_output: bool) -> None:
+    mission = data["mission"]
+    report = data.get("report") or mission.get("report") or {}
+    if json_output:
+        _emit_json(data)
+    else:
+        markdown = report.get("markdown") if isinstance(report, dict) else None
+        if markdown:
+            typer.echo(markdown)
+        else:
+            typer.echo(f"Mission {mission.get('id')} [{mission.get('state')}]: {mission.get('outcome_reason', '')}")
+        typer.echo(f"Mission: {mission.get('id')}  |  State: {mission.get('state')}  |  Workflow: {(mission.get('workflow') or {}).get('id')}")
+
+
+def _exit_for_mission(data: dict) -> None:
+    if data["mission"].get("state") != "COMPLETED":
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def inspect(
+    request: str = typer.Argument("Inspect this project.", help="What to inspect (read-only Report Mode)."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Report Mode mission: discover technologies, risks and gaps without editing project files."""
+    try:
+        nf = _nf(project)
+        data = nf.inspect_project(request)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _mission_output(data, json_output)
+    _exit_for_mission(data)
+
+
+@app.command()
+def repair(
+    request: str = typer.Argument(..., help="Specific problem or short request such as 'Fix the problems'."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    max_repairs: int = typer.Option(4, "--max-repairs", help="Bounded repair attempts for this mission."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Debug Mode mission: investigate, apply bounded safe repairs, review and verify."""
+    try:
+        nf = _nf(project)
+        data = nf.repair_project(request, max_repairs=max_repairs)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _mission_output(data, json_output)
+    _exit_for_mission(data)
+
+
+@app.command()
+def improve(
+    request: str = typer.Argument("Improve this application.", help="Ordinary engineering request. Defaults to Full Engineering Mode."),
+    mode: Optional[str] = typer.Option(None, "--mode", "-m", help="Optional explicit mode: full_engineering (default), debug or report."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    max_repairs: int = typer.Option(4, "--max-repairs", help="Bounded repair/improvement attempts."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Full Engineering mission: own a short request from discovery to evidence-backed completion."""
+    try:
+        nf = _nf(project)
+        data = nf.improve_project(request, mode=mode, max_repairs=max_repairs)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _mission_output(data, json_output)
+    _exit_for_mission(data)
+
+
+@app.command()
+def resume(
+    mission_id: Optional[str] = typer.Argument(None, help="Mission id (default: latest unfinished mission)."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Resume an interrupted mission after re-inspecting the current repository."""
+    try:
+        nf = _nf(project)
+        data = nf.resume_mission(mission_id)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _mission_output(data, json_output)
+    _exit_for_mission(data)
+
+
+@app.command("mission-status")
+def mission_status(
+    mission_id: Optional[str] = typer.Argument(None, help="Mission id (default: latest)."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show persisted mission state, live task graph, evidence and recent events."""
+    try:
+        nf = _nf(project)
+        data = nf.mission_status(mission_id)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    mission = data["mission"]
+    if json_output:
+        _emit_json(data)
+        return
+    typer.echo(f"Mission: {mission['id']}  |  State: {mission['state']}  |  Mode: {mission['mode']}  |  Workflow: {(mission.get('workflow') or {}).get('id')}")
+    typer.echo(f"Objective: {mission['request']}")
+    if mission.get("outcome_reason"):
+        typer.echo(f"Outcome: {mission.get('outcome')} — {mission['outcome_reason']}")
+    graph = mission.get("task_graph", {})
+    typer.echo("Tasks:")
+    for task in graph.get("tasks", []):
+        typer.echo(f"  [{task.get('status'):>14}] {task.get('id')} — {task.get('title')} (verification: {task.get('verification_status')})")
+    typer.echo("Transitions: " + " → ".join(item.get("to_state", "") for item in mission.get("state_history", [])))
+    if mission.get("findings"):
+        typer.echo("Findings:")
+        for finding in mission["findings"][:12]:
+            typer.echo(f"  [{finding.get('severity')}] {finding.get('category')}: {finding.get('title')}")
+
+
+@app.command()
+def maturity(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    native: bool = typer.Option(False, "--native", help="Execute isolated native conformance probes (no project source modified)."),
+    repairs: bool = typer.Option(False, "--repairs", help="Run the isolated autonomous-repair conformance probe (implies --native)."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Report truthful L1-L5 language/toolchain maturity, tool versions and conformance evidence."""
+    try:
+        nf = _nf(project)
+        data = nf.maturity_report(run_native=native, run_repairs=repairs)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+        return
+    inv = data["inventory"]
+    typer.echo("# NeuroForge Support Maturity Report")
+    typer.echo("")
+    typer.echo(f"- Project: {data['project']}")
+    typer.echo(f"- Primary language: {inv['primary_language']}; polyglot: {inv['is_polyglot']}")
+    typer.echo(f"- Components: {len(inv['components'])}; frameworks: {', '.join(f['name'] for f in inv['frameworks']) or 'none detected'}")
+    typer.echo("")
+    typer.echo("| Adapter | Official level | Status | Recognition | Parsing | Semantic | Native | Autonomous |")
+    typer.echo("|---|---|---|---|---|---|---|---|")
+    for row in data["adapters"]:
+        mat = row["maturity"]
+        caps = {c["capability"]: f"{c['status']}" for c in mat["capabilities"]}
+        typer.echo(f"| {mat['display_name']} | L{mat['level']} {mat['level_name']} | {mat['status']} | {caps.get('recognition')} | {caps.get('parsing')} | {caps.get('semantic')} | {caps.get('native_execution')} | {caps.get('autonomous_engineering')} |")
+    typer.echo("")
+    typer.echo("Detected project languages:")
+    for item in data["detected_languages"]:
+        mat = item.get("maturity") or {}
+        typer.echo(f"- {item['language']}: {item['source_files']} source / {item['test_files']} test file(s); verified adapter result: L{mat.get('level', 0)} {mat.get('level_name', 'not conformance-tested')} ({mat.get('status', 'NOT_RUN')})")
+    typer.echo("")
+    typer.echo("L4/L5 are SUPPORTED only when isolated real execution/repair probes ran and passed; declarations alone never earn them.")
+
+
 # --------------------------------------------------------------------------- verification
 @app.command()
 def verify(
@@ -280,6 +442,7 @@ def verify(
     static_scan: bool = typer.Option(True, "--static/--no-static", help="Run secret + static security scan."),
     require_tests: Optional[bool] = typer.Option(None, "--require-tests/--no-require-tests"),
     require_db: bool = typer.Option(False, "--require-db", help="Require passed database evidence (supplied externally)."),
+    auto_discover: bool = typer.Option(False, "--auto-discover", help="Discover applicable native checks from project manifests/scripts; never auto-installs tools."),
     label: Optional[str] = typer.Option(None, "--label", help="Short run label used in the evidence file name."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
     json_output: bool = typer.Option(False, "--json"),
@@ -296,6 +459,7 @@ def verify(
             require_tests=require_tests,
             require_database=require_db,
             run_label=label,
+            auto_discover=auto_discover,
         )
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
