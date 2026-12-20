@@ -68,7 +68,7 @@ markers = [
 line-length = 120
 target-version = "py311"
 # Fixture projects are isolated test workspaces with their own configs; some intentionally contain lint defects.
-extend-exclude = ["examples/polyglot_fixtures", "examples/autonomous_fixtures"]
+extend-exclude = ["examples/polyglot_fixtures", "examples/autonomous_fixtures", "examples/v4_benchmark_snapshot"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
