@@ -12,7 +12,12 @@ from .models import (
     UncertaintyDecision,
 )
 from .questions import QuestionGenerationEngine
-from .transport import CLIInteractionTransport, HeadlessInteractionTransport, InteractionTransport, ScriptedInteractionTransport
+from .transport import (
+    CLIInteractionTransport,
+    HeadlessInteractionTransport,
+    InteractionTransport,
+    ScriptedInteractionTransport,
+)
 
 __all__ = [
     "CLIInteractionTransport",

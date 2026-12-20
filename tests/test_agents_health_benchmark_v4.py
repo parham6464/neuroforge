@@ -6,8 +6,8 @@ import json
 import sys
 from pathlib import Path
 
-from neuroforge.agents.engineering_roles import ENGINEERING_ROLES
 from neuroforge.agents.engine import EngineeringAgentExecutor
+from neuroforge.agents.engineering_roles import ENGINEERING_ROLES
 from neuroforge.agents.self_engineering import SelfEngineeringGuard
 from neuroforge.benchmark.engineering import BenchmarkArm, BenchmarkTask, EngineeringBenchmarkRunner
 from neuroforge.deployment.infrastructure import InfrastructureAssessor

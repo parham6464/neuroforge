@@ -20,7 +20,6 @@ import yaml
 
 from ..core.models import RequirementCategory, utc_now
 from ..intelligence.codebase import CodebaseIndex
-from ..workspace import IGNORED_DIRS, safe_slug
 from .requirements import ProductIntelligence
 
 

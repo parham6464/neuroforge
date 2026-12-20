@@ -13,7 +13,6 @@ from neuroforge.markets import (
     CountryPack,
     CountryPackRegistry,
     LocalizationEngine,
-    MarketContext,
     MarketContextResolver,
     PaymentEligibilityResolver,
     PaymentRoutingEngine,
@@ -167,7 +166,7 @@ def test_country_pack_freshness_provenance_custom_registry_change_invalidation_a
     assert {"payment_routing", "tax", "seo", "localization", "settlement"} <= set(invalidation["invalidated"])
     assert "operating_identity" not in invalidation["invalidated"] or "operating_country" in invalidation["changed_fields"]
 
-    from neuroforge.markets.payments import WebhookVerifier, ReconciliationEngine
+    from neuroforge.markets.payments import ReconciliationEngine, WebhookVerifier
 
     secret = b"test-webhook-secret"
     payload = b'{"order_id": "A1", "amount": 500}'

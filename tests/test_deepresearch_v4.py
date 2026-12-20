@@ -7,7 +7,6 @@ from typing import Any
 
 from neuroforge.deepresearch import (
     DeepResearchEngine,
-    EvidenceClass,
     ResearchBudget,
     ResearchProfile,
     ResearchProvider,

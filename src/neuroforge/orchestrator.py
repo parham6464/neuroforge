@@ -314,7 +314,17 @@ class NeuroForge:
     ) -> RunResult:
         started = time.perf_counter()
         started_at = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        intent = classify_intent(request, mode)
+        from .deo import DeepEngineeringOrchestrator
+        from .mission.delivery import DeliveryLifecyclePlanner
+        from .mission.workflows import classify_workflow
+
+        deo_plan = DeepEngineeringOrchestrator(self.root, config=self.config).plan(request, mode=mode)
+        baseline_intent = classify_intent(request, mode)
+        intent = baseline_intent
+        if mode is None and baseline_intent.mode.value == "full_engineering" and deo_plan.mode == "report" and deo_plan.intent.primary_intent in {"question_explanation", "research_discovery", "code_investigation", "project_quality_assessment"}:
+            from .core.models import IntentDecision
+
+            intent = IntentDecision(mode=ExecutionMode.REPORT, confidence=deo_plan.intent.confidence, reason="DEO: pure question/research/read-only scope does not silently become an edit", signals=[*baseline_intent.signals, "deep:read_only"], explicit=False)
         run_id = new_id("run")
         trace = TraceLogger(self.config.traces_dir / f"{run_id}.jsonl", run_id=run_id)
         trace.emit("run.started", mode=intent.mode.value, request_chars=len(request))
@@ -445,6 +455,8 @@ class NeuroForge:
             "stats": stats.to_dict(),
             "external_dependencies": graph.external_dependencies(),
             "research": auto_research_run.to_dict() if auto_research_run is not None else None,
+            "deep_engineering": deo_plan.to_dict(),
+            "delivery_lifecycle": DeliveryLifecyclePlanner().plan(request, mode=deo_plan.mode, workflow_id=classify_workflow(request, deo_plan.mode).id),
         }
         result = RunResult(
             request=request,
@@ -695,29 +707,29 @@ class NeuroForge:
         return SecurityScanner().scan_files(self.root)
 
     # ------------------------------------------------------------------ autonomous missions
-    def inspect_project(self, request: str = "Inspect this project.", *, max_steps: int = 32) -> dict[str, Any]:
+    def inspect_project(self, request: str = "Inspect this project.", *, max_steps: int = 32, answers: dict[str, str] | None = None, transport: Any = None) -> dict[str, Any]:
         from .mission import MissionOrchestrator
 
-        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps).inspect(request)
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, transport=transport).inspect(request, answers=answers)
         return {"mission": mission.to_dict(), "report": mission.report or {}}
 
-    def repair_project(self, request: str, *, max_repairs: int = 4, max_steps: int = 32) -> dict[str, Any]:
+    def repair_project(self, request: str, *, max_repairs: int = 4, max_steps: int = 32, answers: dict[str, str] | None = None, transport: Any = None) -> dict[str, Any]:
         from .mission import MissionOrchestrator
 
-        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs).repair(request)
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs, transport=transport).repair(request, answers=answers)
         return {"mission": mission.to_dict(), "report": mission.report or {}}
 
-    def improve_project(self, request: str = "Improve this application.", *, mode: str | None = None, max_repairs: int = 4, max_steps: int = 32) -> dict[str, Any]:
+    def improve_project(self, request: str = "Improve this application.", *, mode: str | None = None, max_repairs: int = 4, max_steps: int = 32, answers: dict[str, str] | None = None, transport: Any = None) -> dict[str, Any]:
         from .mission import MissionOrchestrator
 
-        orchestrator = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs)
-        mission = orchestrator.start(request, mode=mode or "full_engineering")
+        orchestrator = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs, transport=transport)
+        mission = orchestrator.start(request, mode=mode or "full_engineering", answers=answers)
         return {"mission": mission.to_dict(), "report": mission.report or {}}
 
-    def resume_mission(self, mission_id: str | None = None, *, max_steps: int = 32, max_repairs: int = 4) -> dict[str, Any]:
+    def resume_mission(self, mission_id: str | None = None, *, max_steps: int = 32, max_repairs: int = 4, transport: Any = None) -> dict[str, Any]:
         from .mission import MissionOrchestrator
 
-        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs).resume(mission_id)
+        mission = MissionOrchestrator(self.root, config=self.config, max_steps=max_steps, max_repairs=max_repairs, transport=transport).resume(mission_id)
         return {"mission": mission.to_dict(), "report": mission.report or {}}
 
     def mission_list(self) -> list[dict[str, Any]]:

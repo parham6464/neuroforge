@@ -9,8 +9,7 @@ from typing import Any
 from ..capabilities import CapabilityAcquisitionEngine
 from ..core.config import NeuroForgeConfig, load_config
 from ..core.models import new_id, utc_now
-from ..deepresearch import DeepResearchEngine, POLICIES, ResearchProfile
-from ..deepresearch.providers import ResearchProvider
+from ..deepresearch import POLICIES, DeepResearchEngine
 from ..domains import DomainTechnologyIntelligence
 from ..harness import InteractiveDecisionEngine, QuestionGenerationEngine, UncertaintyAssessment
 from ..markets import CountryMarketIntelligence

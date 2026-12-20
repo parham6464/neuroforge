@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from ..core.models import utc_now
-from ..workspace import read_text_safe
 from .localization import InternationalSEOPlanner, LocalizationEngine
 from .models import MarketContext
 from .packs import CountryPack, CountryPackRegistry
@@ -30,7 +29,7 @@ _COUNTRY_ALIASES: dict[str, list[str]] = {
 _ADJECTIVES = {
     "iranian": "IR", "german": "DE", "deutsch": "DE", "deutsche": "DE", "deutschen": "DE", "french": "FR", "japanese": "JP", "american": "US",
     "emirati": "AE", "dutch": "NL", "canadian": "CA", "british": "GB", "iranisch": "IR", "iranische": "IR", "iranischen": "IR",
-    "deutsch": "DE", "französisch": "FR", "französische": "FR", "japanisch": "JP", "japanische": "JP", "amerikanisch": "US", "amerikanische": "US",
+    "französisch": "FR", "französische": "FR", "japanisch": "JP", "japanische": "JP", "amerikanisch": "US", "amerikanische": "US",
     "ایرانی": "IR", "آلمانی": "DE", "ژاپنی": "JP", "فرانسوی": "FR", "آمریکایی": "US", "اماراتی": "AE", "هلندی": "NL", "کانادایی": "CA", "انگلیسی": "GB",
 }
 

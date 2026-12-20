@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from neuroforge.errors import PermissionDenied
-from neuroforge.repair import RepairEngine
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
@@ -87,9 +86,9 @@ def test_real_browser_ui_audit_journey_forms_and_authorization_guard(tmp_path: P
 
     journey_dir = tmp_path / "journey"
     _site(journey_dir, broken_image=False)
+    import threading
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-    import threading
 
     class QuietHandler(SimpleHTTPRequestHandler):
         def log_message(self, *args):  # noqa: D401

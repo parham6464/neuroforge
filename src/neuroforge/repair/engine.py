@@ -22,7 +22,7 @@ from ..testing.security import SecretScanner
 from ..universal.discovery import discover_inventory
 from .models import FileChange, RepairCandidate, RepairContext, RepairRequest
 from .providers import RepairProvider
-from .strategies import RepairStrategy, LegacyProviderStrategy, default_repair_strategies
+from .strategies import LegacyProviderStrategy, RepairStrategy, default_repair_strategies
 
 
 @dataclass

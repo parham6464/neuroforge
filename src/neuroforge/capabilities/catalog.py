@@ -8,8 +8,6 @@ providers, not required for these built-in alternatives.
 
 from __future__ import annotations
 
-from typing import Any
-
 from .models import CapabilityAlternative, CapabilityGap, CapabilityPoc
 
 _TOML_ADAPTER = '''"""Acquired parser.toml adapter: stdlib tomllib only, no I/O or network."""

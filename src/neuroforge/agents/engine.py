@@ -76,7 +76,7 @@ class EngineeringAgentExecutor:
             index = CodebaseIndex(self.root, state_dir=self.state_dir)
             index.build(force=False)
             overview = index.overview()
-            return "completed", f"Indexed {overview.get('file_count', 0)} file(s), {overview.get('symbol_count', 0)} symbol(s); primary language {inv.primary_language}.", {"file_count": overview.get("file_count", 0), "symbol_count": overview.get("symbol_count", 0), "primary_language": inv.primary_language, "inventory": inv.to_dict(), "overview": overview, "languages": [l.to_dict() for l in inv.languages]}, [f"index: {overview.get('file_count', 0)} files", f"primary_language={inv.primary_language}"], []
+            return "completed", f"Indexed {overview.get('file_count', 0)} file(s), {overview.get('symbol_count', 0)} symbol(s); primary language {inv.primary_language}.", {"file_count": overview.get("file_count", 0), "symbol_count": overview.get("symbol_count", 0), "primary_language": inv.primary_language, "inventory": inv.to_dict(), "overview": overview, "languages": [lang.to_dict() for lang in inv.languages]}, [f"index: {overview.get('file_count', 0)} files", f"primary_language={inv.primary_language}"], []
         if role_id == "root_cause_investigator":
             from ..debugging import RootCauseEngine
             report = RootCauseEngine(self.root, state_dir=self.state_dir).investigate(task[:48] or "defect", task, diagnostics=context.get("diagnostics"), target_files=context.get("target_files"), output_excerpt=str(context.get("output_excerpt") or ""), reproduction_command=context.get("reproduction_command"), metadata=context.get("metadata") or {})

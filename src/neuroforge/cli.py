@@ -37,6 +37,12 @@ app.add_typer(tech_app, name="tech")
 app.add_typer(research_app, name="research")
 app.add_typer(llm_app, name="llm")
 app.add_typer(eval_app, name="eval")
+harness_app = typer.Typer(help="Interactive Engineering Harness: pending questions, answers and reconstructed context.", add_completion=False)
+capabilities_app = typer.Typer(help="Adaptive capability acquisition, registry, reuse and rollback.", add_completion=False)
+agents_app = typer.Typer(help="Fourteen tool-backed engineering roles.", add_completion=False)
+app.add_typer(harness_app, name="harness")
+app.add_typer(capabilities_app, name="capabilities")
+app.add_typer(agents_app, name="agents")
 
 console = Console()
 
@@ -294,12 +300,14 @@ def _exit_for_mission(data: dict) -> None:
 def inspect(
     request: str = typer.Argument("Inspect this project.", help="What to inspect (read-only Report Mode)."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
+    interactive: bool = typer.Option(False, "--interactive", help="Ask required decisions in the terminal when a human answer is genuinely needed."),
+    answers_file: Optional[str] = typer.Option(None, "--answers-file", help="JSON map of question ids to real user answers."),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Report Mode mission: discover technologies, risks and gaps without editing project files."""
     try:
         nf = _nf(project)
-        data = nf.inspect_project(request)
+        data = nf.inspect_project(request, answers=_load_answers_file(answers_file), transport=_interactive_transport(interactive))
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
         return
@@ -312,12 +320,14 @@ def repair(
     request: str = typer.Argument(..., help="Specific problem or short request such as 'Fix the problems'."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
     max_repairs: int = typer.Option(4, "--max-repairs", help="Bounded repair attempts for this mission."),
+    interactive: bool = typer.Option(False, "--interactive"),
+    answers_file: Optional[str] = typer.Option(None, "--answers-file"),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Debug Mode mission: investigate, apply bounded safe repairs, review and verify."""
     try:
         nf = _nf(project)
-        data = nf.repair_project(request, max_repairs=max_repairs)
+        data = nf.repair_project(request, max_repairs=max_repairs, answers=_load_answers_file(answers_file), transport=_interactive_transport(interactive))
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
         return
@@ -331,12 +341,14 @@ def improve(
     mode: Optional[str] = typer.Option(None, "--mode", "-m", help="Optional explicit mode: full_engineering (default), debug or report."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
     max_repairs: int = typer.Option(4, "--max-repairs", help="Bounded repair/improvement attempts."),
+    interactive: bool = typer.Option(False, "--interactive"),
+    answers_file: Optional[str] = typer.Option(None, "--answers-file"),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Full Engineering mission: own a short request from discovery to evidence-backed completion."""
     try:
         nf = _nf(project)
-        data = nf.improve_project(request, mode=mode, max_repairs=max_repairs)
+        data = nf.improve_project(request, mode=mode, max_repairs=max_repairs, answers=_load_answers_file(answers_file), transport=_interactive_transport(interactive))
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
         return
@@ -348,12 +360,31 @@ def improve(
 def resume(
     mission_id: Optional[str] = typer.Argument(None, help="Mission id (default: latest unfinished mission)."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
+    interactive: bool = typer.Option(False, "--interactive"),
+    answer: Optional[list[str]] = typer.Option(None, "--answer", help="Answer as question_id=value (repeatable). Authorization questions require approve/deny."),
+    answers_file: Optional[str] = typer.Option(None, "--answers-file", help="JSON map of question ids to real user answers."),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Resume an interrupted mission after re-inspecting the current repository."""
     try:
         nf = _nf(project)
-        data = nf.resume_mission(mission_id)
+        from .harness import InteractiveHarness
+        from .mission import MissionStore
+
+        supplied = _load_answers_file(answers_file)
+        for item in answer or []:
+            if "=" not in item:
+                raise ValueError("--answer must be question_id=value")
+            qid, value = item.split("=", 1)
+            supplied[qid.strip()] = value
+        if supplied:
+            mid = mission_id or MissionStore(nf.config.state_dir).latest().id
+            harness = InteractiveHarness(nf.root, state_dir=nf.config.state_dir)
+            for qid, value in supplied.items():
+                question = harness.ledger(mid).get_question(qid)
+                source = "USER_EXPLICIT" if question and question.get("type") == "authorization" else "USER_CLARIFIED"
+                harness.submit_answer(mid, qid, value, source=source)
+        data = nf.resume_mission(mission_id, transport=_interactive_transport(interactive))
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
         return
@@ -1246,6 +1277,561 @@ def research_stats(
         _emit_json(stats)
     else:
         typer.echo(json.dumps(stats, ensure_ascii=False, indent=2))
+
+
+# --------------------------------------------------------------------------- v0.4 harness / capabilities / agents
+def _load_answers_file(path: Optional[str]) -> dict[str, str]:
+    if not path:
+        return {}
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("answers file must be a JSON object mapping question ids to answers")
+    return {str(k): str(v) for k, v in data.items()}
+
+
+def _interactive_transport(interactive: bool):
+    if not interactive:
+        return None
+    from .harness import CLIInteractionTransport
+
+    return CLIInteractionTransport()
+
+
+@harness_app.command("pending")
+def harness_pending(
+    mission_id: Optional[str] = typer.Argument(None),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show pending structured questions for a mission (default: latest)."""
+    try:
+        nf = _nf(project)
+        from .harness import InteractiveHarness
+        from .mission import MissionStore
+
+        mid = mission_id or MissionStore(nf.config.state_dir).latest().id
+        harness = InteractiveHarness(nf.root, state_dir=nf.config.state_dir)
+        payload = {"mission_id": mid, "pending": harness.pending(mid), "context": harness.resume_context(mid)}
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+    else:
+        if not payload["pending"]:
+            typer.echo(f"No pending questions for {payload['mission_id']}.")
+        for q in payload["pending"]:
+            typer.echo(f"[{q['id']}] ({q['type']}) {q['question']}\n  Why: {q['why_it_matters']}\n  Options: {', '.join(o['label'] for o in q.get('options', [])) or 'free text'}")
+
+
+@harness_app.command("answer")
+def harness_answer(
+    mission_id: str = typer.Argument(...),
+    question_id: str = typer.Argument(...),
+    answer: str = typer.Option(..., "--answer", "-a"),
+    source: str = typer.Option("USER_CLARIFIED", "--source", help="USER_CLARIFIED for normal answers; USER_EXPLICIT is required for authorization questions."),
+    resume_after: bool = typer.Option(False, "--resume", help="Resume the mission after recording the answer."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Record a real user answer; clarification answers never authorize restricted operations."""
+    try:
+        nf = _nf(project)
+        from .harness import InteractiveHarness
+
+        harness = InteractiveHarness(nf.root, state_dir=nf.config.state_dir)
+        answered = harness.submit_answer(mission_id, question_id, answer, source=source)
+        payload: dict[str, object] = {"ok": True, "question": answered, "pending": harness.pending(mission_id)}
+        if resume_after:
+            payload["resumed"] = nf.resume_mission(mission_id)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+    else:
+        typer.echo(f"Recorded answer for {question_id}. Pending questions: {len(harness.pending(mission_id))}")
+        if resume_after:
+            typer.echo(f"Mission outcome: {payload['resumed']['mission'].get('outcome') or payload['resumed']['mission'].get('state')}")
+
+
+@harness_app.command("context")
+def harness_context(
+    mission_id: str = typer.Argument(...),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Reconstruct objective, pending work, decisions, evidence, approvals and retries after restart/compaction."""
+    try:
+        nf = _nf(project)
+        from .harness import InteractiveHarness
+
+        payload = InteractiveHarness(nf.root, state_dir=nf.config.state_dir).resume_context(mission_id)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+    else:
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2, default=str))
+
+
+@capabilities_app.command("list")
+def capabilities_list(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """List versioned acquired/registered capabilities."""
+    try:
+        nf = _nf(project)
+        from .capabilities import CapabilityRegistry
+
+        rows = [r.to_dict() for r in CapabilityRegistry(nf.config.state_dir).list_all()]
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(rows)
+    else:
+        for row in rows:
+            typer.echo(f"- {row['capability_id']}@{row['version']} [{row['status']}] L{row['maturity_level']} — {row['title']}")
+
+
+@capabilities_app.command("gaps")
+def capabilities_gaps(
+    request: str = typer.Option("", "--request"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Detect capability gaps from the project and request."""
+    try:
+        nf = _nf(project)
+        from .capabilities import CapabilityAcquisitionEngine
+
+        gaps = [gap.to_dict() for gap in CapabilityAcquisitionEngine(nf.root, state_dir=nf.config.state_dir).detect_gaps(request=request)]
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(gaps)
+    else:
+        for gap in gaps:
+            typer.echo(f"- {gap['gap_id']} ({gap['category']}): {gap['description']}")
+
+
+@capabilities_app.command("acquire")
+def capabilities_acquire(
+    gap_id: str = typer.Argument(..., help="Gap id such as parser.toml."),
+    approve: bool = typer.Option(False, "--approve", help="Explicitly approve local installation after isolated checks pass."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run the 12-stage acquisition lifecycle; privileged installs only produce a plan."""
+    try:
+        nf = _nf(project)
+        from .capabilities import CapabilityAcquisitionEngine
+
+        engine = CapabilityAcquisitionEngine(nf.root, state_dir=nf.config.state_dir)
+        gaps = {gap.gap_id: gap for gap in engine.detect_gaps(request=gap_id)}
+        if gap_id not in gaps:
+            if gap_id in {"parser.toml", "parser.yaml"}:
+                from .capabilities import CapabilityGap
+
+                gaps[gap_id] = CapabilityGap(gap_id=gap_id, category="missing_parser", description=f"Acquire {gap_id}", capability_kind="parser", target=gap_id.split(".")[-1], evidence=["explicit request"])
+            else:
+                raise ValueError(f"gap '{gap_id}' was not detected; run `neuroforge capabilities gaps`")
+        run = engine.acquire(gaps[gap_id], approve=approve, activate=True)
+        payload = run.to_dict()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+    else:
+        typer.echo(f"{run.gap.gap_id}: {run.status} — {run.summary}")
+    if run.status not in {"active", "verified", "awaiting_approval", "requires_approval"}:
+        raise typer.Exit(code=1)
+
+
+@capabilities_app.command("run")
+def capabilities_run(
+    capability_id: str = typer.Argument(...),
+    action: str = typer.Option("parse", "--action"),
+    text: str = typer.Option("", "--text"),
+    input_file: Optional[str] = typer.Option(None, "--input-file"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Execute an active acquired capability through its installed adapter."""
+    try:
+        nf = _nf(project)
+        from .capabilities import CapabilityAcquisitionEngine
+
+        payload_text = Path(input_file).read_text(encoding="utf-8") if input_file else text
+        result = CapabilityAcquisitionEngine(nf.root, state_dir=nf.config.state_dir).execute(capability_id, action, {"text": payload_text})
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result)
+    else:
+        typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+    if not result.get("ok"):
+        raise typer.Exit(code=1)
+
+
+@capabilities_app.command("rollback")
+def capabilities_rollback(
+    acquisition_id: str = typer.Argument(...),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Disable/remove an acquired capability and restore no installed files remain."""
+    try:
+        nf = _nf(project)
+        from .capabilities import CapabilityAcquisitionEngine
+
+        payload = CapabilityAcquisitionEngine(nf.root, state_dir=nf.config.state_dir).rollback(acquisition_id)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(payload) if json_output else typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+@agents_app.command("list")
+def agents_list(json_output: bool = typer.Option(False, "--json")) -> None:
+    """List the 14 canonical engineering roles."""
+    from .agents.engineering_roles import ENGINEERING_ROLES
+
+    rows = [{"id": role.id, "title": role.title, "mission": role.mission, "permissions": list(role.permissions)} for role in ENGINEERING_ROLES.values()]
+    if json_output:
+        _emit_json(rows)
+    else:
+        for row in rows:
+            typer.echo(f"- {row['id']}: {row['title']} — {row['mission']}")
+
+
+@agents_app.command("run")
+def agents_run(
+    role_id: str = typer.Argument(...),
+    task: str = typer.Option(..., "--task"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Dispatch one real tool-backed agent role."""
+    try:
+        nf = _nf(project)
+        from .agents.engine import EngineeringAgentExecutor
+
+        result = EngineeringAgentExecutor(nf.root, state_dir=nf.config.state_dir).run_role(role_id, task)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result.to_dict())
+    else:
+        typer.echo(f"[{result.status}] {result.role}: {result.summary}")
+
+
+# --------------------------------------------------------------------------- v0.4 specialized commands
+@research_app.command("deep")
+def research_deep(
+    question: str = typer.Argument(...),
+    profile: Optional[str] = typer.Option(None, "--profile", help="focused | deep | comprehensive"),
+    online: bool = typer.Option(False, "--online", help="Explicitly allow official docs/GitHub/arXiv network providers."),
+    max_queries: int = typer.Option(80, "--max-queries"),
+    max_seconds: float = typer.Option(90.0, "--max-seconds"),
+    resume_run: Optional[str] = typer.Option(None, "--resume-run"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run provider-independent deep discovery with numerical floors, saturation, counter-research and persisted state."""
+    try:
+        nf = _nf(project)
+        from .deepresearch import DeepResearchEngine, ResearchBudget, build_default_research_providers
+
+        engine = DeepResearchEngine(nf.root, providers=build_default_research_providers(allow_network=online))
+        budget = ResearchBudget(max_queries=max_queries, max_seconds=max_seconds, max_sources=max(200, max_queries * 5))
+        report = engine.resume(resume_run, budget=budget) if resume_run else engine.run(question, profile=profile, budget=budget)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(report.to_dict())
+    else:
+        typer.echo(report.to_markdown())
+
+
+@app.command("ui-audit")
+def ui_audit(
+    url: str = typer.Option(..., "--url"),
+    viewports: str = typer.Option("mobile-390,small-320,desktop-1440", "--viewports"),
+    screenshots: Optional[str] = typer.Option(None, "--screenshots"),
+    authorized: bool = typer.Option(False, "--authorized"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Real browser UI audit: console/network, overflow, broken images, labels, contrast and screenshots."""
+    try:
+        from .ui import BrowserEngineeringEngine
+        from .ui.verify_browser import _parse_viewports
+
+        audit = BrowserEngineeringEngine().audit(url, viewports=_parse_viewports(viewports), screenshot_dir=screenshots, authorized=authorized)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(audit.to_dict())
+    else:
+        typer.echo(f"UI audit {audit.status}: {len(audit.issues)} issue(s), {len(audit.screenshots)} screenshot(s)")
+        for issue in audit.issues[:15]:
+            typer.echo(f"- [{issue.severity}] {issue.viewport} {issue.rule}: {issue.detail}")
+    if audit.status != "passed":
+        raise typer.Exit(code=1)
+
+
+@app.command("ui-repair")
+def ui_repair(
+    url: str = typer.Option(..., "--url"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Repair a reproducible responsive overflow transactionally with before/after browser evidence."""
+    try:
+        nf = _nf(project)
+        from .ui import UIRepairService
+
+        result = UIRepairService(nf.root, state_dir=nf.config.state_dir).repair_overflow(url)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    data = result.to_dict()
+    if json_output:
+        _emit_json(data)
+    else:
+        typer.echo(f"UI repair verified={data['verified']} status={data['repair'].get('status')} files={data['repair'].get('changed_files')}")
+    if not data["verified"]:
+        raise typer.Exit(code=1)
+
+
+@app.command("business-analyze")
+def business_analyze(
+    request: str = typer.Option("", "--request"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Business/domain intelligence with classified requirements and traceable rules."""
+    try:
+        nf = _nf(project)
+        from .product.business import BusinessIntelligenceEngine
+
+        report = BusinessIntelligenceEngine(nf.root).analyze(request)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+
+
+@app.command("generate-business-tests")
+def generate_business_tests(
+    output: str = typer.Option("tests/test_generated_business_rules.py", "--output"),
+    request: str = typer.Option("", "--request"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Generate pytest business-rule tests from traceable project rules or explicit hypotheses."""
+    try:
+        nf = _nf(project)
+        from .product.business import BusinessIntelligenceEngine, BusinessRuleTestGenerator
+
+        report = BusinessIntelligenceEngine(nf.root).analyze(request)
+        result = BusinessRuleTestGenerator().generate(report, output, root=nf.root)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(result.to_dict()) if json_output else typer.echo(f"Generated {result.tests_generated} test(s) in {result.output_file}")
+
+
+@app.command("test-quality")
+def test_quality(
+    paths: Optional[list[str]] = typer.Argument(None),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Static weak-test assessment (always-pass, missing assertions/negative cases, skips, broad mocks)."""
+    try:
+        nf = _nf(project)
+        from .testing.test_intelligence import TestQualityAssessor
+
+        report = TestQualityAssessor().analyze(nf.root, paths=list(paths) if paths else None)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+
+
+@app.command("mutation")
+def mutation(
+    test_cmd: str = typer.Option(..., "--test-cmd"),
+    files: Optional[list[str]] = typer.Option(None, "--file", "-f"),
+    max_mutants: int = typer.Option(15, "--max-mutants"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run mutation testing in an isolated temporary copy; project files are never modified."""
+    try:
+        nf = _nf(project)
+        from .testing.test_intelligence import MutationTester
+
+        report = MutationTester(nf.root).run(test_cmd, files=list(files) if files else None, max_mutants=max_mutants)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+    if report.status != "completed":
+        raise typer.Exit(code=1)
+
+
+@app.command("performance-audit")
+def performance_audit(
+    database: Optional[str] = typer.Option(None, "--database", help="SQLite database path (relative to project)."),
+    where_columns: str = typer.Option("", "--where-columns", help="e.g. orders:customer_name,status;items:order_id"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Static performance/N+1/asset and SQLite query-plan investigation (no unmeasured optimization claims)."""
+    try:
+        nf = _nf(project)
+        from .testing.performance import PerformanceAnalyzer
+
+        columns: dict[str, list[str]] = {}
+        for part in where_columns.split(";"):
+            if ":" in part:
+                table, cols = part.split(":", 1)
+                columns[table.strip()] = [c.strip() for c in cols.split(",") if c.strip()]
+        report = PerformanceAnalyzer(nf.root).analyze(database=database, where_columns=columns)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+
+
+@app.command("security-audit")
+def security_audit(
+    url: Optional[str] = typer.Option(None, "--url"),
+    authorized: bool = typer.Option(False, "--authorized"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Security investigation separating confirmed observations from potential findings."""
+    try:
+        nf = _nf(project)
+        from .testing.security_workflow import SecurityInvestigator
+
+        report = SecurityInvestigator(nf.root).investigate(url=url, authorized=authorized)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+
+
+@app.command("health")
+def health(
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Per-dimension project health with traceable evidence and no unexplained aggregate score."""
+    try:
+        nf = _nf(project)
+        from .intelligence.health import ProjectHealthAssessor
+
+        report = ProjectHealthAssessor(nf.root).assess()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report.to_dict()) if json_output else typer.echo(report.to_markdown())
+
+
+@app.command("infra-assess")
+def infra_assess(
+    facts_file: Optional[str] = typer.Option(None, "--facts-file"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Infrastructure options from single VPS to HA with cost/complexity/migration/backup/rollback/risks."""
+    try:
+        nf = _nf(project)
+        from .deployment.infrastructure import InfrastructureAssessor
+
+        facts = json.loads(Path(facts_file).read_text(encoding="utf-8")) if facts_file else {}
+        report = InfrastructureAssessor(nf.root).assess(facts=facts)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report) if json_output else typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+@app.command("delivery-plan")
+def delivery_plan(
+    request: str = typer.Argument(...),
+    mode: str = typer.Option("full_engineering", "--mode"),
+    workflow: str = typer.Option("general", "--workflow"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Adaptive DISCOVER..RELEASE lifecycle plan; release always requires approval."""
+    try:
+        from .mission.delivery import DeliveryLifecyclePlanner
+
+        payload = DeliveryLifecyclePlanner().plan(request, mode=mode, workflow_id=workflow)
+    except (ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(payload) if json_output else typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+@app.command("benchmark-engineering")
+def benchmark_engineering(
+    config: str = typer.Option(..., "--config", help="JSON file with tasks and arms command templates."),
+    report_dir: Optional[str] = typer.Option(None, "--report-dir"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run reproducible engineering benchmark arms on isolated snapshots with hidden tests."""
+    try:
+        nf = _nf(project)
+        from .benchmark.engineering import BenchmarkArm, BenchmarkTask, EngineeringBenchmarkRunner
+
+        data = json.loads(Path(config).read_text(encoding="utf-8"))
+        tasks = [BenchmarkTask(id=str(t["id"]), prompt=str(t["prompt"]), snapshot_dir=t["snapshot_dir"], hidden_test_files=dict(t.get("hidden_test_files") or {}), hidden_test_command=list(t["hidden_test_command"]), requirements=list(t.get("requirements") or []), time_budget_seconds=int(t.get("time_budget_seconds", 120)), tool_permissions=list(t.get("tool_permissions") or [])) for t in data.get("tasks", [])]
+        arms = [BenchmarkArm(name=str(a["name"]), command=a["command"], kind=str(a.get("kind", "command_template")), environment=dict(a.get("environment") or {}), notes=str(a.get("notes") or "")) for a in data.get("arms", [])]
+        if not tasks or not arms:
+            raise ValueError("benchmark config requires at least one task and one arm")
+        report = EngineeringBenchmarkRunner(nf.root, tasks=tasks, arms=arms, report_dir=report_dir or (nf.config.memory_dir / "benchmarks" / "engineering")).run()
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(report) if json_output else typer.echo(f"Benchmark saved: {report['report_files']['json']} and {report['report_files']['markdown']}")
+
+
+@app.command("self-guard")
+def self_guard(
+    files: Optional[list[str]] = typer.Option(None, "--file", "-f"),
+    allow_policy_change: bool = typer.Option(False, "--allow-policy-change"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Check whether self-engineering targets touch protected policy/trusted configuration."""
+    try:
+        nf = _nf(project)
+        from .agents.self_engineering import SelfEngineeringGuard
+
+        payload = SelfEngineeringGuard(nf.root).validate_change(list(files or []), allow_policy_change=allow_policy_change)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    _emit_json(payload) if json_output else typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+    if not payload["allowed"]:
+        raise typer.Exit(code=1)
 
 
 def main() -> None:

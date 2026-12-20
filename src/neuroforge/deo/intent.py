@@ -75,7 +75,7 @@ class IntentAnalyzer:
             return re.search(pattern, text, re.IGNORECASE) is not None
 
         change_signal = has(r"\b(?:fix|repair|build|create|implement|add|update|refactor|upgrade|improve|make|remove|delete|migrate|configure|optimize|optimi[sz]e|redesign|ship|generate|complete)\b|(?:بساز|درست|رفع|تعمیر|اضافه|پیاده|بهبود|ارتقا|کامل|تغییر|حذف|اصلاح|بازطراحی)")
-        question_signal = has(r"^\s*(?:what|why|how|explain|describe|tell me|چرا|چیه|چیست|توضیح|چطور|چه)\b")
+        question_signal = has(r"^\s*(?:what|why|how|explain|describe|tell me)\b|^\s*(?:چرا|چیه|چیست|توضیح|چطور|چه)")
         if has(r"\b(?:only report|report only|do not modify|don't modify|without changing|read[- ]?only|no changes)\b|(?:فقط گزارش|تغییر نده|دست نزن|بدون تغییر)"):
             signals.append("scope:read_only")
         if question_signal:
@@ -102,7 +102,7 @@ class IntentAnalyzer:
         elif has(r"\b(?:continuously|continuous improvement|periodically improve|ongoing improvement|به طور مستمر|بهبود مستمر)\b"):
             primary = IntentType.CONTINUOUS_IMPROVEMENT
             confidence = 0.85
-        elif has(r"\b(?:deep debug|intermittent|flaky|race condition|deadlock|memory leak|heisenbug|چرا.*(?:خطا|مشکل|کرش|خراب)|دیباگ عمیق)\b"):
+        elif has(r"\b(?:deep debug|intermittent|flaky|race condition|deadlock|memory leak|heisenbug)\b|(?:چرا.*(?:خطا|مشکل|کرش|خراب)|دیباگ عمیق)"):
             primary = IntentType.DEEP_DEBUGGING
             confidence = 0.86
         elif has(r"\b(?:fix|repair|resolve|bug|crash|broken|failing|failure|error|defect|رفع|تعمیر|باگ|خطا|خراب|درستش)\b"):

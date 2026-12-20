@@ -2,6 +2,31 @@
 
 All notable changes to NeuroForge are documented here. Format follows Keep a Changelog; versioning follows SemVer for the public API.
 
+## [0.4.0] - 2026-12-21
+
+Autonomous Software Engineer release. See [AUTONOMOUS_V4_IMPLEMENTATION_REPORT](docs/AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md) for architecture, evidence and honest partial/blocked scope.
+
+### Added
+- **DEO (`deo/`)**: always-deep provider-neutral intent analysis (14+ intents), context/capability/research/agent planning, dependency-aware task graph fields, decision ledger, Fadak-ready report contract; routed through CLI, MCP, OpenCode and mission engine.
+- **Interactive Harness (`harness/`)**: interactive decision engine, structured question generation/dedupe/conflict reconciliation, durable question/decision/assumption ledger, clarification-vs-authorization separation, interaction state machine, event bus + pre/post-tool hooks, CLI/headless/scripted transports, mission pause/wait/answer/re-plan/resume.
+- **Debugging + repair strategies (`debugging/`, `repair/strategies.py`)**: root-cause investigations with suspected-vs-confirmed status; new missing-import, multi-file keyword-signature, cross-layer contract and responsive CSS overflow strategies; protected core policy paths.
+- **Capabilities (`capabilities/`)**: 12-stage persisted acquisition lifecycle, versioned registry, isolated POC + subprocess conformance + AST security review + approval + atomic install + rollback + reuse; working TOML/YAML parsers; feedback loop without blind retry.
+- **Product/business (`product/business.py`)**: six requirement classifications, traceable rules/hypotheses and generated pytest business-rule tests.
+- **Browser/UI (`ui/`)**: real Playwright audit, journeys, form testing, screenshots, HPEI-ready evidence and transactional overflow repair with before/after verification and rollback.
+- **Test/performance/security**: weak-test assessment, isolated mutation testing, QueryCounter/EXPLAIN QUERY PLAN/measurements, confirmed-vs-potential security workflow.
+- **Domains/markets/research/frontier/global learning**: 14 composable blueprints, country/market context + payment eligibility routing/localization/international SEO, deep discovery numerical standards + saturation/counter-research/experiments/resume, trend/game/HPEI heuristics, governed global knowledge with promotion/retrieval/feedback/research provider.
+- **Agents/health/benchmark**: 14 tool-backed roles, provider capability routing, self-engineering guard, 14-dimension health without aggregate score, adaptive delivery lifecycle, infrastructure options VPS-to-HA, isolated hidden-test engineering benchmark.
+- **CLI**: `harness`, `capabilities`, `agents`, `research deep`, `ui-audit`, `ui-repair`, `business-analyze`, `generate-business-tests`, `test-quality`, `mutation`, `performance-audit`, `security-audit`, `health`, `infra-assess`, `delivery-plan`, `benchmark-engineering`, `self-guard`; existing mission commands gain interactive/answers options.
+- **Tests**: 73 new v0.4 tests across 13 modules (including real Playwright and real subprocess/browser evidence).
+
+### Changed
+- Version `0.4.0`; MCP/OpenCode `resume` accepts an `answers` map and mission status includes pending questions/interaction/agents/research/capability summary.
+- Full Engineering remains the default; exactly three modes preserved; Report Mode remains read-only.
+
+### Limitations
+- Arbitrary business-logic/UI redesign/feature-synthesis repairs are still investigated/reported, not auto-written.
+- Live comprehensive 500-source research, GeckoView Android runtime, real WordPress/payment/legal/tax verification and paid-model routing require external environments/credentials and are not claimed as executed.
+
 ## [0.3.0] - 2026-12-21
 
 Autonomous, independent, evidence-driven polyglot engineering intelligence. Deterministic engines and real conformance evidence remain the authority.

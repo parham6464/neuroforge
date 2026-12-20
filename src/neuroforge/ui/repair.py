@@ -11,7 +11,7 @@ from typing import Any
 from ..core.models import new_id
 from ..repair import RepairEngine, RepairRequest
 from ..testing.browser import DEFAULT_VIEWPORTS
-from .browser_engine import BrowserEngineeringEngine, UIAuditResult
+from .browser_engine import BrowserEngineeringEngine
 
 _VIEWPORT_MAP = {name: (name, width, height) for name, width, height in DEFAULT_VIEWPORTS}
 

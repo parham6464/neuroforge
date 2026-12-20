@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroforge"
-version = "0.3.0"
+version = "0.4.0"
 description = "NeuroForge: an autonomous, independent, evidence-driven polyglot engineering intelligence"
 readme = "README.md"
 requires-python = ">=3.11"

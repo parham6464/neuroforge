@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 
 from ..testing.browser import DEFAULT_VIEWPORTS
 from .browser_engine import BrowserEngineeringEngine

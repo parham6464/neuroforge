@@ -24,8 +24,8 @@ NeuroForge is a CLI and OpenCode tool namespace that makes you work like a senio
 | `neuroforge_inspect` | Read-only autonomous Report Mode mission: weighted polyglot technology inventory, dependencies, static findings, test needs and an evidence-classified engineering report. Never edits source. |
 | `neuroforge_repair` | Bounded Debug Mode mission: discover/reproduce defects, apply only semantic, declared-file repairs, validate, roll back on failure, independently review and verify. |
 | `neuroforge_improve` | Full Engineering mission (default) for ordinary short requests such as "Fix the problems", "Improve this application" or "Make this project production-ready". |
-| `neuroforge_resume` | Resume an interrupted mission after re-inspecting the current repository; detects drift and invalidates stale actions. |
-| `neuroforge_mission_status` | Read persisted mission state, live task graph, findings, evidence and recent events. |
+| `neuroforge_resume` | Resume an interrupted mission after re-inspecting the current repository; detects drift and invalidates stale actions. If pending questions exist, ask the developer via the host `question` tool (never invent answers), then pass `answers: {question_id: answer}`; authorization questions accept only `approve`/`deny`. |
+| `neuroforge_mission_status` | Read persisted mission state, live task graph, findings, evidence and recent events. For v0.4 it also returns `interaction.pending_questions`, active agents, research/capability summaries. |
 | `neuroforge_maturity` | Official evidence-based L1-L5 support maturity per adapter/capability. L4/L5 require executed isolated probes, never declarations. |
 | `neuroforge_memory_search` | Search recorded ADRs, failure lessons and past sessions. |
 | `neuroforge_record_decision` | Record a significant architecture/technology decision (ADR). |
@@ -37,7 +37,7 @@ CLI equivalent: `python -m neuroforge <command> --json` (or the `neuroforge` com
 ## Rules that change your behaviour
 
 1. **Mode is a mission, not a quality level.** There is no "normal quick" mode. A small feature still gets dependency awareness, product thinking and verification. Never edit files in Report Mode.
-2. **The user's request is not the complete specification.** Read the discovered requirements. Implement essential ones now; do not defer security, validation, error handling, ownership checks or data integrity with "we can do that later". Optional ideas are recorded; assumptions become explicit questions only when they change the product.
+2. **The user's request is not the complete specification.** Read the discovered requirements. Implement essential ones now; do not defer security, validation, error handling, ownership checks or data integrity with "we can do that later". Optional ideas are recorded; assumptions become explicit questions only when they change the product. For high-impact ambiguity, inspect pending questions and ask the developer; never guess a business/market decision or treat a clarification answer as authorization.
 3. **Inspect impact before editing.** Use `neuroforge_impact` on the files you plan to touch. Keep existing API contracts and never edit already-applied migrations.
 4. **Verify in the real world, not just unit tests.** For data changes, check persisted rows through a fresh database connection and clean up run-scoped test data. For UI changes, drive the real browser flow at mobile and desktop and collect console/network errors and screenshots. Passing a 200 response alone is not proof.
 5. **Report only evidence.** Before saying work is complete, run the tests and `neuroforge_verify`; if the gate is `INCOMPLETE` or `FAIL`, say so plainly and list what is untested. Never claim a test or browser ran if it did not.

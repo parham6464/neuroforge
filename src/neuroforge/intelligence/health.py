@@ -115,7 +115,7 @@ class ProjectHealthAssessor:
         try:
             inv = discover_inventory(self.root)
             comps = len(inv.components)
-            langs = len([l for l in inv.languages if l.source_files])
+            langs = len([lang for lang in inv.languages if lang.source_files])
             add("architecture", "partial", 65 if comps <= 4 else 55, "medium", [f"{len(code_files)} source file(s), {langs} language(s), {comps} component(s), polyglot={inv.is_polyglot}"], ["Architecture score is structural only; coupling/runtime boundaries need deeper review."], "Review component boundaries and dependency cycles.")
         except Exception as exc:
             add("architecture", "blocked", None, "low", [], [f"inventory failed: {type(exc).__name__}"], "Fix discovery error.")

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from ..core.models import new_id, utc_now
+from ..core.models import utc_now
 from ..errors import PermissionDenied
 from ..testing.browser import DEFAULT_VIEWPORTS, launch_browser
 from ..workspace import safe_slug
@@ -301,8 +301,8 @@ class BrowserEngineeringEngine:
                                 result.issues.append(UIIssue("overflow", "high", f"scrollWidth {vp['scroll_width']} > viewport {vp['client_width']}; offenders: {', '.join(vp['overflow_elements'][:4])}", vp_name, selector))
                             for src in vp["broken_images"]:
                                 result.issues.append(UIIssue("broken-image", "medium", f"image failed to load: {src}", vp_name, f"img[src='{src}']"))
-                            for field in vp["unlabeled_fields"]:
-                                result.issues.append(UIIssue("form-label", "medium", f"input has no label or accessible name: {field}", vp_name))
+                            for field_name in vp["unlabeled_fields"]:
+                                result.issues.append(UIIssue("form-label", "medium", f"input has no label or accessible name: {field_name}", vp_name))
                             for control in vp["unnamed_controls"]:
                                 result.issues.append(UIIssue("accessible-name", "medium", f"interactive control has no accessible name: {control}", vp_name))
                             for item in vp["tiny_text"]:
@@ -478,11 +478,11 @@ class BrowserEngineeringEngine:
         form = forms[0]
         fields = form.get("fields", [])
         defaults: dict[str, str] = {}
-        for field in fields:
-            name = field.get("name") or ""
+        for field_info in fields:
+            name = field_info.get("name") or ""
             if not name:
                 continue
-            kind = (field.get("type") or "text").lower()
+            kind = (field_info.get("type") or "text").lower()
             if kind == "email":
                 defaults[name] = "test@example.com"
             elif kind in {"tel", "phone"}:
@@ -492,7 +492,7 @@ class BrowserEngineeringEngine:
             elif kind == "url":
                 defaults[name] = "https://example.com/"
             elif kind == "select":
-                opts = [o for o in field.get("options", []) if o]
+                opts = [o for o in field_info.get("options", []) if o]
                 defaults[name] = opts[0] if opts else ""
             else:
                 defaults[name] = "Test User"
@@ -548,19 +548,19 @@ class BrowserEngineeringEngine:
                     page = context.new_page()
                     console: list[str] = []
                     page_errors: list[str] = []
-                    page.on("console", lambda msg: console.append(msg.text[:300]) if msg.type == "error" else None)
-                    page.on("pageerror", lambda exc: page_errors.append(str(exc)[:300]))
+                    page.on("console", lambda msg, bucket=console: bucket.append(msg.text[:300]) if msg.type == "error" else None)
+                    page.on("pageerror", lambda exc, bucket=page_errors: bucket.append(str(exc)[:300]))
                     entry: dict[str, Any] = {"name": case["name"], "outcome": "error", "console_errors": console, "page_errors": page_errors, "validation_messages": [], "result_text": "", "error_text": ""}
                     try:
                         page.goto(url, wait_until="load", timeout=self.timeout_ms)
                         page.wait_for_timeout(self.wait_ms)
-                        for field in fields:
-                            name = field.get("name") or ""
+                        for field_info in fields:
+                            name = field_info.get("name") or ""
                             if not name or name in case["omit"] or name not in case["values"]:
                                 continue
                             selector = f'[name="{name}"]'
                             value = case["values"][name]
-                            if (field.get("type") or "").lower() == "select":
+                            if (field_info.get("type") or "").lower() == "select":
                                 page.select_option(selector, value)
                             else:
                                 page.fill(selector, value)

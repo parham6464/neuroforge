@@ -294,7 +294,7 @@ class MutationReport:
             "",
             f"- **Status:** `{self.status}` (baseline passed: {'yes' if self.baseline_passed else 'no'})",
             f"- **Mutants:** {self.total_mutants} total, {self.killed} killed, {self.survived} survived, {self.timeout} timed out",
-            f"- **Scope:** isolated temporary copy; no project files modified",
+            "- **Scope:** isolated temporary copy; no project files modified",
             "",
             "| File | Line | Mutation | Status |",
             "|---|---|---|---|",

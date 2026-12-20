@@ -82,7 +82,7 @@ class CapabilityRegistry:
 
     def list_all(self, *, status: str | None = None) -> list[CapabilityRecord]:
         records: list[CapabilityRecord] = []
-        for capability_id, versions in sorted(self._data["capabilities"].items()):
+        for _capability_id, versions in sorted(self._data["capabilities"].items()):
             for version in sorted(versions):
                 record = CapabilityRecord.from_dict(versions[version])
                 if status is None or record.status == status:

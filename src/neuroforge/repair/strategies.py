@@ -21,10 +21,6 @@ from ..core.models import RiskLevel
 from ..workspace import IGNORED_DIRS
 from .models import FileChange, RepairCandidate, RepairContext, RepairRequest
 from .providers import (
-    DependencyPinRepairProvider,
-    EncodingRepairProvider,
-    JsonFormattingRepairProvider,
-    PythonUnusedImportProvider,
     RepairProvider,
     default_repair_providers,
 )

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from ..core.models import Finding
 from ..errors import PermissionDenied
 from ..workspace import IGNORED_DIRS, read_text_safe
 from .security import SecurityHeaders, SecurityScanner

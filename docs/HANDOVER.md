@@ -1,3 +1,16 @@
+# Handover and progress (v0.4.0)
+
+This file lets another agent or maintainer continue without rediscovering the whole repository. Last updated 2026-12-21.
+
+## Current state
+
+- Version `0.4.0` (Autonomous Software Engineer); local branch `feat/v0.4-autonomous-engineer` (nothing pushed; user must explicitly approve push). Base `0.3.0` was `49f877f`.
+- Fresh v0.4 report: [AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md](AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md) — read its implemented vs partial/blocked section before claiming capabilities.
+- Core v0.4 additions: `deo/` (always-deep planner used by missions/CLI/MCP/OpenCode), `harness/` (questions, decisions, assumptions, hooks, pause/resume), `debugging/`, `capabilities/`, `domains/`, `markets/`, `deepresearch/`, `frontier/`, `ui/`, `knowledge/global_knowledge.py`, expanded `repair/strategies.py`, `testing/test_intelligence.py`, `testing/performance.py`, `testing/security_workflow.py`, `agents/engineering_roles.py`, `agents/engine.py`, `agents/self_engineering.py`, `llm/capabilities.py`, `intelligence/health.py`, `mission/delivery.py`, `deployment/infrastructure.py`, `benchmark/engineering.py`.
+- Interactive missions: ambiguous high-impact decisions pause as `BLOCKED`/`waiting_for_user` with persisted questions. Answer with `neuroforge harness answer <mission> <question> --answer ... --source USER_CLARIFIED|USER_EXPLICIT`, `neuroforge resume <mission> --answer qid=value`, or `--interactive`/`--answers-file`. Clarification answers never authorize restricted operations; authorization requires `USER_EXPLICIT` approve/deny on an authorization question.
+
+## Previous v0.3 state (preserved)
+
 # Handover and progress (v0.3.0)
 
 This file lets another agent or maintainer continue without rediscovering the whole repository. Last updated 2026-12-21.

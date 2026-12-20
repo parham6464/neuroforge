@@ -13,8 +13,9 @@ import os
 import re
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlparse
 
 from ..core.models import new_id, utc_now
@@ -165,7 +166,6 @@ class DeepResearchEngine:
     # ------------------------------------------------------------------ ranking
     def _rank(self, state: dict[str, Any]) -> None:
         criteria = state["criteria"]
-        total_weight = sum(float(w) for w in criteria.values()) or 1.0
         for cand in state["candidates"].values():
             scores = cand.get("scores") or {}
             known = [(criteria.get(k, 0.0), float(v)) for k, v in scores.items() if k in criteria and isinstance(v, (int, float))]
@@ -328,7 +328,6 @@ class DeepResearchEngine:
                     continue
                 holders = state["claim_holders"].setdefault(key, [])
                 holders.append({"url": canonical, "hash": content_hash, "host": host})
-                independent_hosts = {h["host"] for h in holders if h["hash"] != content_hash or True}
                 if len(holders) >= 2 and len({h["hash"] for h in holders}) >= 2:
                     for ev in state["evidence"]:
                         if _normalize_content(ev.get("claim", "")) == key and ev["classification"] in {EvidenceClass.PRIMARY_SOURCE_CLAIM, EvidenceClass.SECONDARY_SOURCE_CLAIM}:
@@ -405,7 +404,6 @@ class DeepResearchEngine:
         results: list[SourceRecord] = []
         executed = 0
         failed = 0
-        providers_by_name = {p.name: p for p in providers}
         for item in queries:
             if self._budget_hit(state, budget, started):
                 break

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
-from functools import partial
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import threading
 
 from neuroforge.testing.performance import (
     BenchmarkComparator,

@@ -84,7 +84,7 @@ class PaymentEligibilityResolver:
         if info is None:
             return PaymentEligibility(provider_id, role, market_country, "unknown", None, [f"provider '{provider_id}' is not in the discovery catalog"], [])
         pack = (registry or CountryPackRegistry()).get(market_country) if market_country else None
-        evidence = [info["docs"], *(([pack.official_sources[0]] if pack and pack.official_sources else []))]
+        evidence = [info["docs"], *([pack.official_sources[0]] if pack and pack.official_sources else [])]
         if unavailable:
             return PaymentEligibility(provider_id, role, market_country, "unavailable", False, ["provider adapter marked unavailable for this market; unrelated markets remain independent"], evidence, market_country, None, True)
         verified = (verified_eligibility or {}).get(provider_id, {}).get(role)

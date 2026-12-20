@@ -22,14 +22,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ..core.models import new_id, utc_now
+from ..core.models import utc_now
 from ..universal.discovery import discover_inventory
 from ..workspace import IGNORED_DIRS, safe_slug
 from .catalog import CapabilityCatalog
 from .models import (
-    ACQUISITION_STAGES,
     AcquisitionRun,
-    CapabilityAlternative,
     CapabilityGap,
     CapabilityGapCategory,
     CapabilityLifecycle,

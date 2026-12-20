@@ -16,7 +16,6 @@ from typing import Any
 
 from ..core.config import NeuroForgeConfig, load_config
 from ..core.models import ExecutionMode, utc_now
-from ..core.modes import classify_intent
 from ..core.permissions import PermissionManager
 from ..identity.policy import EvidenceLedger
 from ..identity.reporting import ROLE_CONTRACTS, EngineeringReport
@@ -33,7 +32,7 @@ from ..workspace import IGNORED_DIRS
 from .models import Mission, TaskGraph, TaskNode, TaskStatus
 from .states import TERMINAL_STATES, MissionState, MissionStateMachine
 from .store import MissionStore
-from .workflows import classify_workflow, seed_task_graph
+from .workflows import classify_workflow
 
 _TEXT_EXT = {".py", ".pyi", ".js", ".jsx", ".ts", ".tsx", ".json", ".yaml", ".yml", ".toml", ".md", ".txt", ".html", ".css", ".scss", ".xml", ".ini", ".sql", ".dart", ".php", ".rb", ".go", ".rs", ".java", ".kt", ".cs", ".c", ".h", ".cpp", ".hpp", ".swift", ".sh", ".ps1"}
 
@@ -101,6 +100,7 @@ class MissionOrchestrator:
         max_repairs: int = 4,
         gate: DynamicQualityGate | None = None,
         planner: TestPlanner | None = None,
+        transport: Any = None,
     ) -> None:
         self.config = config or load_config(project_root)
         self.config.ensure_state_dirs()
@@ -108,6 +108,7 @@ class MissionOrchestrator:
         self.store = MissionStore(self.config.state_dir)
         self.gate = gate or DynamicQualityGate()
         self.planner = planner or TestPlanner()
+        self.transport = transport
         self.max_steps = max(1, min(int(max_steps), 60))
         self.max_repairs = max(0, min(int(max_repairs), 12))
         self._permissions: PermissionManager | None = None
@@ -175,7 +176,7 @@ class MissionOrchestrator:
         mission.context_answers = dict(answers or {})
         mission.repo_fingerprint = project_fingerprint(self.root)
         self._bind_mode(mission)
-        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir)
+        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir, transport=self.transport)
         harness.set_context(
             mission.id,
             objective=request,
@@ -190,15 +191,31 @@ class MissionOrchestrator:
         if plan.needs_human_input:
             for question in plan.questions:
                 harness.create_question(mission.id, question)
-            mission.interaction = harness.snapshot(mission.id)
-            mission.decisions = ledger.decisions()
-            mission.outcome = "waiting_for_user"
-            mission.outcome_reason = f"Waiting for answers to {len(mission.interaction.get('pending_questions', []))} required question(s); no source changes were made."
+                if getattr(self.transport, "can_ask", False):
+                    harness.ask(mission.id, question)
+            if harness.pending(mission.id):
+                mission.interaction = harness.snapshot(mission.id)
+                mission.decisions = ledger.decisions()
+                mission.outcome = "waiting_for_user"
+                mission.outcome_reason = f"Waiting for answers to {len(mission.interaction.get('pending_questions', []))} required question(s); no source changes were made."
+                self._save(mission)
+                self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, waiting_for_user=True)
+                harness.bus(mission.id).emit("MISSION_SUSPENDED", {"reason": mission.outcome_reason, "pending_questions": [q["id"] for q in mission.interaction.get("pending_questions", [])]}, mission_id=mission.id)
+                self._transition(mission, MissionState.BLOCKED, mission.outcome_reason)
+                return mission
+            still_waiting, _ = self._apply_harness_answers(mission, harness)
+            if still_waiting:
+                mission.outcome = "waiting_for_user"
+                mission.outcome_reason = "Waiting for remaining required question(s); no source changes were made."
+                self._save(mission)
+                self._transition(mission, MissionState.BLOCKED, mission.outcome_reason)
+                return mission
+            mode_value = mission.mode
+            workflow = classify_workflow(request, mode_value)
+            workflow.mode = mode_value
+            mission.workflow = workflow.to_dict()
+            self._bind_mode(mission)
             self._save(mission)
-            self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, waiting_for_user=True)
-            harness.bus(mission.id).emit("MISSION_SUSPENDED", {"reason": mission.outcome_reason, "pending_questions": [q["id"] for q in mission.interaction.get("pending_questions", [])]}, mission_id=mission.id)
-            self._transition(mission, MissionState.BLOCKED, mission.outcome_reason)
-            return mission
         self._save(mission)
         self._event(mission, "mission.created", workflow=workflow.id, mode=mode_value, intent={**plan.intent.to_dict()})
         self._transition(mission, MissionState.DISCOVERING, f"workflow={workflow.id}; DEO plan {plan.plan_id}")
@@ -240,7 +257,7 @@ class MissionOrchestrator:
         if mission.is_terminal:
             return mission
         self._bind_mode(mission)
-        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir)
+        harness = InteractiveHarness(self.root, state_dir=self.config.state_dir, transport=self.transport)
         if mission.outcome == "waiting_for_user":
             still_waiting, _ = self._apply_harness_answers(mission, harness)
             if still_waiting:
@@ -943,14 +960,14 @@ class MissionOrchestrator:
         data["markdown"] = report.to_markdown() + "\n".join(deep_md) + "\n"
         mission.report = data
 
-    def inspect(self, request: str = "Inspect this project.") -> Mission:
-        return self.start(request, mode="report")
+    def inspect(self, request: str = "Inspect this project.", *, answers: dict[str, str] | None = None) -> Mission:
+        return self.start(request, mode="report", answers=answers)
 
-    def repair(self, request: str) -> Mission:
-        return self.start(request, mode="debug")
+    def repair(self, request: str, *, answers: dict[str, str] | None = None) -> Mission:
+        return self.start(request, mode="debug", answers=answers)
 
-    def improve(self, request: str) -> Mission:
-        return self.start(request, mode="full_engineering")
+    def improve(self, request: str, *, answers: dict[str, str] | None = None) -> Mission:
+        return self.start(request, mode="full_engineering", answers=answers)
 
 
 def detect_note_list(inv: Any) -> list[str]:

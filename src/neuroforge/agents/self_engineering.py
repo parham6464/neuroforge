@@ -6,7 +6,6 @@ import fnmatch
 from pathlib import Path
 from typing import Any
 
-from ..core.models import TestStatus
 from ..testing.runner import CommandTestRunner
 
 _PROTECTED = (

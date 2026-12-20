@@ -155,10 +155,13 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         },
     },
     "resume": {
-        "description": "Resume an interrupted mission after re-inspecting the current repository (detects repository drift rather than replaying stale actions). Omit mission_id for the latest unfinished mission.",
+        "description": "Resume an interrupted mission after re-inspecting the current repository (detects repository drift rather than replaying stale actions). Omit mission_id for the latest unfinished mission. If the mission is waiting for human input, inspect pending questions via mission_status, then pass real answers as a question-id to answer map; authorization questions accept only approve/deny.",
         "inputSchema": {
             "type": "object",
-            "properties": {"mission_id": {"type": "string", "minLength": 1}},
+            "properties": {
+                "mission_id": {"type": "string", "minLength": 1},
+                "answers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Map of question_id to real user answer; never invent answers."},
+            },
             "additionalProperties": False,
         },
     },
@@ -274,6 +277,9 @@ def _cli_arguments(name: str, args: dict[str, Any]) -> list[str]:
         out = [command, "--json"]
         if args.get("mission_id"):
             out.append(str(args["mission_id"]))
+        if name == "resume":
+            for qid, value in (args.get("answers") or {}).items():
+                out += ["--answer", f"{qid}={value}"]
         return out
     if name == "maturity":
         out = ["maturity", "--json"]
@@ -326,6 +332,16 @@ def _compact_for_mcp(name: str, data: Any) -> Any:
                 "task_counts": graph.get("counts", {}),
                 "transitions": [h.get("to_state") for h in (mission.get("state_history") or [])],
                 "findings": [{"severity": f.get("severity"), "category": f.get("category"), "title": f.get("title")} for f in (mission.get("findings") or [])[:12]],
+                "interaction": {
+                    "state": (mission.get("interaction") or {}).get("state"),
+                    "pending_questions": [
+                        {"id": q.get("id"), "type": q.get("type"), "question": str(q.get("question") or "")[:180], "why_it_matters": str(q.get("why_it_matters") or "")[:140], "options": [o.get("label") for o in (q.get("options") or [])][:5], "recommended_option": q.get("recommended_option"), "required": q.get("required", True)}
+                        for q in ((mission.get("interaction") or {}).get("pending_questions") or [])[:8]
+                    ],
+                },
+                "active_agents": mission.get("active_agents", []),
+                "research_plan": {k: (mission.get("research_plan") or {}).get(k) for k in ("required", "status", "profile")},
+                "capability_gaps": [g.get("gap_id") for g in ((mission.get("capability_plan") or {}).get("gaps") or [])][:10],
             },
             "gate": {"verdict": gate.get("verdict"), "summary": gate.get("summary"), "checks": [{"id": c.get("id"), "status": c.get("status"), "required": c.get("required"), "classification": c.get("classification")} for c in (gate.get("checks") or [])[:16]]} if gate else None,
             "report": {"tested": (report.get("tested") or [])[:12], "changes": (report.get("changes") or [])[:8], "unresolved": (report.get("unresolved") or [])[:8], "remaining_risks": (report.get("remaining_risks") or [])[:6]},

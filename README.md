@@ -10,7 +10,7 @@ It is not another prompt collection or a folder of empty module skeletons. Every
 
 | | |
 |---|---|
-| **Version** | `0.3.0` (alpha; autonomous evidence-driven missions, transactional repair engine, universal polyglot adapters, official L1-L5 maturity, dynamic Quality Gate; prior LLM/Tree-sitter/cost/eval/OpenCode capabilities preserved) |
+| **Version** | `0.4.0` (alpha; Autonomous Software Engineer: DEO always-deep planner, Interactive Engineering Harness, adaptive capability acquisition, multi-file/cross-layer/UI repair, business/market/domain/deep-research/frontier/HPEI/global-learning intelligence, 14 real agents, health/benchmark; all v0.3 guarantees preserved) |
 | **Runtime** | Python 3.11+ (developed on 3.13), stdlib-first; `typer`, `rich`, `PyYAML`; `playwright` optional; optional Tree-sitter extras (`pip install -e ".[treesitter]"`) |
 | **Repo** | <https://github.com/parham6464/neuroforge> |
 | **License** | MIT |

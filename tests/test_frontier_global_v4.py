@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from neuroforge.frontier import FrontierIntelligence, GameEngineeringIntelligence, HPEIEngine
-from neuroforge.knowledge.global_knowledge import GlobalKnowledgeProvider, GlobalKnowledgeStore, LearningPromotionPipeline
+from neuroforge.knowledge.global_knowledge import (
+    GlobalKnowledgeProvider,
+    GlobalKnowledgeStore,
+    LearningPromotionPipeline,
+)
 
 
 def test_frontier_game_and_hpei_are_structured_truthful_and_freshness_aware() -> None:

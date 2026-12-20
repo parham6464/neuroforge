@@ -217,6 +217,13 @@ export function compactMission(data) {
     objective: clip(mission.request || "", 220), outcome: mission.outcome,
     outcome_reason: clip(mission.outcome_reason || "", 320),
     steps_executed: mission.steps_executed, repair_attempts: mission.repair_attempts,
+    interaction: {
+      state: mission.interaction?.state || "RUNNING",
+      pending_questions: (mission.interaction?.pending_questions || []).slice(0, 6).map((q) => ({
+        id: q.id, type: q.type, question: clip(q.question || "", 150), why_it_matters: clip(q.why_it_matters || "", 120),
+        options: (q.options || []).slice(0, 5).map((o) => o.label), recommended_option: q.recommended_option || "", required: q.required !== false,
+      })),
+    },
     changed_files: Object.keys(mission.changes || {}),
     review: mission.review ? { verdict: mission.review.verdict, files: mission.review.reviewed_files || [] } : null,
     findings: (mission.findings || []).slice(0, 8).map((f) => ({ severity: f.severity, category: f.category, title: clip(f.title || "", 90), file: f.file || undefined })),
@@ -555,11 +562,19 @@ export function createTools({ directory, python = "python", timeoutMs = 240000, 
 
   const resumeMission = {
     name: "resume",
-    description: "Resume an interrupted NeuroForge mission. It always re-inspects the current repository fingerprint first and invalidates stale pending repair/check assumptions instead of replaying old actions.",
-    input: { type: "object", properties: { mission_id: { type: "string" } }, additionalProperties: false },
+    description: "Resume an interrupted NeuroForge mission. It always re-inspects the current repository fingerprint first and invalidates stale pending repair/check assumptions instead of replaying old actions. If waiting for human input, read pending_questions from mission_status, ask the developer via the host question tool, and pass their real answers as a question-id map; authorization questions accept only approve/deny.",
+    input: {
+      type: "object",
+      properties: {
+        mission_id: { type: "string" },
+        answers: { type: "object", additionalProperties: { type: "string" }, description: "Map of question_id to real user answer; never invent answers." },
+      },
+      additionalProperties: false,
+    },
     async execute(input = {}) {
       const args = ["resume", "--json"];
       if (input.mission_id) args.push(String(input.mission_id));
+      for (const [qid, value] of Object.entries(input.answers || {})) args.push("--answer", `${qid}=${value}`);
       return missionFormat(run(args, Math.max(timeoutMs, 360000)));
     },
   };
