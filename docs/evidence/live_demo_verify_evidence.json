@@ -1,0 +1,241 @@
+{
+  "run_label": "live-e2e-demo",
+  "evaluated_at": "2026-12-20T11:23:05Z",
+  "project": "D:\\neuroforge\\examples\\demo_store",
+  "evidence": [
+    {
+      "kind": "command",
+      "name": "tests: D:\\neuroforge\\.venv\\Scripts\\python.exe -m pytest",
+      "status": "passed",
+      "actual": "exit=0; passed=23",
+      "expected": "exit code 0 and at least one executed test",
+      "input_data": {
+        "command": [
+          "D:\\neuroforge\\.venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-v",
+          "tests"
+        ],
+        "cwd": "D:\\neuroforge\\examples\\demo_store"
+      },
+      "details": {
+        "command": [
+          "D:\\neuroforge\\.venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-v",
+          "tests"
+        ],
+        "cwd": "D:\\neuroforge\\examples\\demo_store",
+        "exit_code": 0,
+        "timed_out": false,
+        "counts": {
+          "passed": 23
+        },
+        "stdout_tail": "============================= test session starts =============================\nplatform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0\nrootdir: D:\\neuroforge\nconfigfile: pyproject.toml\nplugins: cov-7.1.0\ncollected 23 items\n\ntests\\test_api.py ...                                                    [ 13%]\ntests\\test_store.py ....................                                 [100%]\n\n============================= 23 passed in 3.20s ==============================\n",
+        "stderr_tail": "",
+        "duration_ms": 4109
+      },
+      "artifacts": [],
+      "source_files": [],
+      "started_at": "2026-12-20T11:22:59Z",
+      "duration_ms": 4109,
+      "id": "ev-c5eabb68634b"
+    },
+    {
+      "kind": "static",
+      "name": "security static scan (secrets + dangerous patterns)",
+      "status": "passed",
+      "actual": "0 finding(s): 0 high/critical, 0 medium/low",
+      "expected": "no critical/high secret or static-security findings",
+      "input_data": null,
+      "details": {
+        "findings": []
+      },
+      "artifacts": [],
+      "source_files": [],
+      "started_at": "2026-12-20T11:22:59Z",
+      "duration_ms": 0,
+      "id": "ev-c73a45611f2f"
+    },
+    {
+      "kind": "browser",
+      "name": "browser audit: http://127.0.0.1:57353",
+      "status": "passed",
+      "actual": "5 viewport(s) checked: no console/page errors, failed requests or horizontal overflow",
+      "expected": "no console/page errors, no failed requests/HTTP>=400, no horizontal overflow at every viewport",
+      "input_data": {
+        "url": "http://127.0.0.1:57353"
+      },
+      "details": {
+        "audit": {
+          "name": "browser audit: http://127.0.0.1:57353",
+          "url": "http://127.0.0.1:57353",
+          "status": "passed",
+          "error": null,
+          "started_at": "2026-12-20T11:22:59Z",
+          "duration_ms": 6578,
+          "viewports": [
+            {
+              "name": "desktop-1440",
+              "width": 1440,
+              "height": 900,
+              "url": "http://127.0.0.1:57353/",
+              "title": "کافه نورو | سفارش آنلاین قهوه و کیک تازه",
+              "console_errors": [],
+              "page_errors": [],
+              "failed_requests": [],
+              "http_errors": [],
+              "overflow": false,
+              "scroll_width": 1440,
+              "client_width": 1440,
+              "overflow_elements": [],
+              "a11y_issues": [],
+              "screenshot": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\desktop-1440.png",
+              "status": "passed",
+              "error": null
+            },
+            {
+              "name": "laptop-1024",
+              "width": 1024,
+              "height": 768,
+              "url": "http://127.0.0.1:57353/",
+              "title": "کافه نورو | سفارش آنلاین قهوه و کیک تازه",
+              "console_errors": [],
+              "page_errors": [],
+              "failed_requests": [],
+              "http_errors": [],
+              "overflow": false,
+              "scroll_width": 1024,
+              "client_width": 1024,
+              "overflow_elements": [],
+              "a11y_issues": [],
+              "screenshot": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\laptop-1024.png",
+              "status": "passed",
+              "error": null
+            },
+            {
+              "name": "tablet-768",
+              "width": 768,
+              "height": 1024,
+              "url": "http://127.0.0.1:57353/",
+              "title": "کافه نورو | سفارش آنلاین قهوه و کیک تازه",
+              "console_errors": [],
+              "page_errors": [],
+              "failed_requests": [],
+              "http_errors": [],
+              "overflow": false,
+              "scroll_width": 768,
+              "client_width": 768,
+              "overflow_elements": [],
+              "a11y_issues": [],
+              "screenshot": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\tablet-768.png",
+              "status": "passed",
+              "error": null
+            },
+            {
+              "name": "mobile-390",
+              "width": 390,
+              "height": 844,
+              "url": "http://127.0.0.1:57353/",
+              "title": "کافه نورو | سفارش آنلاین قهوه و کیک تازه",
+              "console_errors": [],
+              "page_errors": [],
+              "failed_requests": [],
+              "http_errors": [],
+              "overflow": false,
+              "scroll_width": 390,
+              "client_width": 390,
+              "overflow_elements": [],
+              "a11y_issues": [],
+              "screenshot": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\mobile-390.png",
+              "status": "passed",
+              "error": null
+            },
+            {
+              "name": "small-320",
+              "width": 320,
+              "height": 640,
+              "url": "http://127.0.0.1:57353/",
+              "title": "کافه نورو | سفارش آنلاین قهوه و کیک تازه",
+              "console_errors": [],
+              "page_errors": [],
+              "failed_requests": [],
+              "http_errors": [],
+              "overflow": false,
+              "scroll_width": 320,
+              "client_width": 320,
+              "overflow_elements": [],
+              "a11y_issues": [],
+              "screenshot": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\small-320.png",
+              "status": "passed",
+              "error": null
+            }
+          ],
+          "artifacts": [
+            "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\desktop-1440.png",
+            "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\laptop-1024.png",
+            "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\tablet-768.png",
+            "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\mobile-390.png",
+            "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\small-320.png"
+          ]
+        }
+      },
+      "artifacts": [
+        "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\desktop-1440.png",
+        "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\laptop-1024.png",
+        "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\tablet-768.png",
+        "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\mobile-390.png",
+        "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\verify-shots\\small-320.png"
+      ],
+      "source_files": [],
+      "started_at": "2026-12-20T11:22:59Z",
+      "duration_ms": 6578,
+      "id": "ev-b35a028317ef"
+    }
+  ],
+  "findings": [],
+  "gate": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "no failing evidence",
+        "status": "passed",
+        "reason": "all recorded evidence is non-failing",
+        "required": true
+      },
+      {
+        "name": "tests executed and passed",
+        "status": "passed",
+        "reason": "2 passed evidence item(s): tests: D:\\neuroforge\\.venv\\Scripts\\python.exe -m pytest, browser audit: http://127.0.0.1:57353",
+        "required": true
+      },
+      {
+        "name": "real database verification",
+        "status": "not_applicable",
+        "reason": "not required for this task",
+        "required": false
+      },
+      {
+        "name": "real browser verification",
+        "status": "passed",
+        "reason": "1 browser evidence item(s) passed",
+        "required": true
+      },
+      {
+        "name": "static/security scan",
+        "status": "passed",
+        "reason": "1 static evidence item(s) passed",
+        "required": true
+      },
+      {
+        "name": "no blocking findings",
+        "status": "passed",
+        "reason": "0 finding(s), none critical/high",
+        "required": true
+      }
+    ],
+    "summary": "all required checks passed with executed evidence"
+  }
+}

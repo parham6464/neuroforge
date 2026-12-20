@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>کافه نورو | سفارش آنلاین قهوه و کیک تازه</title>
+  <meta name="description" content="منوی امروز کافه نورو: قهوه تازه‌رست، چای ماسالا و کیک خانگی. سفارش آنلاین با تایید موجودی و ثبت فوری.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#order-form">رفتن به فرم سفارش</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">ن</span>
+        <span class="brand-name">کافه نورو</span>
+      </div>
+      <p class="header-note">رُست تازه، هر روز صبح</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">سفارش آنلاین از کافه</p>
+        <h1 id="hero-title">قهوهٔ تازه، آمادهٔ سفارش شما</h1>
+        <p class="lead">از میان نوشیدنی‌ها و شیرینی‌های امروز انتخاب کنید. موجودی به‌صورت لحظه‌ای کنترل می‌شود و سفارش شما با یک کد پیگیری ثبت می‌شود.</p>
+        <ul class="hero-points">
+          <li>کنترل خودکار موجودی</li>
+          <li>ثبت بدون سفارش تکراری</li>
+          <li>لغو آسان پیش از آماده‌سازی</li>
+        </ul>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <span class="hero-card-label">امروز در کافه</span>
+        <strong>۴ قلم تازه</strong>
+        <span>قهوه، چای و شیرینی خانگی</span>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="products-section" aria-labelledby="products-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">منوی امروز</p>
+            <h2 id="products-title">چه چیزی میل دارید؟</h2>
+          </div>
+          <p class="section-note">برای انتخاب سریع روی «انتخاب» هر کارت بزنید.</p>
+        </div>
+        <div id="products" class="product-grid" aria-live="polite">
+          <p class="loading">در حال بارگذاری منو…</p>
+        </div>
+      </section>
+
+      <section class="order-panel" id="order-form" aria-labelledby="order-title">
+        <h2 id="order-title">ثبت سفارش</h2>
+        <p class="order-hint">اطلاعات زیر را کامل کنید؛ سفارش شما همین حالا در سیستم ثبت می‌شود.</p>
+        <form id="order-form-el" novalidate>
+          <div class="field">
+            <label for="customer_name">نام و نام خانوادگی</label>
+            <input id="customer_name" name="customer_name" type="text" autocomplete="name" maxlength="80" required placeholder="مثلاً سارا محمدی">
+          </div>
+          <div class="field">
+            <label for="phone">شماره موبایل</label>
+            <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="product_id">محصول</label>
+              <select id="product_id" name="product_id" required>
+                <option value="">در حال بارگذاری…</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quantity">تعداد</label>
+              <input id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" required>
+            </div>
+          </div>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn-primary" id="submit-btn">ثبت سفارش</button>
+        </form>
+
+        <div id="order-result" class="order-result" hidden aria-live="polite">
+          <h3 id="result-title" tabindex="-1">سفارش ثبت شد</h3>
+          <p class="result-line">شماره سفارش: <strong id="order-id"></strong></p>
+          <p class="result-line" id="order-summary"></p>
+          <p class="result-line">مبلغ کل: <strong id="order-total"></strong></p>
+          <p class="result-line">وضعیت: <span id="order-status" class="pill">در انتظار</span></p>
+          <button type="button" id="cancel-btn" class="btn-secondary" hidden>لغو سفارش</button>
+          <p id="cancel-note" class="cancel-note" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>کافه نورو — نمونهٔ نمایشی NeuroForge</span>
+      <span>قیمت‌ها به تومان است</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

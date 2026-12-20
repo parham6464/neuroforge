@@ -1,0 +1,490 @@
+{
+  "generated_at": "2026-12-20T11:22:33Z",
+  "neuroforge_version": "0.1.0",
+  "environment": {
+    "os": "nt",
+    "python": "3.13.3",
+    "workdir": "temporary isolated directory"
+  },
+  "steps": {
+    "server": {
+      "url": "http://127.0.0.1:57353",
+      "database": "disposable SQLite file inside a temporary directory"
+    },
+    "analyze": {
+      "overview": {
+        "file_count": 10,
+        "symbol_count": 113,
+        "route_count": 0,
+        "model_count": 0,
+        "test_file_count": 2,
+        "languages": {
+          "python": 6,
+          "text": 3,
+          "javascript": 1
+        }
+      },
+      "stack": [
+        "SQLite",
+        "pytest"
+      ],
+      "style": "python project (no web framework detected)",
+      "routes": []
+    },
+    "plan": {
+      "mode": "full_engineering",
+      "domains": [
+        "ecommerce",
+        "payments_fintech"
+      ],
+      "domain_confident": true,
+      "requirements_total": 24,
+      "discovered_essential_or_expected": 20,
+      "discovered_requirement_ids": [
+        "ec.admin_permissions",
+        "ec.duplicate_payment_prevention",
+        "ec.inventory_integrity",
+        "ec.order_audit_history",
+        "fin.amount_validation",
+        "fin.audit_trail",
+        "fin.double_entry_ledger",
+        "fin.failed_payment_recovery",
+        "fin.idempotent_operations",
+        "fin.refund_and_reversal",
+        "fin.webhook_signature",
+        "universal.access_control",
+        "universal.input_validation",
+        "ec.product_variant_stock",
+        "ec.refund_return",
+        "ec.shipment_tracking",
+        "fin.reconciliation",
+        "universal.backup_restore",
+        "universal.error_handling",
+        "universal.observability"
+      ],
+      "gate_without_test_evidence": "INCOMPLETE",
+      "blueprint_steps": [
+        "Understand and confirm scope",
+        "Complete product discovery",
+        "Design the best-first change",
+        "Implement completely",
+        "Add tests with the change",
+        "Verify in the real world",
+        "Independent review and quality gate",
+        "Hand over"
+      ],
+      "plan_file": "D:\\neuroforge\\examples\\demo_store\\.neuroforge\\plans\\task-0fb59b0ad8fc.md",
+      "context_chars": 15089
+    },
+    "browser_audit_chromium": {
+      "status": "passed",
+      "viewports": [
+        {
+          "name": "desktop-1440",
+          "status": "passed",
+          "overflow": false,
+          "scroll_width": 1440,
+          "client_width": 1440,
+          "console_errors": [],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": [],
+          "a11y_issues": [],
+          "screenshot": "docs/evidence/live/chromium-desktop-1440.png",
+          "bytes": 366037
+        },
+        {
+          "name": "laptop-1024",
+          "status": "passed",
+          "overflow": false,
+          "scroll_width": 1024,
+          "client_width": 1024,
+          "console_errors": [],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": [],
+          "a11y_issues": [],
+          "screenshot": "docs/evidence/live/chromium-laptop-1024.png",
+          "bytes": 342755
+        },
+        {
+          "name": "tablet-768",
+          "status": "passed",
+          "overflow": false,
+          "scroll_width": 768,
+          "client_width": 768,
+          "console_errors": [],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": [],
+          "a11y_issues": [],
+          "screenshot": "docs/evidence/live/chromium-tablet-768.png",
+          "bytes": 346983
+        },
+        {
+          "name": "mobile-390",
+          "status": "passed",
+          "overflow": false,
+          "scroll_width": 390,
+          "client_width": 390,
+          "console_errors": [],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": [],
+          "a11y_issues": [],
+          "screenshot": "docs/evidence/live/chromium-mobile-390.png",
+          "bytes": 275045
+        },
+        {
+          "name": "small-320",
+          "status": "passed",
+          "overflow": false,
+          "scroll_width": 320,
+          "client_width": 320,
+          "console_errors": [],
+          "page_errors": [],
+          "failed_requests": [],
+          "http_errors": [],
+          "a11y_issues": [],
+          "screenshot": "docs/evidence/live/chromium-small-320.png",
+          "bytes": 235409
+        }
+      ],
+      "duration_ms": 6938
+    },
+    "browser_audits_other_engines": {
+      "webkit": {
+        "status": "passed",
+        "error": null,
+        "duration_ms": 3053,
+        "viewports": [
+          {
+            "name": "mobile-390",
+            "status": "passed",
+            "overflow": false,
+            "console_errors": 0,
+            "http_errors": 0,
+            "screenshot": null
+          }
+        ]
+      },
+      "firefox": {
+        "status": "passed",
+        "error": null,
+        "duration_ms": 6583,
+        "viewports": [
+          {
+            "name": "mobile-390",
+            "status": "passed",
+            "overflow": false,
+            "console_errors": 0,
+            "http_errors": 0,
+            "screenshot": null
+          }
+        ]
+      }
+    },
+    "browser_ui_to_database_flow": {
+      "status": "passed",
+      "product_cards_rendered": 4,
+      "ui": {
+        "order_id_text": "#۱",
+        "total_text": "۲۴۰٬۰۰۰ تومان",
+        "summary_text": "چای ماسالا × ۲",
+        "status_before": "در انتظار آماده‌سازی",
+        "status_after_cancel": "لغو شد",
+        "cancel_note": "سفارش لغو شد و موجودی محصول به منو برگشت."
+      },
+      "after_submit": {
+        "order": {
+          "id": 1,
+          "customer_name": "سارا محمدی",
+          "phone": "09123456789",
+          "product_id": 3,
+          "quantity": 2,
+          "unit_price": 120000,
+          "total": 240000,
+          "status": "pending",
+          "idempotency_key": "ord_af26c4fbaf3c43f8935f776cda603cf6",
+          "created_at": "2026-12-20T11:22:52Z"
+        },
+        "stock": 13,
+        "events": [
+          "created"
+        ]
+      },
+      "after_cancel": {
+        "order": {
+          "id": 1,
+          "customer_name": "سارا محمدی",
+          "phone": "09123456789",
+          "product_id": 3,
+          "quantity": 2,
+          "unit_price": 120000,
+          "total": 240000,
+          "status": "cancelled",
+          "idempotency_key": "ord_af26c4fbaf3c43f8935f776cda603cf6",
+          "created_at": "2026-12-20T11:22:52Z"
+        },
+        "stock": 15,
+        "events": [
+          "created",
+          "cancelled"
+        ]
+      },
+      "ui_errors": {
+        "console": [],
+        "page": [],
+        "failed": [],
+        "http": []
+      },
+      "screenshot": "docs/evidence/live/order-confirmation-mobile-390.png"
+    },
+    "test_data_manager": {
+      "run_id": "live-e2e-001",
+      "verified_after_insert": true,
+      "actual_after_insert": {
+        "id": 1,
+        "customer_id": 1,
+        "total": 500000
+      },
+      "verified_after_update": true,
+      "actual_after_update": {
+        "id": 1,
+        "customer_id": 1,
+        "total": 450000
+      },
+      "manifest_rows": 3,
+      "db_path_before_cleanup": "testdata-live-e2e-001.sqlite",
+      "db_path_after_cleanup": null,
+      "simulated_failure": "simulated test failure: cleanup must still run",
+      "cleanup": {
+        "run_id": "live-e2e-001",
+        "removed_by_table": {
+          "customers": 1,
+          "orders": 1
+        },
+        "db_file_removed": true,
+        "verified_rows_gone": true,
+        "manifest_path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-live-2u0w44m1\\testdb\\testdata-live-e2e-001.manifest.json",
+        "duration_ms": 12
+      },
+      "db_file_exists_after_cleanup": false
+    },
+    "api_input_variations": {
+      "endpoint": "POST /api/orders",
+      "cases": 28,
+      "passed": 28,
+      "failed": [],
+      "sample_names": [
+        "[valid_payload]",
+        "[empty_object]",
+        "[malformed_json]",
+        "[missing_customer_name]",
+        "[null_customer_name]",
+        "[empty_customer_name]",
+        "[oversized_customer_name]",
+        "[wrong_type_customer_name]",
+        "[missing_phone]",
+        "[null_phone]",
+        "[empty_phone]",
+        "[oversized_phone]"
+      ],
+      "valid_case_status": 201,
+      "invalid_case_http_statuses": [
+        "400"
+      ]
+    },
+    "security_headers": {
+      "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer"
+    },
+    "load_test": {
+      "status": "passed",
+      "url": "http://127.0.0.1:57353/api/products",
+      "warmup_status": 200,
+      "requests_completed": 80,
+      "duration_s": 0.666,
+      "rps": 120.17,
+      "p50_ms": 27.89,
+      "p95_ms": 61.78,
+      "p99_ms": 515.9,
+      "max_ms": 515.9,
+      "status_counts": {
+        "200": 80
+      },
+      "errors": [],
+      "note": "Loopback throughput on this machine for a stdlib demo server; not a production benchmark.",
+      "capacity_from_measurement": {
+        "confidence": "measured",
+        "sustainable_rps": 84.12,
+        "supported_dau_estimate": 40377,
+        "validation_status": "throughput measured by a controlled load test (120.17 req/s; p95 61.78 ms); planning at 70% safety margin"
+      }
+    },
+    "verify_quality_gate": {
+      "status": "PASS",
+      "gate": {
+        "status": "PASS",
+        "checks": [
+          {
+            "name": "no failing evidence",
+            "status": "passed",
+            "reason": "all recorded evidence is non-failing",
+            "required": true
+          },
+          {
+            "name": "tests executed and passed",
+            "status": "passed",
+            "reason": "2 passed evidence item(s): tests: D:\\neuroforge\\.venv\\Scripts\\python.exe -m pytest, browser audit: http://127.0.0.1:57353",
+            "required": true
+          },
+          {
+            "name": "real database verification",
+            "status": "not_applicable",
+            "reason": "not required for this task",
+            "required": false
+          },
+          {
+            "name": "real browser verification",
+            "status": "passed",
+            "reason": "1 browser evidence item(s) passed",
+            "required": true
+          },
+          {
+            "name": "static/security scan",
+            "status": "passed",
+            "reason": "1 static evidence item(s) passed",
+            "required": true
+          },
+          {
+            "name": "no blocking findings",
+            "status": "passed",
+            "reason": "0 finding(s), none critical/high",
+            "required": true
+          }
+        ],
+        "summary": "all required checks passed with executed evidence"
+      },
+      "evidence_summary": [
+        {
+          "kind": "command",
+          "name": "tests: D:\\neuroforge\\.venv\\Scripts\\python.exe -m pytest",
+          "status": "passed",
+          "actual": "exit=0; passed=23"
+        },
+        {
+          "kind": "static",
+          "name": "security static scan (secrets + dangerous patterns)",
+          "status": "passed",
+          "actual": "0 finding(s): 0 high/critical, 0 medium/low"
+        },
+        {
+          "kind": "browser",
+          "name": "browser audit: http://127.0.0.1:57353",
+          "status": "passed",
+          "actual": "5 viewport(s) checked: no console/page errors, failed requests or horizontal overflow"
+        }
+      ],
+      "findings": [],
+      "evidence_file": "D:\\neuroforge\\examples\\demo_store\\.neuroforge\\evidence\\live-e2e-demo-310e6a5642f0.json"
+    },
+    "benchmark": {
+      "methodology": "These built-in benchmarks compare deterministic NeuroForge engines with a deliberately naive baseline on identical fixtures. They do NOT measure DeepSeek vs Claude or any LLM. LLM A/B evaluation (raw model vs skills vs NeuroForge) requires external runs using docs/BENCHMARKS.md; no such result is claimed here.",
+      "results": [
+        {
+          "case": "impact_analysis",
+          "config": "naive",
+          "metrics": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        {
+          "case": "impact_analysis",
+          "config": "neuroforge",
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        {
+          "case": "implicit_requirements",
+          "config": "naive",
+          "metrics": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "critical_requirement_recall": 0.0
+          }
+        },
+        {
+          "case": "implicit_requirements",
+          "config": "neuroforge",
+          "metrics": {
+            "precision": 0.3636,
+            "recall": 1.0,
+            "f1": 0.5333,
+            "critical_requirement_recall": 1.0
+          }
+        },
+        {
+          "case": "architecture_detection",
+          "config": "naive",
+          "metrics": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        {
+          "case": "architecture_detection",
+          "config": "neuroforge",
+          "metrics": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      ]
+    },
+    "self_correction": {
+      "first": {
+        "status": "retry",
+        "allowed": true,
+        "attempt_count": 1,
+        "max_attempts": 3,
+        "reason": "new strategy differs from previous failed attempts and is within the retry budget",
+        "strategy_changed": false,
+        "failure_memory_id": null,
+        "category": "test_failure"
+      },
+      "repeated_identical": {
+        "status": "reassess",
+        "allowed": false,
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "reason": "identical hypothesis and action already failed as attempt #1; repeating it is not allowed. Change the hypothesis or the discriminating test.",
+        "strategy_changed": false,
+        "failure_memory_id": null,
+        "category": "test_failure"
+      },
+      "resolved": {
+        "status": "done",
+        "allowed": false,
+        "attempt_count": 2,
+        "max_attempts": 3,
+        "reason": "attempt succeeded; no retry needed",
+        "strategy_changed": false,
+        "failure_memory_id": null,
+        "category": "success"
+      }
+    }
+  },
+  "overall": "PASS",
+  "duration_ms": 32527
+}
