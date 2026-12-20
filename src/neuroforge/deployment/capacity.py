@@ -29,6 +29,20 @@ class CapacityInputs:
     measured_rps: float | None = None
     measured_p95_ms: float | None = None
     concurrency_limit: int | None = None
+    # Extended workload dimensions (all optional; outputs only appear when supplied)
+    background_jobs_per_day: int = 0
+    avg_job_seconds: float = 2.0
+    job_workers: int | None = None
+    job_peak_multiplier: float = 3.0
+    job_worker_efficiency: float = 0.8
+    queue_max_depth: int | None = None
+    websocket_concurrent: int = 0
+    websocket_memory_kb_each: float = 20.0
+    memory_per_worker_mb: float | None = None
+    avg_response_kb: float = 0.0
+    bandwidth_mbps: float | None = None
+    db_queries_per_request: float = 1.0
+    db_query_p95_ms: float | None = None
 
 
 @dataclass
@@ -40,6 +54,7 @@ class CapacityEstimate:
     bottlenecks: list[str] = field(default_factory=list)
     validation_status: str = ""
     notes: list[str] = field(default_factory=list)
+    saturation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -63,6 +78,16 @@ class CapacityEstimate:
         ]
         if self.bottlenecks:
             lines += ["## Likely bottlenecks", *[f"- {b}" for b in self.bottlenecks]]
+        if self.saturation.get("resources"):
+            lines += [
+                "",
+                "## Saturation view (planned load, before multiplication)",
+                "| Resource | Utilisation | Basis |",
+                "|---|---:|---|",
+                *[f"| {r['resource']} | {r['utilisation_pct']}% | {r['basis']} |" for r in self.saturation["resources"]],
+            ]
+            if self.saturation.get("first_saturated"):
+                lines.append(f"\n**First expected saturation point at planned load:** {self.saturation['first_saturated']}")
         if self.notes:
             lines += ["", "## Notes and assumptions", *[f"- {note}" for note in self.notes]]
         return "\n".join(lines) + "\n"
@@ -150,6 +175,199 @@ class CapacityPlanner:
                 bottlenecks.append(f"Expected peak {demand_rps:.2f} req/s exceeds planned capacity {capacity_ref:.2f} req/s")
         if i.avg_response_seconds > 1.0:
             bottlenecks.append("Average response time above 1s makes synchronous workers very expensive; find slow I/O or slow queries first")
+
+        # ---- extended workload dimensions (only emitted when the relevant inputs are supplied)
+        saturation_rows: list[dict[str, Any]] = []
+        planned_capacity_rps = i.measured_rps * i.safety_margin if i.measured_rps is not None else planned_rps
+        if demand_rps is not None and planned_capacity_rps > 0:
+            saturation_rows.append(
+                {
+                    "resource": "app worker time (RPS)",
+                    "utilisation": demand_rps / planned_capacity_rps,
+                    "basis": f"expected peak {demand_rps:.2f} req/s / planned sustainable {planned_capacity_rps:.2f} req/s",
+                }
+            )
+        if needed_connections > 0:
+            active_db = min(demand_rps * max(i.avg_response_seconds, 0.01), needed_connections) if demand_rps is not None else float(needed_connections)
+            saturation_rows.append(
+                {
+                    "resource": "database connections",
+                    "utilisation": needed_connections / max(i.db_max_connections, 1),
+                    "basis": f"{needed_connections} reserved of {i.db_max_connections} max (active at peak ≈ {active_db:.1f})",
+                }
+            )
+
+        if demand_rps is not None:
+            estimates["expected_peak_concurrent_requests"] = {
+                "value": round(demand_rps * i.avg_response_seconds, 2),
+                "basis": "Little's Law: expected peak RPS x average response seconds (in-flight requests, not unique users)",
+            }
+            estimates["expected_peak_requests_per_minute"] = {"value": round(demand_rps * 60, 1), "basis": "expected peak RPS x 60"}
+            estimates["db_queries_per_second_at_peak"] = {
+                "value": round(demand_rps * max(i.db_queries_per_request, 0.0), 2),
+                "basis": f"expected peak RPS x {i.db_queries_per_request:g} queries/request (assumption; measure with query logs/APM)",
+            }
+        else:
+            estimates["db_queries_per_second_at_peak"] = {
+                "value": round(planned_rps * max(i.db_queries_per_request, 0.0), 2),
+                "basis": f"planned RPS x {i.db_queries_per_request:g} queries/request (DAU not supplied; planning estimate)",
+            }
+
+        ws_memory_gb = 0.0
+        if i.websocket_concurrent > 0:
+            ws_memory_gb = i.websocket_concurrent * i.websocket_memory_kb_each / 1024 / 1024
+            estimates["websocket_connections_planned"] = {"value": i.websocket_concurrent, "basis": "supplied expected concurrent persistent connections"}
+            estimates["websocket_memory_required_gb"] = {
+                "value": round(ws_memory_gb, 3),
+                "basis": f"{i.websocket_concurrent} connections x {i.websocket_memory_kb_each:g} KB assumed per connection",
+            }
+            notes.append("WebSocket memory per connection is an assumption (default 20 KB); measure real RSS with your framework and payload sizes.")
+            if ws_memory_gb > i.ram_gb * 0.8:
+                bottlenecks.append(f"WebSocket memory estimate {ws_memory_gb:.2f} GB exceeds 80% of {i.ram_gb:g} GB RAM")
+
+        if i.memory_per_worker_mb is not None:
+            worker_memory_gb = i.app_workers * i.threads_per_worker * i.memory_per_worker_mb / 1024
+            os_overhead_gb = 1.0
+            ram_needed = worker_memory_gb + ws_memory_gb + os_overhead_gb
+            estimates["estimated_ram_required_gb"] = {
+                "value": round(ram_needed, 2),
+                "basis": f"workers x threads x {i.memory_per_worker_mb:g} MB + websocket memory + 1 GB OS/worker overhead (assumption)",
+            }
+            if ram_needed > i.ram_gb:
+                bottlenecks.append(f"Estimated RAM need {ram_needed:.2f} GB exceeds configured {i.ram_gb:g} GB; reduce workers/threads or add memory")
+            saturation_rows.append(
+                {
+                    "resource": "RAM",
+                    "utilisation": ram_needed / max(i.ram_gb, 0.1),
+                    "basis": f"estimated {ram_needed:.2f} GB of {i.ram_gb:g} GB configured",
+                }
+            )
+
+        if i.avg_response_kb > 0 and demand_rps is not None:
+            mbps = demand_rps * i.avg_response_kb * 8 / 1024
+            estimates["network_mbps_required_at_peak"] = {
+                "value": round(mbps, 2),
+                "basis": f"expected peak RPS x {i.avg_response_kb:g} KB average response x 8 / 1024 (payload assumption)",
+            }
+            if i.bandwidth_mbps is not None:
+                if mbps > i.bandwidth_mbps * 0.8:
+                    bottlenecks.append(f"Peak network throughput estimate {mbps:.2f} Mbps approaches/exceeds 80% of {i.bandwidth_mbps:g} Mbps link")
+                saturation_rows.append(
+                    {
+                        "resource": "network bandwidth",
+                        "utilisation": mbps / max(i.bandwidth_mbps, 0.1),
+                        "basis": f"estimated {mbps:.2f} Mbps of {i.bandwidth_mbps:g} Mbps",
+                    }
+                )
+
+        if i.background_jobs_per_day > 0:
+            window = max(i.peak_window_hours, 0.1) * 3600
+            peak_jobs = i.background_jobs_per_day * max(i.job_peak_multiplier, 1.0)
+            arrival_jobs_per_sec = peak_jobs / window
+            avg_job_seconds = max(i.avg_job_seconds, 0.01)
+            efficiency = min(max(i.job_worker_efficiency, 0.05), 1.0)
+            workers_required = max(1, math.ceil(arrival_jobs_per_sec * avg_job_seconds / efficiency))
+            estimates["background_job_arrival_per_second_peak"] = {
+                "value": round(arrival_jobs_per_sec, 4),
+                "basis": f"{i.background_jobs_per_day} jobs/day x peak multiplier {i.job_peak_multiplier:g} / ({i.peak_window_hours:g}h x 3600)",
+            }
+            estimates["background_job_workers_required"] = {
+                "value": workers_required,
+                "basis": f"ceil(arrival rate x {avg_job_seconds:g}s avg job / {efficiency:.2f} worker efficiency)",
+            }
+            estimates["background_job_in_service_at_peak"] = {
+                "value": round(arrival_jobs_per_sec * avg_job_seconds, 2),
+                "basis": "Little's Law in-service job concurrency at expected peak",
+            }
+            if i.job_workers is not None:
+                service_capacity = i.job_workers * efficiency / avg_job_seconds
+                estimates["background_job_throughput_per_second"] = {
+                    "value": round(service_capacity, 4),
+                    "basis": f"{i.job_workers} workers x {efficiency:.2f} efficiency / {avg_job_seconds:g}s avg job",
+                }
+                if service_capacity < arrival_jobs_per_sec:
+                    backlog_per_hour = (arrival_jobs_per_sec - service_capacity) * 3600
+                    estimates["background_queue_backlog_growth_per_hour"] = {
+                        "value": round(backlog_per_hour, 1),
+                        "basis": "(peak arrival rate - worker service throughput) x 3600; queue grows without bound at peak",
+                    }
+                    bottlenecks.append(f"Background queue: {i.job_workers} worker(s) sustain {service_capacity:.3f} jobs/s but peak arrival is {arrival_jobs_per_sec:.3f} jobs/s")
+                    if i.queue_max_depth is not None and backlog_per_hour > i.queue_max_depth:
+                        bottlenecks.append(f"Queue depth may exceed {i.queue_max_depth} within the peak window at current backlog growth")
+                saturation_rows.append(
+                    {
+                        "resource": "background job workers",
+                        "utilisation": arrival_jobs_per_sec / max(service_capacity, 1e-9),
+                        "basis": f"peak arrival {arrival_jobs_per_sec:.4f}/s vs service capacity {service_capacity:.4f}/s",
+                    }
+                )
+                notes.append(f"Background jobs: {i.job_workers} worker(s) configured; estimates need {workers_required} based on stated job duration/efficiency.")
+            else:
+                notes.append(f"Background jobs need approximately {workers_required} worker(s) at peak under stated duration/efficiency assumptions; measure job duration before provisioning.")
+            if i.queue_max_depth is not None:
+                notes.append("Queue depth bounds depend on the broker and producer/autoscaling policy; measure backlog under a realistic peak test.")
+
+        if i.db_query_p95_ms is not None:
+            budget_ms = i.avg_response_seconds * 1000
+            share = i.db_query_p95_ms / max(budget_ms, 0.01)
+            estimates["db_query_p95_share_of_avg_response"] = {
+                "value": f"{share * 100:.1f}%",
+                "basis": f"DB query p95 {i.db_query_p95_ms:g} ms vs avg response budget {budget_ms:g} ms",
+            }
+            if i.db_query_p95_ms > budget_ms:
+                bottlenecks.append(f"Slow query p95 {i.db_query_p95_ms:g} ms exceeds the {budget_ms:g} ms average response budget; index/optimise or cache first")
+
+        resources = []
+        for row in saturation_rows:
+            if row["utilisation"] <= 0:
+                continue
+            resources.append(
+                {
+                    "resource": row["resource"],
+                    "utilisation": round(row["utilisation"], 4),
+                    "utilisation_pct": round(row["utilisation"] * 100, 1),
+                    "basis": row["basis"],
+                }
+            )
+        first_saturated = None
+        if resources:
+            worst = max(resources, key=lambda item: item["utilisation"])
+            first_saturated = worst["resource"] if worst["utilisation"] >= 1.0 else f"{worst['resource']} is the tightest resource (not saturated at planned load)"
+        saturation = {"at": "expected/planned peak demand against configured capacity before safety margin where applicable", "resources": resources, "first_saturated": first_saturated}
+        extra_assumptions = {
+                "background_jobs_per_day": i.background_jobs_per_day,
+                "avg_job_seconds": i.avg_job_seconds,
+                "job_peak_multiplier": i.job_peak_multiplier,
+                "job_worker_efficiency_assumed": i.job_worker_efficiency if i.background_jobs_per_day else None,
+                "websocket_concurrent": i.websocket_concurrent,
+                "websocket_memory_kb_each_assumed": i.websocket_memory_kb_each if i.websocket_concurrent else None,
+                "memory_per_worker_mb": i.memory_per_worker_mb,
+                "os_overhead_gb_assumed": 1.0 if i.memory_per_worker_mb is not None else None,
+                "avg_response_kb": i.avg_response_kb,
+                "db_queries_per_request": i.db_queries_per_request,
+                "db_query_p95_ms": i.db_query_p95_ms,
+            }
+        inputs = {
+            "registered_users": i.registered_users,
+            "daily_active_users": i.daily_active_users,
+            "monthly_active_users": i.monthly_active_users,
+            "requests_per_session": i.requests_per_session,
+            "peak_window_hours": i.peak_window_hours,
+            "peak_factor": i.peak_factor,
+            "avg_response_seconds": i.avg_response_seconds,
+            "app_workers": i.app_workers,
+            "threads_per_worker": i.threads_per_worker,
+            "cpu_cores": i.cpu_cores,
+            "ram_gb": i.ram_gb,
+            "db_max_connections": i.db_max_connections,
+            "measured_rps": i.measured_rps,
+            "measured_p95_ms": i.measured_p95_ms,
+            "safety_margin": i.safety_margin,
+            "background_jobs_per_day": i.background_jobs_per_day,
+            "job_workers": i.job_workers,
+            "websocket_concurrent": i.websocket_concurrent,
+            "bandwidth_mbps": i.bandwidth_mbps,
+        }
         if i.measured_rps is None:
             notes.append("No measured throughput was supplied: numbers are estimates. Run a controlled load test against an isolated environment to raise confidence.")
         assumptions = {
@@ -163,31 +381,17 @@ class CapacityPlanner:
             "safety_margin": i.safety_margin,
             "dau_to_mau_ratio_assumed": 0.2 if i.monthly_active_users is not None and i.daily_active_users is None else None,
             "registered_to_dau_ratio_assumed": 0.1 if i.registered_users is not None and i.daily_active_users is None and i.monthly_active_users is None else None,
+            **extra_assumptions,
         }
         return CapacityEstimate(
             assumptions=assumptions,
-            inputs={
-                "registered_users": i.registered_users,
-                "daily_active_users": i.daily_active_users,
-                "monthly_active_users": i.monthly_active_users,
-                "requests_per_session": i.requests_per_session,
-                "peak_window_hours": i.peak_window_hours,
-                "peak_factor": i.peak_factor,
-                "avg_response_seconds": i.avg_response_seconds,
-                "app_workers": i.app_workers,
-                "threads_per_worker": i.threads_per_worker,
-                "cpu_cores": i.cpu_cores,
-                "ram_gb": i.ram_gb,
-                "db_max_connections": i.db_max_connections,
-                "measured_rps": i.measured_rps,
-                "measured_p95_ms": i.measured_p95_ms,
-                "safety_margin": i.safety_margin,
-            },
+            inputs=inputs,
             estimates=estimates,
             confidence=confidence,
             bottlenecks=bottlenecks,
             validation_status=validation_status,
             notes=notes,
+            saturation=saturation,
         )
 
 

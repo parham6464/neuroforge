@@ -174,6 +174,57 @@ class NeuroForge:
             "radar_markdown": radar["markdown"],
         }
 
+    def cost_estimate(self, prices_path: str | Path, *, workload: Any = None, currency: str | None = None) -> dict[str, Any]:
+        """Estimate tiered infrastructure cost from a user-supplied, dated price catalog."""
+        from .deployment.cost import CostEstimator, PriceCatalog, Workload
+
+        catalog = PriceCatalog.from_file(prices_path)
+        report = CostEstimator().estimate(catalog, workload or Workload(), currency=currency)
+        return {"report": report.to_dict(), "markdown": report.to_markdown()}
+
+    def deployment_strategy(self, context: Any = None) -> dict[str, Any]:
+        """Recommend a proportional deployment topology from explicit constraints/measurements."""
+        from .deployment.strategy import StrategyAdvisor, StrategyContext
+
+        if context is None:
+            ctx = StrategyContext()
+        elif isinstance(context, StrategyContext):
+            ctx = context
+        elif isinstance(context, dict):
+            known = set(StrategyContext.__dataclass_fields__)
+            ctx = StrategyContext(**{k: v for k, v in context.items() if k in known})
+        else:
+            raise ValueError("context must be StrategyContext, a dict or None")
+        result = StrategyAdvisor().recommend(ctx)
+        return {"strategy": result, "markdown": StrategyAdvisor.to_markdown(result)}
+
+    def runbook(self, *, strategy: str = "auto", context: Any = None, project_name: str | None = None) -> dict[str, Any]:
+        """Generate an unexecuted operational runbook grounded in the detected stack and readiness."""
+        from .deployment.runbook import RunbookGenerator
+        from .deployment.strategy import StrategyContext
+
+        if not self.index.is_built():
+            self.index.build()
+        profile = self.architecture_detector.detect(self.index)
+        readiness = DeploymentReadiness().assess(self.root, profile, index=self.index)
+        if context is None:
+            ctx = StrategyContext()
+        elif isinstance(context, StrategyContext):
+            ctx = context
+        elif isinstance(context, dict):
+            known = set(StrategyContext.__dataclass_fields__)
+            ctx = StrategyContext(**{k: v for k, v in context.items() if k in known})
+        else:
+            raise ValueError("context must be StrategyContext, a dict or None")
+        generated = RunbookGenerator().generate(
+            strategy_id=strategy,
+            profile=profile,
+            readiness=readiness,
+            context=ctx,
+            project_name=project_name or self.root.name,
+        )
+        return {"runbook": generated.to_dict(), "markdown": generated.to_markdown()}
+
     def benchmark(self) -> dict[str, Any]:
         harness = BenchmarkHarness(builtin_cases(), repo_root=Path(__file__).resolve().parents[2], memory=self.memory)
         report = harness.run()

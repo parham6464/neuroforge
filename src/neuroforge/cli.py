@@ -390,6 +390,15 @@ def capacity(
     measured_rps: Optional[float] = typer.Option(None, "--measured-rps", help="Measured throughput from a load test (raises confidence to measured)."),
     measured_p95: Optional[float] = typer.Option(None, "--measured-p95", help="Measured p95 latency in ms."),
     concurrency_limit: Optional[int] = typer.Option(None, "--concurrency-limit"),
+    jobs_per_day: int = typer.Option(0, "--jobs-per-day", help="Background jobs per day."),
+    avg_job_seconds: float = typer.Option(2.0, "--avg-job-seconds"),
+    job_workers: Optional[int] = typer.Option(None, "--job-workers"),
+    websockets: int = typer.Option(0, "--websockets", help="Expected concurrent WebSocket connections."),
+    memory_per_worker_mb: Optional[float] = typer.Option(None, "--memory-per-worker-mb"),
+    avg_response_kb: float = typer.Option(0.0, "--avg-response-kb", help="Average response payload in KB (for bandwidth estimates)."),
+    bandwidth_mbps: Optional[float] = typer.Option(None, "--bandwidth-mbps", help="Provisioned network bandwidth in Mbps."),
+    db_queries_per_request: float = typer.Option(1.0, "--db-queries-per-request"),
+    db_query_p95_ms: Optional[float] = typer.Option(None, "--db-query-p95-ms"),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Estimate capacity with explicit assumptions (never a guarantee without a load test)."""
@@ -400,6 +409,9 @@ def capacity(
         peak_window_hours=peak_window_hours, peak_factor=peak_factor, avg_response_seconds=avg_response,
         app_workers=workers, threads_per_worker=threads, cpu_cores=cpu, ram_gb=ram, db_max_connections=db_max_connections,
         measured_rps=measured_rps, measured_p95_ms=measured_p95, concurrency_limit=concurrency_limit,
+        background_jobs_per_day=jobs_per_day, avg_job_seconds=avg_job_seconds, job_workers=job_workers,
+        websocket_concurrent=websockets, memory_per_worker_mb=memory_per_worker_mb, avg_response_kb=avg_response_kb,
+        bandwidth_mbps=bandwidth_mbps, db_queries_per_request=db_queries_per_request, db_query_p95_ms=db_query_p95_ms,
     )
     estimate = CapacityPlanner().estimate(inputs)
     if json_output:
@@ -426,6 +438,135 @@ def deploy_review(
     else:
         typer.echo(data["readiness_markdown"])
         typer.echo(data["radar_markdown"])
+
+
+@app.command("deploy-strategy")
+def deploy_strategy(
+    product: str = typer.Option("internal", "--product", help="Product profile (used as context hint)."),
+    dau: Optional[int] = typer.Option(None, "--dau", help="Expected daily active users."),
+    peak_rps: Optional[float] = typer.Option(None, "--peak-rps"),
+    measured_rps: Optional[float] = typer.Option(None, "--measured-rps"),
+    zero_downtime: bool = typer.Option(False, "--zero-downtime", help="Require zero-downtime deploys."),
+    compliance: bool = typer.Option(False, "--compliance", help="Compliance/data-residency requirements apply."),
+    multi_region: bool = typer.Option(False, "--multi-region"),
+    team_size: int = typer.Option(1, "--team-size"),
+    no_managed: bool = typer.Option(False, "--no-managed", help="Managed services are not allowed."),
+    background_jobs: bool = typer.Option(False, "--background-jobs"),
+    services: int = typer.Option(1, "--services", help="Number of deployable services."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Recommend a proportional deployment topology from stated constraints."""
+    from .deployment.strategy import StrategyAdvisor, StrategyContext
+
+    try:
+        ctx = StrategyContext(
+            product_type=product, expected_dau=dau, peak_rps=peak_rps, measured_rps=measured_rps,
+            zero_downtime_required=zero_downtime, compliance_or_data_residency=compliance,
+            multi_region_required=multi_region, team_size=team_size, managed_services_allowed=not no_managed,
+            has_background_jobs=background_jobs, service_count=services,
+        )
+        result = StrategyAdvisor().recommend(ctx)
+    except (ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(result)
+    else:
+        typer.echo(StrategyAdvisor.to_markdown(result))
+
+
+def _strategy_context_from_flags(
+    *, product: str, dau: Optional[int], peak_rps: Optional[float], zero_downtime: bool, compliance: bool, multi_region: bool, team_size: int
+):
+    from .deployment.strategy import StrategyContext
+
+    return StrategyContext(
+        product_type=product, expected_dau=dau, peak_rps=peak_rps, zero_downtime_required=zero_downtime,
+        compliance_or_data_residency=compliance, multi_region_required=multi_region, team_size=team_size,
+    )
+
+
+@app.command()
+def runbook(
+    strategy: str = typer.Option("auto", "--strategy", help="auto or a strategy id such as separated_app_db, multiple_app_load_balancer, docker_compose, single_vps, managed_paas, orchestration_ha."),
+    product: str = typer.Option("internal", "--product"),
+    dau: Optional[int] = typer.Option(None, "--dau"),
+    peak_rps: Optional[float] = typer.Option(None, "--peak-rps"),
+    zero_downtime: bool = typer.Option(False, "--zero-downtime"),
+    compliance: bool = typer.Option(False, "--compliance"),
+    multi_region: bool = typer.Option(False, "--multi-region"),
+    team_size: int = typer.Option(1, "--team-size"),
+    output: Optional[str] = typer.Option(None, "--output", help="Optional path to write the Markdown runbook."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Generate an operational runbook from the detected stack, readiness and strategy (not executed)."""
+    try:
+        nf = _nf(project)
+        ctx = _strategy_context_from_flags(
+            product=product, dau=dau, peak_rps=peak_rps, zero_downtime=zero_downtime, compliance=compliance,
+            multi_region=multi_region, team_size=team_size,
+        )
+        data = nf.runbook(strategy=strategy, context=ctx)
+        written = ""
+        if output:
+            out_path = Path(output).expanduser().resolve()
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(data["markdown"], encoding="utf-8")
+            written = str(out_path)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    payload = {**data["runbook"], "output_file": written}
+    if json_output:
+        _emit_json(payload)
+    else:
+        typer.echo(data["markdown"])
+        if written:
+            typer.echo(f"Runbook written: {written}")
+
+
+@app.command()
+def cost(
+    prices: str = typer.Option(..., "--prices", help="YAML/JSON price catalog with source and retrieval dates (see examples/pricing.template.yaml)."),
+    dau: Optional[int] = typer.Option(None, "--dau", help="Daily active users."),
+    mau: Optional[int] = typer.Option(None, "--mau", help="Monthly active users."),
+    requests_per_session: float = typer.Option(20.0, "--requests-per-session"),
+    requests_per_month: Optional[float] = typer.Option(None, "--requests-per-month", help="Override monthly request volume."),
+    peak_rps: Optional[float] = typer.Option(None, "--peak-rps"),
+    storage_gb: float = typer.Option(10.0, "--storage-gb"),
+    egress_gb: float = typer.Option(0.0, "--egress-gb", help="Monthly CDN/egress GB (0 = excluded)."),
+    log_gb_per_month: float = typer.Option(1.0, "--log-gb-month"),
+    retention_months: int = typer.Option(3, "--retention-months"),
+    backup_ratio: float = typer.Option(0.5, "--backup-ratio"),
+    backup_copies: int = typer.Option(2, "--backup-copies"),
+    ai_input_tokens: int = typer.Option(0, "--ai-input-tokens", help="Monthly AI input tokens."),
+    ai_output_tokens: int = typer.Option(0, "--ai-output-tokens", help="Monthly AI output tokens."),
+    background_jobs: int = typer.Option(0, "--background-jobs-per-day"),
+    avg_job_seconds: float = typer.Option(2.0, "--avg-job-seconds"),
+    currency: Optional[str] = typer.Option(None, "--currency", help="Target currency; mismatches are reported, never converted."),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Estimate infrastructure cost tiers from a dated user-supplied price catalog (never live quotes)."""
+    from .deployment.cost import CostEstimator, PriceCatalog, Workload
+
+    try:
+        catalog = PriceCatalog.from_file(prices)
+        workload = Workload(
+            daily_active_users=dau, monthly_active_users=mau, requests_per_session=requests_per_session,
+            requests_per_month_override=requests_per_month, peak_rps=peak_rps, storage_gb=storage_gb,
+            egress_gb_per_month=egress_gb, log_gb_per_month=log_gb_per_month, retention_months=retention_months,
+            backup_ratio=backup_ratio, backup_copies=backup_copies, ai_input_tokens_per_month=ai_input_tokens,
+            ai_output_tokens_per_month=ai_output_tokens, background_jobs_per_day=background_jobs, avg_job_seconds=avg_job_seconds,
+        )
+        report = CostEstimator().estimate(catalog, workload, currency=currency)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(report.to_dict())
+    else:
+        typer.echo(report.to_markdown())
 
 
 @app.command()

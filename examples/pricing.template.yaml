@@ -1,0 +1,44 @@
+# Infrastructure price catalog template for `neuroforge cost --prices <file>`.
+#
+# NeuroForge does not ship live provider prices. Fill each unit_price from your
+# own current provider quote or invoice, set the source URL/reference and the
+# retrieval date, then keep the dated file under version control or in your
+# config repository.
+#
+# Rules enforced by the loader:
+#   * unit_price must be a number >= 0 (null placeholders are rejected)
+#   * every price needs a non-empty source and retrieved_at (catalog defaults are inherited)
+#   * no currency conversion is performed; mismatched currencies are reported as unknown
+#
+# Resource keys understood by the estimator:
+#   app_server_small, app_server_medium, app_server_large, load_balancer,
+#   managed_postgres_small, managed_postgres_medium, managed_postgres_ha,
+#   postgres_replica, redis_small, worker_small, monitoring,
+#   object_storage_gb, backup_storage_gb, log_storage_gb, cdn_egress_gb,
+#   ai_input_million_tokens, ai_output_million_tokens
+# Units are labels for humans; quantity basis is shown per line in the report.
+
+currency: USD
+source: "REPLACE: provider pricing page URL or quote reference"
+retrieved_at: "REPLACE: YYYY-MM-DD"
+
+prices:
+  # Example entry shape (replace unit_price and dates with your own quote):
+  # app_server_small:
+  #   label: "2 vCPU / 4 GB app VPS"
+  #   unit: server_month
+  #   unit_price: 0.0
+  #   source: "https://provider.example/pricing"
+  #   retrieved_at: "2026-01-01"
+  #
+  # Leave resources out if you do not want to price them yet; the report will
+  # list them as missing instead of assuming zero cost. Example:
+  #
+  # app_server_small:
+  #   label: "2 vCPU / 4 GB app VPS"
+  #   unit: server_month
+  #   unit_price: 0.0
+  #   source: "https://provider.example/pricing"
+  #   retrieved_at: "2026-01-01"
+  #
+  # Copy from your own quote; the loader rejects null/placeholder prices.
