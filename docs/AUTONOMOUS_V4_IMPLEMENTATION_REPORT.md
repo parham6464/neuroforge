@@ -79,8 +79,15 @@
 - **Real engineering benchmark run** (`benchmark-engineering --config examples/engineering_benchmark.example.json`): NeuroForge arm on the lint snapshot `completed=True`, hidden tests passed, `false_claim=False`, ~15.8s; raw-model and OpenCode-existing-setup arms `NOT_RUN` because no real command templates were configured. Raw result saved under `.neuroforge/reports/benchmark_v4/`; no superiority claim is made.
 - **Real browser** evidence comes from `tests/test_ui_v4.py` (Playwright Chromium audits/journeys/forms, before/after screenshots and rollback).
 - **Real local research control** evidence comes from `tests/test_deepresearch_v4.py` (scripted providers for numerical/saturation/counter/resume/security scenarios); **real subprocess** capability conformance/security/rollback from `tests/test_capabilities_v4.py`; **real HTTP+Node** cross-layer contract from `tests/test_strategies_v4.py`.
-- New v0.4 test modules (13 files): debugging, strategies, capabilities, business, UI (real Playwright), test intelligence, performance/security, domains, deep research, markets, DEO/harness, frontier/global learning, agents/health/delivery/infrastructure/benchmark — **73 new tests passing** in the targeted run.
-- Full regression/ruff/Node/CLI evidence is recorded in the final handover and `.neuroforge/evidence/`.
+- New v0.4 test modules (13 files): **73 new tests passing** in the targeted run and in the final Quality Gate (`PASS`, evidence `.neuroforge/evidence/v0.4-final-feature-gate-pass-6ba613ca828c.json`).
+- **Full regression:** `pytest -o addopts="" -q tests` → **413 passed in 744.29s** (340 v0.3 core + 73 v0.4 tests).
+- **Demo store regression:** `pytest -q examples/demo_store/tests` → **23 passed in 17.25s** (a first run hit a transient localhost connection reset; clean rerun passed).
+- **Lint:** `ruff check src tests examples scripts` → All checks passed (benchmark snapshot excluded as an intentionally defective fixture).
+- **Node/OpenCode plugin:** 15/15 Node tests passed after compact DEO/pending-question updates.
+- **Packaging:** `neuroforge-0.4.0` wheel + sdist built; clean venv `--no-deps` wheel smoke printed `0.4.0` and imported DEO/harness/markets/deepresearch/capabilities/frontier modules.
+- **CLI smoke:** `version` 0.4.0, `agents list` 14 roles, `delivery-plan` debug, `health --json` 14 dimensions.
+- **Quality Gate (targeted v0.4 suite + lint + static scan):** `PASS`, 73 tests passed, lint passed, 3 low/medium static findings, 0 high/critical; saved `.neuroforge/evidence/v0.4-final-feature-gate-pass-6ba613ca828c.json`.
+- Full command list and fresh evidence are in the final handover.
 
 ## 4. Implemented vs partial/blocked (truthful scope)
 **Implemented and tested:** all modules/sections above; real Playwright UI audit/journey/form tests and UI repair rollback; real subprocess capability conformance/security/rollback/reuse; transactional multi-file/cross-layer repairs; real mutation testing on temp copies; market eligibility separation/verified override; DEO mission pause/resume; persistent harness decisions/events/hooks; global knowledge governance/retrieval/research provider; benchmark hidden-test isolation/false claims.

@@ -81,11 +81,13 @@ cd integrations\opencode\neuroforge-plugin; node --test test\tools.test.mjs test
 - Optional: dependency range resolver, isolated subprocess sandbox for third-party adapter plugins, automatic adapter proposals, real LLM-assisted task/provider synthesis under the same validation/review gates.
 - **Real online research** (`research deep ... --online --profile focused --max-queries 14 --max-seconds 45`): `budget_limited`, 14 queries, 119 discovered, 19 unique, 18 inspected, 18 primary, 1 failed retrieval; saved `.neuroforge/reports/research_live_v4.json`. Honest non-completion, not a comprehensive claim.
 - **v0.4 verification commands:**
-  - `.venv\Scripts\python.exe -m ruff check src tests examples scripts`
-  - `.venv\Scripts\python.exe -m pytest -o addopts="" -q tests` (v0.4 adds 73 tests to the 340 v0.3 core tests)
-  - `.venv\Scripts\python.exe -m pytest -o addopts="" -q examples\demo_store\tests`
-  - `cd integrations\opencode\neuroforge-plugin; node --test test\tools.test.mjs test\plugin.test.mjs`
-  - `.venv\Scripts\python.exe -m build --outdir artifacts\tmp\v4-dist` (wheel/sdist 0.4.0 built; clean venv wheel smoke passed)
-  - `.venv\Scripts\python.exe -m neuroforge health --json`, `agents list --json`, `delivery-plan ... --json` smoke passed.
+  - `.venv\Scripts\python.exe -m ruff check src tests examples scripts` → passed
+  - `.venv\Scripts\python.exe -m pytest -o addopts="" -q tests` → **413 passed in 744.29s**
+  - `.venv\Scripts\python.exe -m pytest -o addopts="" -q examples\demo_store\tests` → **23 passed in 17.25s**
+  - `cd integrations\opencode\neuroforge-plugin; node --test test\tools.test.mjs test\plugin.test.mjs` → **15/15**
+  - `.venv\Scripts\python.exe -m build --outdir artifacts\tmp\v4-dist` → wheel/sdist 0.4.0 built; clean venv wheel smoke passed
+  - `.venv\Scripts\python.exe -m neuroforge verify ... --label v0.4-final-feature-gate-pass --json` → **PASS**, 73 feature tests + lint + static scan; evidence `.neuroforge/evidence/v0.4-final-feature-gate-pass-6ba613ca828c.json`
+  - Real benchmark example: `benchmark-engineering --config examples\engineering_benchmark.example.json` → NeuroForge arm hidden tests passed; raw-model/OpenCode arms NOT_RUN honestly.
+  - Real online research smoke saved `.neuroforge/reports/research_live_v4.json` (`budget_limited`, 14 queries, 119 discovered, 19 unique, 18 inspected, 18 primary, 1 failed retrieval).
 - **Interactive example:** `neuroforge improve "Build an online store."` pauses waiting for market questions; answer with `neuroforge harness answer <mission> market.operating_country --answer Germany`, answer customer countries, then `neuroforge resume <mission>`. For OpenCode/MCP use `mission_status` to read pending questions, ask the developer with the host question tool, then call `resume` with `answers`.
 - Not verified live after v0.4 plugin changes: OpenCode V2.6.5 full live validation (run `scripts/live_opencode_plugin_check.py` after reinstall/restart); paid models, real Fadak evaluation, real GeckoView/WordPress/payment/legal checks remain environment/user-approval dependent.
