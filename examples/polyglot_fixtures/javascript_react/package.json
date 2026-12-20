@@ -1,0 +1,1 @@
+{"name":"react-fixture","private":true,"scripts":{"test":"vitest run","lint":"eslint .","build":"vite build"},"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"vite":"^5.4.0","vitest":"^2.0.0","eslint":"^9.0.0"}}

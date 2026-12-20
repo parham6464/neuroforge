@@ -311,7 +311,9 @@ class CodebaseIndex:
             data = path.read_bytes()
         if b"\x00" in data[:2048]:
             return FileAnalysis(path=rel, language="binary", size=len(data), sha256=_sha256(data))
-        text = data.decode("utf-8", errors="replace")
+        # A leading UTF-8 BOM is transport metadata, not source content. Strip it for parsers;
+        # raw bytes/hash remain those of the original file so incremental indexing is unaffected.
+        text = data.decode("utf-8-sig", errors="replace")
         language = detect_language(rel)
         analysis = get_analyzer(language).analyze(text, rel)
         analysis.sha256 = _sha256(data)
