@@ -118,3 +118,7 @@ class IndexNotBuiltError(NeuroForgeError):
 
 class BrowserUnavailableError(NeuroForgeError):
     """Playwright or its browser binaries are not available."""
+
+
+class DatabaseAdapterUnavailable(NeuroForgeError):
+    """Optional PostgreSQL driver or container runtime is not available."""

@@ -225,6 +225,54 @@ class NeuroForge:
         )
         return {"runbook": generated.to_dict(), "markdown": generated.to_markdown()}
 
+    def dependency_scan(self, *, online: bool = False, osv_url: str | None = None) -> dict[str, Any]:
+        """Inventory project dependencies and optionally query OSV.dev for pinned versions."""
+        from .testing.dependencies import OSV_BATCH_URL, DependencyScanner
+
+        report = DependencyScanner(osv_url=osv_url or OSV_BATCH_URL).scan(self.root, online=online)
+        lines = [
+            f"# Dependency Scan — {report.service_status}",
+            "",
+            f"- **Root:** `{report.root}`",
+            f"- **Dependencies:** {report.total_dependencies} total, {report.pinned_dependencies} pinned, {report.unpinned_dependencies} unpinned",
+            f"- **Ecosystems:** {report.ecosystems}",
+            f"- **Online lookup:** {'yes' if report.online else 'no'} — {report.message}",
+        ]
+        if report.findings:
+            lines += ["", "## Findings", "| Severity | Dependency | Advisory | Blocking |", "|---|---|---|---|"]
+            for finding in report.findings:
+                lines.append(f"| {finding.severity} | {finding.title} | {finding.message[:160]} | {'yes' if finding.blocks_completion else 'no'} |")
+        if report.notes:
+            lines += ["", "## Notes", *[f"- {note}" for note in report.notes]]
+        return {"report": report.to_dict(), "markdown": "\n".join(lines) + "\n", "high_or_critical": sum(1 for f in report.findings if f.severity in {"high", "critical"})}
+
+    def contract_test(self, spec_path: str, base_url: str | None = None, *, auth_headers: dict[str, str] | None = None, operation_id: str | None = None) -> dict[str, Any]:
+        """Lint an OpenAPI 3.x spec and optionally run deterministic contract checks against a base URL."""
+        from .testing.contract import OpenApiContractTester
+
+        tester = OpenApiContractTester.load(spec_path)
+        issue_lines = "\n".join(f"- {issue}" for issue in tester.lint()) or "- none"
+        if not base_url:
+            return {
+                "mode": "lint",
+                "spec_source": tester.source,
+                "operations": len(tester.operations),
+                "lint_issues": tester.lint(),
+                "markdown": f"# OpenAPI Contract Lint\n\n- **Spec:** `{tester.source}`  •  **Operations:** {len(tester.operations)}\n\n## Issues\n{issue_lines}\n",
+            }
+        result = tester.run(base_url, auth_headers=auth_headers, operation_id=operation_id)
+        lines = [
+            "# OpenAPI Contract Run",
+            "",
+            f"- **Spec:** `{tester.source}`  •  **Base URL:** {base_url}",
+            f"- **Summary:** {result.summary.get('passed', 0)} passed, {result.summary.get('failed', 0)} failed, {result.summary.get('blocked', 0)} blocked of {result.summary.get('total', 0)} checks",
+            "",
+            "| Check | Result | Actual |",
+            "|---|---|---|",
+            *[f"| {ev.name} | {ev.status.value} | {ev.actual.replace('|', '/')[:180]} |" for ev in result.evidence],
+        ]
+        return {"mode": "run", "run": result.to_dict(), "markdown": "\n".join(lines) + "\n"}
+
     def benchmark(self) -> dict[str, Any]:
         harness = BenchmarkHarness(builtin_cases(), repo_root=Path(__file__).resolve().parents[2], memory=self.memory)
         report = harness.run()

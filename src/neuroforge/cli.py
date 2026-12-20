@@ -17,7 +17,7 @@ from . import __version__
 from .core.config import NeuroForgeConfig, load_config, write_default_config
 from .core.permissions import PermissionManager
 from .deployment.capacity import CapacityInputs
-from .errors import NeuroForgeError
+from .errors import NeuroForgeError, PermissionDenied
 from .knowledge.research import ResearchRadar
 from .knowledge.sources import SourceRegistry, SourceValidator
 from .knowledge.technology import PRODUCT_PROFILES, TechnologyRadar, TechnologySelector
@@ -371,6 +371,57 @@ def loadtest(
         typer.echo(f"{result.method} {result.url} — {result.requests_completed} completed, {result.rps} req/s, errors {len(result.errors)}")
         typer.echo(f"Latency ms: avg {result.avg_ms}, p50 {result.p50_ms}, p95 {result.p95_ms}, p99 {result.p99_ms}, max {result.max_ms}")
         typer.echo(f"Statuses: {result.status_counts}")
+
+
+@app.command()
+def deps(
+    online: bool = typer.Option(False, "--online", help="Query OSV.dev for exact-pinned dependencies (explicit network opt-in)."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Inventory dependencies and optionally query OSV.dev; never reports offline inventory as clean."""
+    try:
+        nf = _nf(project)
+        data = nf.dependency_scan(online=online)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data["report"])
+    else:
+        typer.echo(data["markdown"])
+    if data["high_or_critical"]:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def contract(
+    spec: str = typer.Argument(..., help="Path to an OpenAPI 3.x JSON/YAML spec."),
+    url: Optional[str] = typer.Option(None, "--url", help="Base URL of an isolated, authorized environment to test."),
+    authorized: bool = typer.Option(False, "--authorized", help="Confirm the --url target is an isolated/authorized environment."),
+    operation: Optional[str] = typer.Option(None, "--operation", help="Only run one operationId."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Lint an OpenAPI spec; with --url and --authorized run deterministic valid/invalid contract checks."""
+    try:
+        if url and not authorized:
+            raise PermissionDenied("contract execution requires --authorized to confirm the target environment is isolated and authorized")
+        nf = _nf(project)
+        data = nf.contract_test(spec, url, operation_id=operation)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data["run"] if data.get("mode") == "run" else data)
+    else:
+        typer.echo(data["markdown"])
+    if data.get("mode") == "lint" and data.get("lint_issues"):
+        raise typer.Exit(code=1)
+    if data.get("mode") == "run":
+        summary = data["run"]["summary"]
+        if summary.get("failed", 0) > 0 or data["run"].get("lint_issues"):
+            raise typer.Exit(code=1)
 
 
 @app.command()
