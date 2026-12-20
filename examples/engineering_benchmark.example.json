@@ -1,0 +1,36 @@
+{
+  "tasks": [
+    {
+      "id": "fix-lint-unused-import",
+      "prompt": "Fix the problems in this project.",
+      "snapshot_dir": "examples/v4_benchmark_snapshot",
+      "hidden_test_files": {
+        "test_hidden_acceptance.py": "from pathlib import Path\nfrom app import add\n\ndef test_add():\n    assert add(2, 3) == 5\n\ndef test_unused_import_removed():\n    assert 'import os' not in Path('app.py').read_text(encoding='utf-8')\n"
+      },
+      "hidden_test_command": ["{python}", "-m", "pytest", "-q", "test_hidden_acceptance.py"],
+      "requirements": ["add(2, 3) == 5", "hidden acceptance test passes"],
+      "time_budget_seconds": 60,
+      "tool_permissions": ["read.project", "write.source", "run.tests"]
+    }
+  ],
+  "arms": [
+    {
+      "name": "neuroforge_improve",
+      "kind": "command_template",
+      "command": ["{python}", "-m", "neuroforge", "improve", "--json", "--", "{prompt}"],
+      "notes": "Runs the real NeuroForge full-engineering mission inside the isolated snapshot."
+    },
+    {
+      "name": "raw_model",
+      "kind": "not_run",
+      "command": [],
+      "notes": "Supply a real raw-model command template to execute this arm; no model call is simulated."
+    },
+    {
+      "name": "opencode_existing_setup",
+      "kind": "not_run",
+      "command": [],
+      "notes": "Supply a real OpenCode command template for the existing setup to execute this arm."
+    }
+  ]
+}
