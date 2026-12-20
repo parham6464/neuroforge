@@ -1,0 +1,41 @@
+sources:
+  - name: OpenAI News
+    url: https://openai.com/news/rss.xml
+    category: ai-models
+    tags: [ai, llm, openai, models, agents]
+  - name: Hugging Face Blog
+    url: https://huggingface.co/blog/feed.xml
+    category: ai-models
+    tags: [ai, llm, huggingface, models, transformers, python]
+  - name: GitHub Blog
+    url: https://github.blog/feed/
+    category: coding-tools
+    tags: [github, devtools, ai, security, engineering]
+  - name: GitHub Changelog
+    url: https://github.blog/changelog/feed/
+    category: coding-tools
+    tags: [github, devtools, copilot, ai]
+  - name: arXiv cs.AI
+    url: https://export.arxiv.org/rss/cs.AI
+    category: research
+    tags: [ai, research, agents, llm]
+  - name: Django Weblog
+    url: https://www.djangoproject.com/rss/weblog/
+    category: project-stack
+    tags: [django, python, web, security]
+  - name: Python Insider
+    url: https://blog.python.org/feeds/posts/default?alt=rss
+    category: project-stack
+    tags: [python, django, release]
+  - name: PostgreSQL News
+    url: https://www.postgresql.org/news.rss
+    category: project-stack
+    tags: [postgresql, database, sql]
+  - name: Flutter Blog (Medium mirror)
+    url: https://medium.com/feed/flutter
+    category: project-stack
+    tags: [flutter, dart, mobile, android, ios]
+  - name: web.dev Blog
+    url: https://web.dev/feed.xml
+    category: web
+    tags: [web, performance, seo, javascript, css]

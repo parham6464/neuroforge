@@ -1,0 +1,99 @@
+id: social_community
+title: Social / Community Platform
+title_fa: شبکه اجتماعی و انجمن
+keywords: [social network, community, forum, post, posts, comment, comments, follow, followers, feed, messaging, chat, profile, listings, marketplace, classifieds, discussion]
+keywords_fa: [شبکه اجتماعی, انجمن, فروم, پست, کامنت, نظر, دنبال کردن, فالو, پیام, چت, پروفایل, آگهی, دیوار, گفتگو, اشتراک گذاری]
+roles: [guest, member, moderator, community_admin, system]
+entities: [User, Profile, Follow, Post, Comment, Reaction, Conversation, Message, Report, Notification, Block, MediaAsset]
+lifecycles:
+  - name: report
+    states: [open, triaged, actioned, dismissed]
+    transitions:
+      - {from: open, to: triaged, actors: [moderator], condition: "report reviewed for urgency", side_effects: [assign_moderator, preserve_evidence]}
+      - {from: triaged, to: actioned, actors: [moderator, community_admin], condition: "policy violation confirmed", side_effects: [hide_or_remove_content, notify_reporter, apply_sanction]}
+      - {from: triaged, to: dismissed, actors: [moderator], condition: "no policy violation", side_effects: [notify_reporter]}
+    failure_handling: "Removed content must remain available to moderators for appeals and legal requests without reappearing in public feeds."
+    audit: "Moderation actions record moderator, rule, content version and appeal outcome."
+requirements:
+  - id: soc.content_reporting
+    title: Report/flag flow for posts, comments and profiles with moderation queue
+    title_fa: گزارش تخلف و صف بررسی مدیران
+    category: essential
+    rationale: "User-generated content creates abuse, spam and legal takedown obligations."
+    risk_if_missing: "Harassment and illegal content stay visible and the platform becomes liable."
+    signals: [report, flag, moderation, moderator, abuse]
+  - id: soc.blocking_and_privacy
+    title: Block, mute and visibility controls enforced across feed, search and DMs
+    title_fa: مسدودسازی، بی‌صدا کردن و حریم خصوصی در همه بخش‌ها
+    category: essential
+    rationale: "Safety controls must work consistently, not only on one screen."
+    risk_if_missing: "Blocked users keep interacting through profiles or messages."
+    signals: [block, mute, privacy, visibility, private_account]
+  - id: soc.rate_limiting
+    title: Rate limits and cooldowns on posting, following, commenting and messaging
+    title_fa: محدودیت نرخ در انتشار، دنبال کردن، کامنت و پیام
+    category: essential
+    rationale: "Automated spam and scraping abuse write endpoints."
+    risk_if_missing: "Spam floods, follower-bombing and denial of service."
+    signals: [rate_limit, throttle, cooldown, limit]
+  - id: soc.feed_pagination
+    title: Stable cursor pagination for feeds and comments
+    title_fa: صفحه‌بندی پایدار فید و کامنت‌ها با نشانگر
+    category: expected
+    rationale: "Offset pagination duplicates or skips posts on active feeds."
+    risk_if_missing: "Users see repeated posts and cannot reach old content."
+    signals: [cursor, pagination, feed, next_page, page]
+  - id: soc.notifications
+    title: In-app notifications with unread counts and user preferences
+    title_fa: اعلان‌های درون‌برنامه‌ای با شمارنده و تنظیمات کاربر
+    category: expected
+    rationale: "Social loops depend on timely, non-spammy notifications."
+    risk_if_missing: "Engagement collapses or users disable everything."
+    signals: [notification, unread, notify, preference]
+  - id: soc.account_deletion
+    title: Account deactivation and deletion with data ownership rules
+    title_fa: غیرفعال‌سازی و حذف حساب با حفظ مالکیت داده
+    category: expected
+    rationale: "Users must be able to leave; cascading deletion can break threads."
+    risk_if_missing: "Orphaned data or retained accounts against user requests."
+    signals: [deactivate, delete_account, delete, anonymize]
+  - id: soc.media_upload_safety
+    title: Validate uploaded media type/size, strip active content, serve from isolated storage
+    title_fa: اعتبارسنجی و ایزوله‌سازی فایل‌های آپلودی
+    category: essential
+    rationale: "Aliasing SVG/HTML uploads to the main origin enables stored XSS."
+    risk_if_missing: "Account takeover via malicious uploads."
+    signals: [upload, mime, magic_bytes, image, media, strip_metadata]
+  - id: soc.spam_protection
+    title: Signup/login anti-automation (CAPTCHA, heuristics) when abuse appears
+    title_fa: محافظت ضد ربات در ثبت‌نام و ورود
+    category: optional
+    rationale: "Needed once bots target the platform; adds friction and third-party dependency."
+    risk_if_missing: "Fake accounts flood the community."
+    signals: [captcha, captcha_token, spam, rate_limit]
+  - id: soc.direct_messages
+    title: Direct messaging with conversation membership checks (if messaging is in scope)
+    title_fa: پیام مستقیم با کنترل عضویت گفتگو (در صورت وجود پیام‌رسان)
+    category: assumption
+    rationale: "Chat adds real-time and safety complexity; confirm whether the product includes it."
+    risk_if_missing: "Users expect DMs that do not exist, or a rushed chat leaks messages."
+    signals: [conversation, dm, message, participant, websocket]
+edge_cases:
+  - "A blocked user tries to react to an old comment or open a direct conversation."
+  - "A user deletes a post that has 200 comments and reports."
+  - "A moderator removes content while the author is editing it."
+  - "An upload has a .png extension but HTML content inside."
+security:
+  - "Use an HTML sanitizer allowlist for user markdown and render text, never raw HTML."
+  - "Conversation membership and message ownership must be checked on every fetch, not inferred from ids."
+testing:
+  - "Upload an HTML payload named image.png and assert it is rejected or served as inert content."
+  - "Block a user and verify their comments, mentions and messages are hidden across endpoints."
+  - "Fetch the second feed page while new posts are created and assert no duplicates."
+journeys:
+  - actor: member
+    name: Publish and engage
+    steps: [sign_up, complete_profile, follow_interests, create_post, receive_reactions, report_or_block]
+  - actor: moderator
+    name: Handle reports
+    steps: [review_queue, inspect_content, hide_or_remove, notify_users, record_decision]

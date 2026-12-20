@@ -1,0 +1,100 @@
+id: lms_education
+title: LMS / Online Education
+title_fa: سیستم آموزش آنلاین (LMS)
+keywords: [lms, course, courses, student, students, lesson, quiz, exam, e-learning, elearning, learning platform, academy, classroom, instructor, teacher]
+keywords_fa: [آموزش, آموزشی, دوره, دوره آموزشی, کلاس, دانشجو, دانش آموز, آزمون, درس, مدرس, استاد, امتحان, آکادمی, آموزش آنلاین]
+roles: [guest, student, instructor, teaching_assistant, admin, finance_operator]
+entities: [Course, Section, Lesson, Enrollment, Progress, Quiz, Question, Attempt, Certificate, Payment, Refund]
+lifecycles:
+  - name: enrollment
+    states: [pending_payment, active, expired, completed, refunded, cancelled]
+    transitions:
+      - {from: pending_payment, to: active, actors: [system, student], condition: "payment captured and verified", side_effects: [grant_course_access, send_receipt]}
+      - {from: active, to: completed, actors: [system, student], condition: "all required lessons and final assessment passed", side_effects: [issue_certificate, notify_instructor]}
+      - {from: active, to: refunded, actors: [support_agent, admin], condition: "within refund window and policy", side_effects: [revoke_access, remove_certificate_entitlement, ledger_refund]}
+      - {from: active, to: expired, actors: [system], condition: "course access period ended", side_effects: [revoke_lesson_access, keep_progress_record]}
+    failure_handling: "Revoking a paid enrollment must separate payment state from access; refund failure must not silently remove access without recording a pending reversal."
+    audit: "Grade changes, refunds and instructor overrides are recorded."
+requirements:
+  - id: lms.enrollment_access_control
+    title: Gate lessons and downloads server-side by enrollment entitlement
+    title_fa: کنترل دسترسی دروس بر اساس ثبت‌نام در سرور
+    category: essential
+    rationale: "Course content is the product; hiding links in the UI is not protection."
+    risk_if_missing: "Unpaid users download or stream paid content."
+    signals: [enrollment, access, enrolled, purchase, entitlement]
+  - id: lms.course_authoring
+    title: Structured course sections and lessons with ordering and publish state
+    title_fa: ساختار بخش‌ها و دروس با ترتیب و وضعیت انتشار
+    category: essential
+    rationale: "Learners need stable structure and instructors need drafts."
+    risk_if_missing: "Instructors publish broken or empty chapters."
+    signals: [course, lesson, section, chapter, publish, draft]
+  - id: lms.refund_policy
+    title: Configurable refund window based on lesson progress
+    title_fa: قاعده بازگشت وجه بر اساس میزان پیشرفت دوره
+    category: expected
+    rationale: "Online courses usually limit refunds once a large share is viewed."
+    risk_if_missing: "Learners consume the full course then refund."
+    signals: [refund, policy, progress, window, refunded]
+  - id: lms.progress_tracking
+    title: Per-lesson completion and course progress percentage
+    title_fa: ثبت تکمیل هر درس و درصد پیشرفت دوره
+    category: expected
+    rationale: "Progress drives completion and learner motivation."
+    risk_if_missing: "Students cannot resume and instructors cannot see drop-offs."
+    signals: [progress, completed, completion, last_viewed, percentage]
+  - id: lms.assessments_scoring
+    title: Quizzes/exams with attempt limits, scoring and answer review policy
+    title_fa: آزمون با محدودیت تلاش، نمره‌دهی و نمایش پاسخ‌ها
+    category: expected
+    rationale: "Assessment logic is sensitive to leaks and must be deterministic."
+    risk_if_missing: "Correct answers leak or scores change on retry."
+    signals: [quiz, exam, question, attempt, score, grade]
+  - id: lms.certificate
+    title: Verifiable certificate with unique code and revocation state
+    title_fa: گواهی پایان دوره قابل استعلام با کد یکتا
+    category: optional
+    rationale: "Certificates add value mainly for job-oriented courses."
+    risk_if_missing: "Learners cannot prove completion to employers."
+    signals: [certificate, certificate_code, verify, credential]
+  - id: lms.content_protection
+    title: Signed/expiring media links and abuse controls on download endpoints
+    title_fa: لینک‌های امضاشده و محدودیت دانلود محتوا
+    category: expected
+    rationale: "Even with enrollment checks, shareable direct file URLs leak."
+    risk_if_missing: "Paid videos or PDFs are redistributed."
+    signals: [signed_url, secure_link, watermark, download, expiry]
+  - id: lms.assessment_integrity
+    title: Shuffle questions and time limits where exams are graded
+    title_fa: جابجایی سوالات و محدودیت زمانی در آزمون‌های نمره‌دار
+    category: optional
+    rationale: "Integrity controls depend on the stakes of the assessment."
+    risk_if_missing: "Casual copying between learners."
+    signals: [shuffle, time_limit, proctor, randomize]
+  - id: lms.instructor_payouts
+    title: Instructor revenue share statement and payout ledger
+    title_fa: تسویه سهم مدرس با دفتر مالی
+    category: assumption
+    rationale: "Only needed if external instructors earn revenue."
+    risk_if_missing: "Manual payout errors and instructor disputes."
+    signals: [payout, revenue_share, instructor_earning, commission]
+edge_cases:
+  - "A learner opens a lesson while their enrollment is being refunded."
+  - "A quiz is submitted twice from two tabs."
+  - "An instructor unpublishes a lesson that is inside an active course."
+  - "Refund requested after certificate issued."
+security:
+  - "Verify enrollment and role on media/download routes, not only lesson pages."
+  - "Do not expose correct answers in the page payload when the attempt is in progress."
+testing:
+  - "Request a paid lesson and its media URL as a non-enrolled user; expect denial."
+  - "Submit a quiz twice concurrently and assert one scored attempt."
+  - "Refund an enrollment and verify access is revoked while the payment ledger stays balanced."
+journeys:
+  - actor: student
+    name: Learn and complete
+    steps: [browse_catalog, enroll_and_pay, study_lessons, take_quiz, view_progress, earn_certificate]
+  - actor: instructor
+    name: Publish a course
+    steps: [create_course, add_sections_lessons, upload_media, create_quiz, publish, monitor_students]

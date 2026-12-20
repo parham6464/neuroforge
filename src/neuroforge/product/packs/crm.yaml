@@ -1,0 +1,100 @@
+id: crm
+title: CRM / Customer Management
+title_fa: مدیریت ارتباط با مشتری (CRM)
+keywords: [crm, customer management, lead, leads, sales pipeline, contact management, customer relationship, follow-up, followup, sales representative, opportunity, deal]
+keywords_fa: [مدیریت مشتریان, مشتریان, سرنخ, لید, پیگیری, قیف فروش, ارتباط با مشتری, مدیر فروش, فرصت فروش, مشتری]
+roles: [sales_rep, sales_manager, marketing_user, support_agent, admin, system]
+entities: [Contact, Company, Lead, Opportunity, Pipeline, Stage, Activity, Note, Task, Consent, Attachment]
+lifecycles:
+  - name: lead
+    states: [new, contacted, qualified, unqualified, converted]
+    transitions:
+      - {from: new, to: contacted, actors: [sales_rep], condition: "first outreach logged", side_effects: [set_owner, timestamp]}
+      - {from: contacted, to: qualified, actors: [sales_rep, sales_manager], condition: "budget, authority, need and timing confirmed", side_effects: [create_opportunity_if_enabled]}
+      - {from: contacted, to: unqualified, actors: [sales_rep], condition: "recorded reason", side_effects: [suppress_follow_up_tasks]}
+      - {from: qualified, to: converted, actors: [sales_rep], condition: "deal won or contact/company created", side_effects: [link_records, create_onboarding_task]}
+    failure_handling: "Bulk imports and duplicate leads must be merged or flagged without losing activity history."
+    audit: "Changes to ownership, stage, amounts and consent are logged with author and time."
+requirements:
+  - id: crm.contact_timeline
+    title: Unified interaction timeline (calls, emails, notes, meetings) per contact
+    title_fa: تاریخچه یکپارچه تعاملات هر مشتری
+    category: essential
+    rationale: "A CRM is only useful if the next salesperson sees the full relationship."
+    risk_if_missing: "Customers are contacted twice or forgotten."
+    signals: [activity, timeline, interaction, note, call_log]
+  - id: crm.data_ownership_permissions
+    title: Role-based access and record ownership (rep sees own, manager sees team)
+    title_fa: دسترسی نقش‌محور و مالکیت رکوردها
+    category: essential
+    rationale: "CRM data contains personal and commercial confidential information."
+    risk_if_missing: "Sales reps can export competitors' or each other's books."
+    signals: [role, permission, owner, team, access, assignment]
+  - id: crm.consent_management
+    title: Store consent, opt-out status, source and timestamp for each contact channel
+    title_fa: ثبت رضایت و لغو اشتراک هر کانال ارتباطی
+    category: essential
+    rationale: "Marketing messages without recorded consent violate privacy rules."
+    risk_if_missing: "Unlawful outreach, spam complaints and fines."
+    signals: [consent, opt_out, unsubscribe, do_not_contact, رضایت]
+  - id: crm.lead_assignment
+    title: Lead assignment/round-robin and reassignment with history
+    title_fa: تخصیص و واگذاری سرنخ‌ها با ثبت تاریخچه
+    category: expected
+    rationale: "Unowned leads never get followed up."
+    risk_if_missing: "Leads sit idle and revenue leaks."
+    signals: [assign, assignment, round_robin, owner]
+  - id: crm.follow_up_tasks
+    title: Follow-up tasks and due-date reminders
+    title_fa: وظایف پیگیری با سررسید و یادآوری
+    category: expected
+    rationale: "Pipeline health depends on the next action being scheduled."
+    risk_if_missing: "Deals stall without anyone noticing."
+    signals: [task, follow_up, due_date, remind, پیگیری]
+  - id: crm.pipeline_stages
+    title: Configurable pipeline stages with conversion and forecasting reports
+    title_fa: مراحل قابل تنظیم قیف فروش و گزارش پیش‌بینی
+    category: expected
+    rationale: "Management needs consistent stage semantics to forecast."
+    risk_if_missing: "Reports are untrustworthy and reps maintain private spreadsheets."
+    signals: [pipeline, stage, opportunity, deal, forecast, funnel]
+  - id: crm.duplicate_detection
+    title: Duplicate contact detection and merge preserving history
+    title_fa: شناسایی و ادغام مشتریان تکراری با حفظ تاریخچه
+    category: expected
+    rationale: "Leads arrive from web forms, imports and manual entry with the same phone/email."
+    risk_if_missing: "Fragmented history and duplicate outreach."
+    signals: [duplicate, dedupe, merge, normalize_email, normalize_phone]
+  - id: crm.data_export_audit
+    title: Audited CSV export and erasure process for data-subject requests
+    title_fa: خروجی و حذف داده با ثبت رخداد برای درخواست‌های مشتری
+    category: expected
+    rationale: "Privacy rules grant access and deletion rights."
+    risk_if_missing: "Unable to answer lawful data requests within the deadline."
+    signals: [export, csv, erase, deletion_request, gdpr]
+  - id: crm.email_integration
+    title: Two-way email sync with deduplication (if email is part of the product)
+    title_fa: همگام‌سازی ایمیل دوطرفه (در صورت نیاز محصول)
+    category: optional
+    rationale: "Email sync is valuable but adds OAuth, threading and storage complexity."
+    risk_if_missing: "Users copy-paste email notes manually."
+    signals: [smtp, imap, oauth, email_sync, thread_id]
+edge_cases:
+  - "A contact opts out while a scheduled campaign is queued."
+  - "Two imports create overlapping contacts with different company names."
+  - "A sales rep is deactivated: owned leads need reassignment."
+  - "Deleting a contact must not erase legal/financial records that must be kept."
+security:
+  - "Filter list, report and export queries by ownership/team, not only hide UI buttons."
+  - "Incoming lead forms need spam protection and rate limiting."
+testing:
+  - "Verify a sales rep cannot fetch or export a colleague's contacts by changing ids."
+  - "Import the same contact twice and assert duplicate detection proposes a merge."
+  - "Opt out a contact and verify queued messages are not sent."
+journeys:
+  - actor: sales_rep
+    name: Work a lead to a deal
+    steps: [receive_lead, log_call_or_email, schedule_follow_up, qualify, create_opportunity, move_stages, win_or_lose]
+  - actor: sales_manager
+    name: Weekly forecast
+    steps: [review_pipeline, reassign_stale_leads, check_activity, export_forecast]

@@ -1,0 +1,101 @@
+id: cafe_restaurant
+title: Cafe / Restaurant
+title_fa: کافه و رستوران
+keywords: [cafe, coffee shop, restaurant, menu, food ordering, kitchen, waiter, dine-in, takeaway, bakery, pizzeria, fast food]
+keywords_fa: [کافه, رستوران, منو, غذا, نوشیدنی, آشپزخانه, گارسون, سفارش غذا, بیرون بر, فست فود, قنادی, کافه رستوران]
+roles: [guest, customer, waiter, barista, kitchen_staff, cashier, manager]
+entities: [Category, MenuItem, Modifier, Recipe, Ingredient, Table, Order, OrderLine, KitchenTicket, Shift, Payment]
+lifecycles:
+  - name: dine_in_order
+    states: [draft, placed, confirmed, preparing, ready, served, paid, closed, cancelled]
+    transitions:
+      - {from: placed, to: confirmed, actors: [waiter, cashier], condition: "order reviewed and items available", side_effects: [notify_kitchen, lock_item_availability]}
+      - {from: confirmed, to: preparing, actors: [kitchen_staff, barista], condition: "kitchen accepts ticket", side_effects: [start_ticket_timer]}
+      - {from: preparing, to: ready, actors: [kitchen_staff, barista], condition: "all items prepared", side_effects: [notify_waiter]}
+      - {from: ready, to: served, actors: [waiter], condition: "items delivered to table", side_effects: [record_served_time]}
+      - {from: placed, to: cancelled, actors: [waiter, customer, manager], condition: "before preparation started", side_effects: [release_ingredient_reservation]}
+    failure_handling: "A cancelled or delayed ticket must notify the floor staff and release reserved ingredients."
+    audit: "Voided items and discounts record the staff member and reason."
+requirements:
+  - id: cr.order_lifecycle
+    title: Clear order and kitchen status lifecycle visible to staff
+    title_fa: چرخه وضعیت سفارش و آشپزخانه
+    category: essential
+    rationale: "Floor staff and kitchen must see the same state to avoid lost or duplicated orders."
+    risk_if_missing: "Orders are missed, repeated or served cold."
+    signals: [status, preparing, ready, served, kitchen, وضعیت]
+  - id: cr.item_availability
+    title: Mark items unavailable in real time across menu and ordering
+    title_fa: ناموجود شدن لحظه‌ای آیتم در منو و سفارش
+    category: essential
+    rationale: "A printed or cached digital menu keeps selling sold-out items."
+    risk_if_missing: "Staff must reject orders after they were paid."
+    signals: [available, sold_out, unavailable, ناموجود]
+  - id: cr.recipe_stock_deduction
+    title: Deduct ingredients through recipes when items are sold
+    title_fa: کسر مواد اولیه بر اساس دستور پخت
+    category: expected
+    rationale: "Cafes manage pastries, coffee beans and milk at ingredient level."
+    risk_if_missing: "Ingredient stock and food-cost reports are wrong."
+    signals: [recipe, ingredient, deduct, consumption, دستور پخت]
+  - id: cr.order_cancellation
+    title: Cancel or void an order with reason and payment adjustment
+    title_fa: لغو یا باطل کردن سفارش با ثبت دلیل
+    category: expected
+    rationale: "Mistaken orders and customer changes happen every shift."
+    risk_if_missing: "Cashiers edit totals manually and reports drift."
+    signals: [cancel, void, لغو]
+  - id: cr.price_and_cost_history
+    title: Keep price and recipe cost history for margin tracking
+    title_fa: تاریخچه قیمت و بهای تمام‌شده
+    category: expected
+    rationale: "Ingredient prices rise while menu prices stay fixed unless history is tracked."
+    risk_if_missing: "Margins silently shrink."
+    signals: [price, cost, margin, pricing]
+  - id: cr.shift_cash_settlement
+    title: Open/close shifts, record cash counted and settlement differences
+    title_fa: تسویه صندوق در شروع و پایان شیفت
+    category: expected
+    rationale: "Cash handling must be reconcilable per cashier and shift."
+    risk_if_missing: "Cash shortages cannot be traced to a shift."
+    signals: [shift, settlement, cash, float, تسویه]
+  - id: cr.table_qr_menu
+    title: Table-specific QR menu with ordering or call-waiter action
+    title_fa: منوی QR اختصاصی هر میز
+    category: optional
+    rationale: "Reduces waiter trips and helps guests see current availability."
+    risk_if_missing: "Guests rely on paper menus that go out of date."
+    signals: [qr, table, menu_token, میز]
+  - id: cr.allergen_information
+    title: Allergen and modifier information per menu item
+    title_fa: اطلاعات آلرژن و افزودنی‌های هر آیتم
+    category: expected
+    rationale: "Food allergies are a safety issue and guests ask staff repeatedly."
+    risk_if_missing: "Staff give inconsistent answers with health risk."
+    signals: [allergen, modifier, allergy, آلرژن]
+  - id: cr.waste_and_inventory_count
+    title: Record waste and periodic stock counts
+    title_fa: ثبت دورریز و انبارگردانی دوره‌ای
+    category: optional
+    rationale: "Recipe deduction only explains expected usage; waste explains the difference."
+    risk_if_missing: "Inventory variance has no explanation."
+    signals: [waste, count, inventory_count, دورریز]
+edge_cases:
+  - "Two waiters add the same last slice of cake at once."
+  - "Guest changes order after the kitchen started preparing it."
+  - "Ingredient price changes mid-day; existing recipes keep their stored cost until recalculated."
+  - "Cashier closes a shift while a table is still open."
+security:
+  - "Discount and void actions must require a staff role and be logged."
+  - "QR table tokens must not allow one table to see or modify another table's order."
+testing:
+  - "Place an order containing a recipe-linked item and verify both order total and ingredient deduction."
+  - "Mark an item sold out and verify the customer UI cannot order it."
+  - "Void a paid item and confirm the shift totals and audit log update."
+journeys:
+  - actor: guest
+    name: Dine-in order
+    steps: [scan_or_browse_menu, choose_items, add_to_table_order, kitchen_prepares, receive_delivery, pay_bill]
+  - actor: manager
+    name: End of day
+    steps: [close_shift, reconcile_cash, review_sales_and_cost_report, review_stock_variance]

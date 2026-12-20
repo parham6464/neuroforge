@@ -1,0 +1,119 @@
+id: ecommerce
+title: E-commerce / Online Store
+title_fa: فروشگاه اینترنتی
+keywords: [ecommerce, e-commerce, online store, store, storefront, e-shop, shop, cart, checkout, product catalog, catalog, retail, order management, product management]
+keywords_fa: [فروشگاه, فروشگاهی, سبد خرید, سبدخرید, محصول, محصولات, کالا, سفارش, خرید آنلاین, مرجوعی, پنل فروشگاه]
+roles: [customer, seller, store_admin, support_agent]
+entities: [Product, ProductVariant, Category, Cart, CartItem, Order, OrderItem, Payment, Refund, InventoryItem, Shipment, Customer]
+lifecycles:
+  - name: order
+    states: [pending, confirmed, processing, shipped, delivered, cancelled, returned]
+    transitions:
+      - {from: pending, to: confirmed, actors: [customer, store_admin, system], condition: "payment captured or cash-on-delivery approved", side_effects: [reserve_stock, create_payment_record, notify_customer]}
+      - {from: confirmed, to: processing, actors: [store_admin, seller], condition: "items picked and ready for fulfilment", side_effects: [audit_status_change]}
+      - {from: processing, to: shipped, actors: [store_admin, seller], condition: "shipment handed to carrier with tracking reference", side_effects: [decrement_stock, notify_customer, create_shipment]}
+      - {from: shipped, to: delivered, actors: [customer, system, store_admin], condition: "delivery confirmed by customer or carrier", side_effects: [close_order, record_delivery_time]}
+      - {from: pending, to: cancelled, actors: [customer, store_admin], condition: "order not shipped yet", side_effects: [release_stock, refund_if_paid, notify_customer]}
+      - {from: delivered, to: returned, actors: [store_admin, support_agent], condition: "return request accepted within policy window", side_effects: [restock_or_write_off, create_refund_task, audit]}
+    failure_handling: "A failed or duplicate payment callback must not create a second order or a second paid state; resolve by transaction reference and reconcile asynchronously."
+    audit: "Every order status change records actor, timestamp, previous state and reason."
+  - name: payment
+    states: [created, pending, authorized, captured, failed, refunded, partially_refunded]
+    transitions:
+      - {from: created, to: pending, actors: [customer, system], condition: "checkout submitted", side_effects: [create_gateway_session]}
+      - {from: pending, to: captured, actors: [system, gateway_callback], condition: "gateway verification succeeds and amount matches", side_effects: [mark_order_paid, emit_payment_captured]}
+      - {from: pending, to: failed, actors: [system, customer], condition: "gateway declines, times out or verification fails", side_effects: [keep_order_pending_or_cancel, notify_customer]}
+      - {from: captured, to: refunded, actors: [store_admin, support_agent], condition: "approved refund for full amount", side_effects: [gateway_refund, ledger_reversal, notify_customer]}
+    failure_handling: "Network failure after the user pays is ambiguous. Never mark unpaid without verifying with the gateway; use idempotency keys on verify and refund calls."
+requirements:
+  - id: ec.payment_failure_recovery
+    title: Recover from failed, cancelled or abandoned payment callbacks
+    title_fa: بازیابی از پرداخت ناموفق یا بازگشت بدون تایید
+    category: essential
+    rationale: "Users often close the gateway page or the callback is lost while the money was captured."
+    risk_if_missing: "Orders are lost while money is taken, or unpaid orders are treated as paid."
+    signals: [payment, callback, verify, gateway, پرداخت, درگاه]
+  - id: ec.duplicate_payment_prevention
+    title: Prevent duplicate payment processing and double fulfilment
+    title_fa: جلوگیری از پردازش تکراری پرداخت
+    category: essential
+    rationale: "Gateways retry callbacks and users double-click pay buttons."
+    risk_if_missing: "Double shipments, duplicate revenue and manual reconciliation work."
+    signals: [idempotency, idempotent, duplicate, transaction_id, reference_id, رفرنس, تراکنش تکراری]
+  - id: ec.inventory_integrity
+    title: Keep stock consistent during concurrent orders and cancellations
+    title_fa: حفظ صحت موجودی در سفارش و لغو هم‌زمان
+    category: essential
+    rationale: "Stock decremented at the wrong time oversells products or leaks reserved units."
+    risk_if_missing: "Overselling, negative stock and lost sales."
+    signals: [stock, inventory, quantity, available, موجودی]
+  - id: ec.order_cancellation
+    title: Allow cancellation before shipment with stock release and refund
+    title_fa: امکان لغو سفارش پیش از ارسال با آزادسازی موجودی
+    category: expected
+    rationale: "Customers change their mind and support staff need a safe path."
+    risk_if_missing: "Support has to edit the database manually."
+    signals: [cancel, cancelled, cancellation, لغو]
+  - id: ec.refund_return
+    title: Return and refund workflow with reason and approval history
+    title_fa: فرآیند مرجوعی و بازگشت وجه
+    category: expected
+    rationale: "Returns are a normal part of online retail and must leave an audit trail."
+    risk_if_missing: "Financial discrepancies and unresolved customer complaints."
+    signals: [refund, return, مرجوعی, بازگشت وجه]
+  - id: ec.order_audit_history
+    title: Immutable order/payment status history with actor and reason
+    title_fa: تاریخچه تغییر وضعیت سفارش و پرداخت
+    category: essential
+    rationale: "Disputes require knowing who changed what and why."
+    risk_if_missing: "Disputes and erroneous admin edits cannot be investigated."
+    signals: [audit, history, status_history, order_event, تاریخچه]
+  - id: ec.admin_permissions
+    title: Role-based admin permissions and protected staff actions
+    title_fa: مجوزهای نقش‌محور مدیران فروشگاه
+    category: essential
+    rationale: "Order, price and refund actions are sensitive and must not be available to every user."
+    risk_if_missing: "Customers or low-privilege staff can modify orders or prices."
+    signals: [permission, role, staff, superuser, دسترسی]
+  - id: ec.customer_support_ticket
+    title: Customer support tickets linked to orders
+    title_fa: سیستم تیکت پشتیبانی متصل به سفارش
+    category: optional
+    rationale: "Support requests need a trackable home once volume grows."
+    risk_if_missing: "Support happens over scattered channels without history."
+    signals: [ticket, support_case, پشتیبانی]
+  - id: ec.shipment_tracking
+    title: Shipment record with tracking code and delivery status
+    title_fa: ثبت مرسوله با کد رهگیری و وضعیت تحویل
+    category: expected
+    rationale: "Customers expect to know when an order ships."
+    risk_if_missing: "Repeated 'where is my order' contacts."
+    signals: [shipment, shipping, tracking, carrier, رهگیری]
+  - id: ec.product_variant_stock
+    title: Track price and stock per variant, not only per parent product
+    title_fa: قیمت و موجودی جدا برای هر تنوع محصول
+    category: expected
+    rationale: "Size/colour variants sell out independently."
+    risk_if_missing: "Orders accepted for unavailable variants."
+    signals: [variant, sku, size, color, تنوع]
+edge_cases:
+  - "Two customers buy the last unit at the same moment."
+  - "Gateway callback arrives twice, or arrives before the browser return."
+  - "Admin cancels an order that already shipped."
+  - "Refund is requested for an order paid with multiple payment attempts."
+  - "Product price changes between add-to-cart and checkout."
+security:
+  - "Never trust prices or totals from the client; recompute from the server-side cart."
+  - "Check object ownership on every order/customer endpoint (IDOR/BOLA)."
+  - "Verify gateway callback signatures and amount/order binding."
+testing:
+  - "Create a real order through the API/UI, then verify persisted order lines, totals and stock."
+  - "Replay the same payment callback twice and assert only one payment is captured."
+  - "Place two concurrent orders for limited stock and assert inventory never goes negative."
+journeys:
+  - actor: customer
+    name: Purchase
+    steps: [browse_products, add_to_cart, checkout, pay, receive_confirmation, track_delivery]
+  - actor: store_admin
+    name: Order operations
+    steps: [login, review_orders, confirm_or_cancel, follow_payment, issue_refund, review_audit_history]

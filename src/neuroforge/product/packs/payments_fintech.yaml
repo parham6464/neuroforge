@@ -1,0 +1,107 @@
+id: payments_fintech
+title: Payments / Fintech
+title_fa: پرداخت و فناوری مالی
+keywords: [payment, payments, gateway, wallet, transaction, ledger, refund, accounting, invoice, billing, bank, fintech, payout, settlement, double entry]
+keywords_fa: [پرداخت, درگاه, کیف پول, تراکنش, حسابداری, فاکتور, مالی, بانک, تسویه, واریز, برداشت, صورتحساب]
+roles: [customer, merchant, finance_operator, support_agent, auditor, system]
+entities: [Account, Wallet, LedgerEntry, Transaction, PaymentIntent, Refund, Invoice, Settlement, Payout, AuditEvent]
+lifecycles:
+  - name: payment_intent
+    states: [created, requires_action, processing, succeeded, failed, cancelled]
+    transitions:
+      - {from: created, to: requires_action, actors: [customer, system], condition: "payment method needs gateway confirmation", side_effects: [call_gateway]}
+      - {from: processing, to: succeeded, actors: [gateway_callback, system], condition: "signature valid, amount and currency match, not already finalised", side_effects: [post_ledger_entries, emit_payment_succeeded]}
+      - {from: processing, to: failed, actors: [gateway_callback, system], condition: "gateway reports decline or expiry", side_effects: [mark_failed, notify_customer]}
+    failure_handling: "Callbacks are retried, arrive out of order and may be duplicated. Persist raw event ids and enforce one final transition per transaction."
+    audit: "Ledger entries are append-only; corrections are new reversing entries."
+  - name: refund
+    states: [requested, approved, processing, completed, rejected, failed]
+    transitions:
+      - {from: requested, to: approved, actors: [support_agent, finance_operator], condition: "within policy and transaction is settled", side_effects: [record_approver, reserve_amount]}
+      - {from: approved, to: completed, actors: [system, gateway_callback], condition: "gateway confirms refund", side_effects: [post_reversing_ledger_entries, notify_customer]}
+    failure_handling: "A failed refund remains visible and retryable; it never silently disappears."
+requirements:
+  - id: fin.double_entry_ledger
+    title: Append-only double-entry ledger for every money movement
+    title_fa: دفتر کل دوبل برای هر جابجایی پول
+    category: essential
+    rationale: "Balances must always be explainable from entries, not mutated in place."
+    risk_if_missing: "Money appears or disappears and audits fail."
+    signals: [ledger, debit, credit, entry, double_entry, دفتر]
+  - id: fin.idempotent_operations
+    title: Idempotent payment, refund and payout operations
+    title_fa: عملیات پرداخت و بازگشت وجه تکرارناپذیر
+    category: essential
+    rationale: "Clients retry on timeouts and gateways deliver duplicate webhooks."
+    risk_if_missing: "Double charges and double payouts."
+    signals: [idempotency, idempotent, unique_reference, transaction_id, duplicate]
+  - id: fin.webhook_signature
+    title: Verify webhook signatures, timestamp and amount before changing state
+    title_fa: بررسی امضا و مبلغ وب‌هوک پیش از تغییر وضعیت
+    category: essential
+    rationale: "Callbacks come from the public internet and can be forged or replayed."
+    risk_if_missing: "Attackers can mark unpaid transactions as paid."
+    signals: [signature, hmac, webhook, verify, امضا]
+  - id: fin.refund_and_reversal
+    title: Controlled refunds and reversals including partial refunds
+    title_fa: بازگشت وجه و اصلاح تراکنش به‌صورت کنترل‌شده
+    category: essential
+    rationale: "Refunds are financial operations requiring approval limits and history."
+    risk_if_missing: "Over-refunding and untraceable manual corrections."
+    signals: [refund, reversal, reverse, partial_refund, بازگشت وجه]
+  - id: fin.audit_trail
+    title: Tamper-evident audit trail for admin and financial actions
+    title_fa: ردپای ممیزی تغییرناپذیر اقدامات مالی و مدیریتی
+    category: essential
+    rationale: "Finance actions require accountability."
+    risk_if_missing: "Fraud or mistakes cannot be attributed."
+    signals: [audit, immutable, trail, history, log]
+  - id: fin.failed_payment_recovery
+    title: Reconcile pending or unknown transactions against the gateway
+    title_fa: تطبیق تراکنش‌های معلق با درگاه
+    category: essential
+    rationale: "Timeout after sending a request leaves the true outcome unknown."
+    risk_if_missing: "Ledger diverges from the bank or gateway."
+    signals: [pending, retry, reconcile, callback, recovery]
+  - id: fin.reconciliation
+    title: Settlement reconciliation reports with discrepancy workflow
+    title_fa: گزارش تطبیق تسویه و رسیدگی به مغایرت‌ها
+    category: expected
+    rationale: "Operators need to compare internal ledger with gateway/bank statements."
+    risk_if_missing: "Discrepancies are found months later."
+    signals: [reconcile, reconciliation, settlement, mismatch, مغایرت]
+  - id: fin.amount_validation
+    title: Server-side amount, currency and negative-value validation
+    title_fa: اعتبارسنجی مبلغ و ارز در سمت سرور
+    category: essential
+    rationale: "Client-provided amounts are untrusted input."
+    risk_if_missing: "Paying less than the required amount."
+    signals: [amount, currency, minor_unit, validate, مبلغ]
+  - id: fin.kyc_aml
+    title: Identity verification and anti-money-laundering checks if regulated
+    title_fa: احراز هویت و قوانین مبارزه با پول‌شویی در صورت الزام
+    category: assumption
+    rationale: "Whether KYC/AML is required depends on the jurisdiction and product."
+    risk_if_missing: "Regulatory non-compliance if the product falls under financial regulation."
+    signals: [kyc, aml, identity_verification, احراز هویت]
+edge_cases:
+  - "A refund is submitted twice by two operators at the same time."
+  - "Webhooks arrive out of order: refund before capture."
+  - "Amount and currency differ from the original payment."
+  - "Currency has different minor-unit exponents (2 vs 0 vs 3 decimals)."
+  - "User closes the browser after paying but before returning to the site."
+security:
+  - "Store money as integer minor units or validated decimals; never floats."
+  - "Separate who can request a refund from who can approve large refunds, and enforce server-side."
+  - "Never log full card numbers, API keys or webhook secrets."
+testing:
+  - "Assert sum of debits equals sum of credits after a mixed sequence of captures and refunds."
+  - "Replay an out-of-order webhook and verify final state and idempotent response."
+  - "Attempt to refund above the captured amount and expect rejection with no ledger change."
+journeys:
+  - actor: customer
+    name: Pay and get refunded
+    steps: [initiate_payment, confirm_at_gateway, see_success, request_refund, receive_funds]
+  - actor: finance_operator
+    name: Daily settlement
+    steps: [review_pending, reconcile_with_gateway, resolve_discrepancies, export_report]

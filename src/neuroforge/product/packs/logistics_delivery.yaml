@@ -1,0 +1,94 @@
+id: logistics_delivery
+title: Logistics / Delivery
+title_fa: لجستیک و ارسال
+keywords: [logistics, delivery, courier, couriers, shipment, shipping, tracking, fleet, driver, drivers, dispatch, warehouse, parcel, last-mile, route]
+keywords_fa: [لجستیک, ارسال, پیک, رهگیری, انبار, راننده, مسیر, تحویل, مرسوله, باربری, ارسال سفارش, آخرین مایل]
+roles: [customer, dispatcher, driver, warehouse_operator, support_agent, finance_operator]
+entities: [Shipment, Package, Order, DeliveryAssignment, Driver, Vehicle, RouteStop, DeliveryAttempt, ProofOfDelivery, CodCollection]
+lifecycles:
+  - name: delivery
+    states: [created, assigned, picked_up, in_transit, out_for_delivery, delivered, failed_attempt, returning, returned]
+    transitions:
+      - {from: created, to: assigned, actors: [dispatcher, system], condition: "available driver and vehicle capacity", side_effects: [notify_driver, add_route_stop]}
+      - {from: assigned, to: picked_up, actors: [driver, warehouse_operator], condition: "parcel scanned at pickup", side_effects: [record_pickup_time, record_handler]}
+      - {from: in_transit, to: out_for_delivery, actors: [driver, dispatcher], condition: "driver starts delivery run", side_effects: [start_eta_tracking]}
+      - {from: out_for_delivery, to: delivered, actors: [driver], condition: "recipient accepts and proof recorded", side_effects: [store_proof, capture_cod_if_required, notify_customer, settle_driver_run]}
+      - {from: out_for_delivery, to: failed_attempt, actors: [driver], condition: "recipient unavailable or address wrong with reason code", side_effects: [schedule_retry, notify_customer, keep_parcel_chain]}
+    failure_handling: "A lost scan or lost network must not erase the last known state. Offline driver updates need idempotent sync with timestamps and conflicts flagged for the dispatcher."
+    audit: "Custody of a parcel changes only through scan/assignment events that record who, where and when."
+requirements:
+  - id: log.delivery_status_tracking
+    title: Customer-visible tracking timeline with defined delivery states
+    title_fa: خط زمانی رهگیری مرسوله برای مشتری
+    category: essential
+    rationale: "Tracking questions are the biggest support cost in delivery."
+    risk_if_missing: "High call volume and trust loss."
+    signals: [status, tracking, timeline, shipment, delivered]
+  - id: log.delivery_proof
+    title: Proof of delivery (OTP, signature or photo) bound to the stop
+    title_fa: ثبت مدرک تحویل (کد، امضا یا عکس) متصل به مرسوله
+    category: essential
+    rationale: "Disputes about delivered/not-delivered need evidence."
+    risk_if_missing: "Drivers cannot prove handoff and fraud rises."
+    signals: [proof, otp, signature, photo, pod]
+  - id: log.driver_assignment
+    title: Driver/vehicle assignment respecting active load and shift
+    title_fa: تخصیص راننده و وسیله نقلیه با در نظر گرفتن ظرفیت و شیفت
+    category: essential
+    rationale: "Overloading one driver creates delays and safety risks."
+    risk_if_missing: "Unfair dispatch, late deliveries and safety incidents."
+    signals: [driver, assign, assignment, vehicle, shift, capacity]
+  - id: log.failed_attempt_handling
+    title: Coded failed-attempt reasons with retry scheduling
+    title_fa: ثبت دلیل ناموفق بودن تحویل و زمان‌بندی تلاش بعدی
+    category: essential
+    rationale: "Failed deliveries need a next action, not a dead-end status."
+    risk_if_missing: "Parcels sit at the depot indefinitely."
+    signals: [attempt, failed, reason_code, retry, reschedule]
+  - id: log.location_history
+    title: Timestamped driver/parcel location updates with throttling
+    title_fa: ثبت موقعیت با زمان و محدودسازی نرخ
+    category: expected
+    rationale: "ETA and disputes depend on accurate breadcrumbs."
+    risk_if_missing: "No evidence of route or delay cause."
+    signals: [location, latitude, longitude, lat, lng, geofence]
+  - id: log.route_optimization
+    title: Route ordering and ETA computation with re-optimization
+    title_fa: مسیریابی و محاسبه زمان رسیدن
+    category: optional
+    rationale: "Optimization adds value with enough stops per run but needs map data."
+    risk_if_missing: "Manual sequencing, higher fuel cost."
+    signals: [route, optimize, eta, distance, sequence]
+  - id: log.cod_collection
+    title: Cash-on-delivery collection recorded and reconciled with driver settlement
+    title_fa: ثبت وجه نقد در محل و تسویه با پیک
+    category: expected
+    rationale: "COD moves cash outside the system unless explicitly tracked."
+    risk_if_missing: "Driver cash shortages cannot be traced."
+    signals: [cod, cash, collect, settlement, reconcile]
+  - id: log.offline_driver_sync
+    title: Offline-first driver status updates with idempotent sync
+    title_fa: همگام‌سازی آفلاین وضعیت‌های پیک
+    category: expected
+    rationale: "Drivers work in basements, elevators and low-coverage streets."
+    risk_if_missing: "Scans are lost or replayed twice."
+    signals: [offline, sync, queue, idempotency, client_event_id]
+edge_cases:
+  - "Driver's phone goes offline mid-delivery and reconnects after two hours."
+  - "Same parcel appears in two delivery runs after dispatcher reassigns."
+  - "Customer refuses COD at the door after the driver already collected elsewhere."
+  - "Vehicle capacity is exceeded after a late large parcel is added."
+security:
+  - "Verify parcel ownership before showing full tracking details/address to a phone number or tracking code."
+  - "Driver location and customer address are personal data; restrict dashboards and logs accordingly."
+testing:
+  - "Replay an offline sync batch twice and assert delivery appears once."
+  - "Attempt to record proof for a parcel assigned to another driver; expect denial."
+  - "Settle a COD run and assert collected cash equals delivered COD orders minus failed attempts."
+journeys:
+  - actor: customer
+    name: Receive a parcel
+    steps: [place_order, see_assignment, track_in_transit, receive_at_door, confirm_or_complain]
+  - actor: dispatcher
+    name: Dispatch morning run
+    steps: [review_pending_parcels, assign_drivers, handle_failed_attempts, monitor_live_board]

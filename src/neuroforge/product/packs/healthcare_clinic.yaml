@@ -1,0 +1,92 @@
+id: healthcare_clinic
+title: Clinic / Healthcare
+title_fa: کلینیک و سلامت
+keywords: [clinic, patient, patients, doctor, doctors, medical, health, prescription, dental, dentistry, physiotherapy, physiotherapist, healthcare, ehr, medical record, appointment]
+keywords_fa: [کلینیک, بیمار, پزشک, دکتر, مطب, سلامت, درمان, نسخه, دندانپزشکی, فیزیوتراپی, ویزیت, پرونده پزشکی, سلامت الکترونیک]
+roles: [patient, receptionist, doctor, nurse, clinic_manager, system]
+entities: [Patient, Practitioner, Appointment, MedicalRecord, Encounter, Prescription, PrescriptionItem, ConsentForm, Invoice, AuditEvent]
+lifecycles:
+  - name: appointment
+    states: [scheduled, confirmed, arrived, in_consultation, completed, cancelled, no_show]
+    transitions:
+      - {from: scheduled, to: confirmed, actors: [patient, receptionist], condition: "patient confirms attendance", side_effects: [send_reminder]}
+      - {from: confirmed, to: arrived, actors: [receptionist], condition: "patient checked in at reception", side_effects: [mark_waiting, notify_practitioner]}
+      - {from: in_consultation, to: completed, actors: [doctor], condition: "clinical note signed", side_effects: [lock_note, create_invoice_if_needed, schedule_follow_up]}
+    failure_handling: "A completed encounter must keep its signed clinical note immutable; corrections become addenda with author and time."
+    audit: "Every read or change of a medical record records user, role, patient, time and reason where required."
+requirements:
+  - id: health.medical_record_access_control
+    title: Need-to-know access to medical records with per-role permissions
+    title_fa: کنترل دسترسی نقش‌محور به پرونده پزشکی
+    category: essential
+    rationale: "Medical records are among the most sensitive personal data."
+    risk_if_missing: "Staff or attackers can read or alter patient records unlawfully."
+    signals: [permission, role, access, practitioner, patient, record]
+  - id: health.audit_trail
+    title: Audit log for every view and edit of clinical data
+    title_fa: ثبت رخداد مشاهده و ویرایش داده بالینی
+    category: essential
+    rationale: "Accountability and breach investigation require access logs."
+    risk_if_missing: "Snooping by staff cannot be detected."
+    signals: [audit, access_log, trail, history, log]
+  - id: health.medical_record_versioning
+    title: Versioned clinical notes and addenda instead of silent overwrites
+    title_fa: نسخه‌بندی یادداشت بالینی و اصلاحیه به‌جای بازنویسی
+    category: essential
+    rationale: "Clinical documentation has legal weight."
+    risk_if_missing: "Original observations are lost and notes are disputed."
+    signals: [version, addendum, signed, locked, immutable, record]
+  - id: health.patient_confidentiality
+    title: Encrypt sensitive data and exclude it from logs, exports and analytics
+    title_fa: رمزنگاری داده حساس و حذف آن از لاگ و خروجی‌ها
+    category: essential
+    rationale: "Diagnosis, phone and national ids leak easily through debug logs or error trackers."
+    risk_if_missing: "Data breach and regulatory penalties."
+    signals: [encrypt, redact, pii, sensitive, masked]
+  - id: health.prescription_safety
+    title: Structured prescriptions with dose, allergies and interaction warnings where applicable
+    title_fa: نسخه ساختاریافته با دوز، حساسیت و هشدار تداخل دارویی
+    category: expected
+    rationale: "Free-text prescriptions are error-prone and cannot be checked."
+    risk_if_missing: "Medication errors and unsafe repeats."
+    signals: [prescription, medicine, drug, dose, allergy, interaction]
+  - id: health.patient_consent
+    title: Versioned consent and privacy forms before treatment
+    title_fa: فرم رضایت و حریم خصوصی نسخه‌دار پیش از درمان
+    category: expected
+    rationale: "Clinics must demonstrate which consent version a patient accepted."
+    risk_if_missing: "Disputes over treatment consent."
+    signals: [consent, form, signature, privacy]
+  - id: health.insurance_billing
+    title: Invoice/insurance tracking and payment status
+    title_fa: فاکتور و پوشش بیمه با وضعیت پرداخت
+    category: optional
+    rationale: "Billing complexity depends on how the clinic charges patients."
+    risk_if_missing: "Manual invoice follow-up."
+    signals: [insurance, invoice, payment, billing, payout]
+  - id: health.breach_and_retention
+    title: Backups, retention rules and data export/deletion workflow
+    title_fa: پشتیبان‌گیری، نگهداری و خروجی/حذف داده
+    category: assumption
+    rationale: "Retention obligations vary by jurisdiction and must be confirmed by the clinic."
+    risk_if_missing: "Records kept too long or lost too early."
+    signals: [retention, backup, archive, export, purge]
+edge_cases:
+  - "A receptionist opens a patient record for a celebrity or relative."
+  - "A doctor edits a note after it was signed and invoiced."
+  - "Two staff members open the same record and edit concurrently."
+  - "A patient asks for a copy or deletion of their data."
+security:
+  - "Do not log request bodies for clinical endpoints; redact sensitive identifiers."
+  - "Require strong authentication and short idle sessions for staff accounts."
+testing:
+  - "Assert a receptionist cannot read diagnosis notes or another practitioner's records."
+  - "Attempt to overwrite a signed note and expect an addendum to be created instead."
+  - "Search application logs after a test encounter and assert no diagnosis text leaks."
+journeys:
+  - actor: patient
+    name: Book and visit
+    steps: [book_appointment, fill_consent_form, check_in, consultation, receive_prescription, pay_and_book_follow_up]
+  - actor: doctor
+    name: Consultation
+    steps: [open_today_list, review_history, record_visit_note, prescribe, sign_note, schedule_follow_up]

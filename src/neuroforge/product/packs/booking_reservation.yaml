@@ -1,0 +1,94 @@
+id: booking_reservation
+title: Booking / Reservations
+title_fa: رزرو و نوبت‌دهی
+keywords: [booking, reservation, reserve, appointment, schedule, calendar, slot, slots, room, salon, hotel, clinic appointment, table reservation, barber, class scheduling]
+keywords_fa: [رزرو, نوبت, نوبت‌دهی, تقویم, سالن, اتاق, هتل, میز, ساعت خالی, وقت, نوبت دهی, آرایشگاه]
+roles: [customer, staff_member, receptionist, manager, system]
+entities: [Resource, Service, AvailabilityRule, Slot, Booking, Customer, Payment, CancellationPolicy, Reminder]
+lifecycles:
+  - name: booking
+    states: [held, pending_payment, confirmed, checked_in, completed, cancelled, no_show, expired]
+    transitions:
+      - {from: held, to: pending_payment, actors: [customer], condition: "deposit required", side_effects: [expire_hold_after_timeout]}
+      - {from: held, to: confirmed, actors: [customer, staff_member, system], condition: "slot locked and any payment captured", side_effects: [notify_customer, notify_staff, block_slot]}
+      - {from: confirmed, to: checked_in, actors: [customer, staff_member], condition: "within arrival window", side_effects: [record_arrival_time]}
+      - {from: confirmed, to: cancelled, actors: [customer, staff_member], condition: "before cancellation deadline or staff override", side_effects: [release_slot, apply_cancellation_policy, refund_if_due]}
+      - {from: confirmed, to: no_show, actors: [staff_member, system], condition: "grace period after start time with no arrival", side_effects: [release_slot, apply_no_show_policy]}
+    failure_handling: "Stale holds must expire and release capacity. A payment failure after hold expiry must not keep the slot blocked."
+    audit: "Staff overrides of availability, refunds and policy exceptions are logged."
+requirements:
+  - id: book.double_booking_prevention
+    title: Atomic slot reservation preventing double booking under concurrency
+    title_fa: جلوگیری از رزرو هم‌زمان یک نوبت
+    category: essential
+    rationale: "Two users can submit the same open slot simultaneously."
+    risk_if_missing: "Two customers arrive for one chair/room."
+    signals: [lock, unique, conflict, overlap, transaction, capacity]
+  - id: book.timezone_handling
+    title: Store times in UTC with explicit business timezone and DST rules
+    title_fa: ذخیره زمان به UTC با منطقه زمانی مرکز و قواعد تغییر ساعت
+    category: essential
+    rationale: "Daylight-saving shifts and remote bookings create hour errors."
+    risk_if_missing: "Reminders and bookings land an hour off."
+    signals: [timezone, utc, tz, zoneinfo, dst]
+  - id: book.cancellation_policy
+    title: Explicit cancellation/reschedule deadlines and fee rules
+    title_fa: قواعد مشخص لغو و جابجایی با مهلت و جریمه
+    category: essential
+    rationale: "Without a policy, staff and customers disagree about refunds at the desk."
+    risk_if_missing: "Refund disputes and unnecessary staffing cost."
+    signals: [cancel, cancellation, policy, deadline, refund, لغو]
+  - id: book.availability_rules
+    title: Availability derived from resource working hours, breaks and exceptions
+    title_fa: محاسبه زمان‌های آزاد از ساعات کاری، استراحت و تعطیلات
+    category: essential
+    rationale: "Booking calendar must match the real resource schedule."
+    risk_if_missing: "Customers book outside working hours."
+    signals: [availability, working_hours, schedule, holiday, slot, break]
+  - id: book.no_show_handling
+    title: No-show marking and deposit/fee effect
+    title_fa: ثبت عدم حضور مشتری و اعمال قاعده بیعانه
+    category: expected
+    rationale: "No-shows have a direct cost and need a consistent record."
+    risk_if_missing: "Staff cannot track repeat offenders or explain fees."
+    signals: [no_show, checked_in, attendance, deposit]
+  - id: book.reschedule
+    title: Reschedule as cancel-and-rebook with audit trail
+    title_fa: جابجایی نوبت با ثبت سابقه
+    category: expected
+    rationale: "Customers need to move appointments without phone calls."
+    risk_if_missing: "Support overhead and lost bookings."
+    signals: [reschedule, move, change_time]
+  - id: book.reminders
+    title: Configurable reminders before the appointment
+    title_fa: یادآوری پیش از نوبت
+    category: optional
+    rationale: "Reminders reduce no-shows."
+    risk_if_missing: "Higher no-show rate."
+    signals: [reminder, notify, sms, email, یادآوری]
+  - id: book.deposit_payment
+    title: Optional deposit or prepayment linked to the booking
+    title_fa: بیعانه یا پیش‌پرداخت (در صورت نیاز)
+    category: assumption
+    rationale: "Whether a deposit is needed is a product decision, not a default."
+    risk_if_missing: "Higher no-show cost if the business needs commitment."
+    signals: [deposit, prepay, payment, requires_payment, بیعانه]
+edge_cases:
+  - "Two customers click 'reserve' on the same last slot within milliseconds."
+  - "Customer reschedules to a slot overlapping their old slot."
+  - "Staff changes working hours after bookings already exist."
+  - "Daylight-saving change falls inside a reminder window."
+security:
+  - "Only staff with permission can create bookings on behalf of others or override availability."
+  - "Cancellation and reschedule tokens must be unguessable and scoped to one booking."
+testing:
+  - "Fire two concurrent bookings for the same slot; assert exactly one confirmation."
+  - "Run availability across a DST boundary and assert local clock times match policy."
+  - "Cancel inside and outside the deadline and assert refund/fee rules."
+journeys:
+  - actor: customer
+    name: Book an appointment
+    steps: [choose_service, choose_staff_or_resource, pick_slot, confirm_identity, pay_deposit_if_needed, receive_reminder, arrive]
+  - actor: receptionist
+    name: Manage the day
+    steps: [view_calendar, reschedule, check_in, mark_no_show, apply_policy_exception]

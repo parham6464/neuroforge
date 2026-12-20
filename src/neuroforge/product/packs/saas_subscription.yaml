@@ -1,0 +1,95 @@
+id: saas_subscription
+title: SaaS / Subscriptions
+title_fa: سرویس اشتراکی (ساس)
+keywords: [saas, subscription, subscriptions, recurring, billing cycle, plan, plans, trial, membership, tenant, tenant workspace, entitlement, usage limit]
+keywords_fa: [اشتراک, اشتراکی, ماهانه, سالانه, پلن, ساس, سرویس ابری, تمدید, عضویت, کمپین]
+roles: [visitor, member, workspace_admin, billing_admin, support_agent, system]
+entities: [Plan, Subscription, SubscriptionItem, Invoice, PaymentMethod, Entitlement, UsageRecord, Tenant, Member]
+lifecycles:
+  - name: subscription
+    states: [trialing, active, past_due, grace_period, suspended, cancelled, expired]
+    transitions:
+      - {from: trialing, to: active, actors: [system, workspace_admin], condition: "first successful payment before trial ends", side_effects: [activate_entitlements, send_receipt]}
+      - {from: trialing, to: expired, actors: [system], condition: "trial ends without a payment method", side_effects: [disable_entitlements, keep_data_read_only]}
+      - {from: active, to: past_due, actors: [system], condition: "renewal charge fails", side_effects: [start_dunning, notify_billing_admin]}
+      - {from: past_due, to: active, actors: [system, billing_admin], condition: "payment succeeds during dunning", side_effects: [clear_suspension, extend_period]}
+      - {from: past_due, to: suspended, actors: [system], condition: "dunning retries exhausted", side_effects: [restrict_entitlements, keep_data_read_only]}
+      - {from: active, to: cancelled, actors: [workspace_admin, support_agent], condition: "explicit cancel request", side_effects: [keep_access_until_period_end, record_cancellation]}
+    failure_handling: "Never lose or immediately delete customer data when a renewal fails; suspend features first and keep a recovery path."
+    audit: "Plan changes, cancellations and entitlement overrides record actor and effective period."
+requirements:
+  - id: saas.subscription_lifecycle
+    title: Explicit subscription states with period start/end and grace rules
+    title_fa: وضعیت‌های مشخص اشتراک با تاریخ شروع، پایان و مهلت
+    category: essential
+    rationale: "Access decisions depend on precise period boundaries."
+    risk_if_missing: "Users get access after expiry or lose access while paid."
+    signals: [subscription, trial, active, past_due, period_end, cancel]
+  - id: saas.entitlement_enforcement
+    title: Enforce plan limits/features server-side from entitlements
+    title_fa: اعمال محدودیت‌ها و امکانات پلن در سرور
+    category: essential
+    rationale: "UI-only paywalls are bypassed by direct API calls."
+    risk_if_missing: "Free users consume paid features."
+    signals: [entitlement, feature, quota, limit, plan]
+  - id: saas.renewal_and_dunning
+    title: Renewal invoicing with retry schedule and dunning notifications
+    title_fa: صدور فاکتور تمدید با تلاش مجدد و اطلاع‌رسانی
+    category: essential
+    rationale: "Involuntary churn is mostly recoverable with a clear retry process."
+    risk_if_missing: "Failed cards silently expire subscriptions."
+    signals: [renew, renewal, dunning, retry, invoice, تمدید]
+  - id: saas.tenant_isolation
+    title: Strict workspace/tenant isolation on every query and permission check
+    title_fa: جداسازی کامل داده بین ورک‌اسپیس‌ها
+    category: essential
+    rationale: "Multi-tenant products fail catastrophically on cross-tenant leaks."
+    risk_if_missing: "One customer can read another customer's data."
+    signals: [tenant, workspace, organization, members, isolation]
+  - id: saas.webhook_idempotency
+    title: Idempotent handling of billing webhooks
+    title_fa: پردازش تکرارناپذیر وب‌هوک‌های پرداخت
+    category: essential
+    rationale: "Billing providers retry events and can deliver them out of order."
+    risk_if_missing: "Double invoices and conflicting subscription states."
+    signals: [webhook, event_id, idempotency, idempotent]
+  - id: saas.proration_and_plan_change
+    title: Upgrade/downgrade with proration or scheduled effective dates
+    title_fa: تغییر پلن با محاسبه مابه‌التفاوت یا اعمال در دوره بعد
+    category: expected
+    rationale: "Customers change plans mid-cycle and expect clear billing."
+    risk_if_missing: "Billing disputes and manual credit math."
+    signals: [proration, upgrade, downgrade, change_plan]
+  - id: saas.self_service_cancel
+    title: Self-service cancel and reactivate without contacting support
+    title_fa: لغو و فعال‌سازی دوباره اشتراک توسط خود مشتری
+    category: expected
+    rationale: "Forced phone/email cancellation erodes trust and may violate consumer rules."
+    risk_if_missing: "Support load and chargebacks."
+    signals: [cancel, reactivate, cancellation, reactivation]
+  - id: saas.usage_metering
+    title: Metered usage with quota warnings if plans are usage-based
+    title_fa: اندازه‌گیری مصرف و هشدار سهمیه در پلن‌های مصرفی
+    category: optional
+    rationale: "Usage-based plans need accurate, auditable counters."
+    risk_if_missing: "Surprise overage bills or unbounded free usage."
+    signals: [usage, meter, quota, metered]
+edge_cases:
+  - "A payment webhook for an old period arrives after the user upgraded."
+  - "A user is removed from a workspace while their request is in flight."
+  - "Trial ends on the same day the payment retry succeeds."
+  - "Workspace owner cancels and the last admin leaves before period end."
+security:
+  - "Scope every query by tenant id, including admin and export views."
+  - "Do not trust plan or price identifiers coming from the browser during checkout."
+testing:
+  - "Create two tenants and verify every endpoint rejects cross-tenant object ids."
+  - "Simulate renewal failure, retry success and assert access state for each day."
+  - "Change plan mid-cycle and assert invoice line items and next period totals."
+journeys:
+  - actor: workspace_admin
+    name: Subscribe and manage billing
+    steps: [start_trial, choose_plan, pay, invite_members, upgrade_or_cancel]
+  - actor: system
+    name: Renewal
+    steps: [issue_invoice, attempt_charge, retry_or_suspend, notify, restore_on_payment]
