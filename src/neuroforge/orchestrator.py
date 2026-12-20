@@ -146,13 +146,36 @@ class NeuroForge:
         timeout: int = 12,
         sources: list[FeedSource] | None = None,
         feeds_file: str | None = None,
+        max_age_minutes: float = 60.0,
+        force: bool = False,
+        filter_for_stack: bool = False,
+        retries: int = 2,
+        backoff_seconds: float = 0.25,
     ) -> ResearchRun:
         source_list = sources
         if source_list is None:
             path = feeds_file or self.config.research_feeds_file or None
             source_list = load_feed_sources(path)
+        radar = ResearchRadar(self.config.research_dir)
+        tags = list(stack_tags or [])
+        if filter_for_stack:
+            if not tags:
+                if not self.index.is_built():
+                    self.index.build(force=False)
+                tags = self.architecture_detector.detect(self.index).stack_tags()
+            source_list = radar.sources_for_stack(tags, source_list)
         offline = not online or not self.config.allow_network
-        return ResearchRadar(self.config.research_dir).collect(source_list, stack_tags or [], offline=offline, limit_per_source=limit_per_source, timeout=timeout)
+        return radar.collect(
+            source_list,
+            tags,
+            offline=offline,
+            limit_per_source=limit_per_source,
+            timeout=timeout,
+            max_age_minutes=max_age_minutes,
+            force=force,
+            retries=retries,
+            backoff_seconds=backoff_seconds,
+        )
 
     def capacity(self, inputs: CapacityInputs) -> dict[str, Any]:
         estimate = CapacityPlanner().estimate(inputs)
@@ -297,6 +320,19 @@ class NeuroForge:
         trace.emit("run.started", mode=intent.mode.value, request_chars=len(request))
         trace.emit("intent.detected", mode=intent.mode.value, confidence=intent.confidence, signals=intent.signals, explicit=intent.explicit)
 
+        auto_research_run: ResearchRun | None = None
+        if self.config.auto_research and self.config.allow_network:
+            try:
+                auto_research_run = self.research(
+                    online=True,
+                    stack_tags=self.architecture_detector.detect(self.index).stack_tags() if self.index.is_built() else None,
+                    filter_for_stack=True,
+                    max_age_minutes=float(self.config.research_refresh_minutes),
+                )
+                trace.emit("research.completed", status=auto_research_run.status, new_items=auto_research_run.new_items, sources_ok=auto_research_run.sources_ok)
+            except Exception as exc:  # automatic research must never sink planning
+                trace.emit("research.failed", error=f"{type(exc).__name__}: {exc}"[:200])
+
         permissions = PermissionManager(
             allow_local_writes=self.config.allow_local_writes,
             allow_network=self.config.allow_network,
@@ -408,6 +444,7 @@ class NeuroForge:
             "context": context_pack.to_dict(),
             "stats": stats.to_dict(),
             "external_dependencies": graph.external_dependencies(),
+            "research": auto_research_run.to_dict() if auto_research_run is not None else None,
         }
         result = RunResult(
             request=request,

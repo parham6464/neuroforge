@@ -8,11 +8,15 @@ from typing import Any
 from urllib.parse import urlparse
 
 _OFFICIAL_DOMAINS = {
-    "owasp.org", "docs.djangoproject.com", "www.djangoproject.com", "playwright.dev", "docs.python.org",
+    "owasp.org", "docs.djangoproject.com", "www.djangoproject.com", "playwright.dev", "docs.python.org", "docs.pytest.org",
     "www.postgresql.org", "dev.mysql.com", "sqlite.org", "web.dev", "developers.google.com", "www.w3.org",
     "docs.gunicorn.org", "opentelemetry.io", "fastapi.tiangolo.com", "flask.palletsprojects.com", "react.dev",
     "nextjs.org", "docs.docker.com", "docs.flutter.dev", "dart.dev", "nodejs.org", "learn.microsoft.com",
-    "docs.github.com", "www.anthropic.com", "martinfowler.com", "www.eventstorming.com", "www.nngroup.com",
+    "docs.github.com", "github.com", "www.anthropic.com", "docs.anthropic.com", "anthropic.com", "openai.com",
+    "platform.openai.com", "deepmind.google", "ai.google", "blog.google", "huggingface.co", "ai.meta.com",
+    "microsoft.com", "arxiv.org", "opencode.ai", "modelcontextprotocol.io", "langchain.com", "python.org",
+    "developer.mozilla.org", "typescriptlang.org", "redis.io", "nginx.org", "zaproxy.org", "schemathesis.readthedocs.io",
+    "martinfowler.com", "www.eventstorming.com", "www.nngroup.com", "cheatsheetseries.owasp.org",
 }
 
 _COMMUNITY_DOMAINS = {"medium.com", "dev.to", "stackoverflow.com", "reddit.com", "news.ycombinator.com", "hashnode.dev"}
@@ -84,6 +88,27 @@ class SourceRegistry:
             Source("Martin Fowler — architecture", "https://martinfowler.com/architecture/", ["architecture"], "Established architecture writing and patterns"),
             Source("EventStorming", "https://www.eventstorming.com/", ["product", "domain"], "Collaborative domain discovery method"),
             Source("Anthropic — effective context engineering", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", ["ai-engineering"], "Agent context engineering guidance"),
+            Source("OpenAI documentation", "https://platform.openai.com/docs", ["ai-models", "ai-engineering"], "Official OpenAI API and model documentation"),
+            Source("Anthropic documentation", "https://docs.anthropic.com/", ["ai-models", "ai-engineering"], "Official Anthropic API and Claude documentation"),
+            Source("Google DeepMind", "https://deepmind.google/discover/blog/", ["ai-models", "research"], "Official DeepMind research and model announcements"),
+            Source("Google AI", "https://ai.google/discover/blog/", ["ai-models", "research"], "Official Google AI research news"),
+            Source("Hugging Face documentation", "https://huggingface.co/docs", ["ai-models", "open-source"], "Official Hugging Face libraries and model hub docs"),
+            Source("Meta AI blog", "https://ai.meta.com/blog/", ["ai-models", "research", "open-source"], "Official Meta AI research and model releases"),
+            Source("Microsoft Research blog", "https://www.microsoft.com/en-us/research/blog/", ["research", "ai-engineering"], "Official Microsoft Research articles"),
+            Source("arXiv", "https://arxiv.org/", ["research"], "Open-access research preprints (not peer-review proof)"),
+            Source("OpenCode documentation", "https://opencode.ai/docs/", ["coding-tools", "agents-mcp"], "Official OpenCode agent documentation"),
+            Source("Model Context Protocol", "https://modelcontextprotocol.io/docs/", ["agents-mcp", "coding-tools"], "Official MCP specification and SDK docs"),
+            Source("MCP GitHub organisation", "https://github.com/modelcontextprotocol", ["agents-mcp", "open-source"], "MCP reference servers and SDK repositories"),
+            Source("LangChain documentation", "https://python.langchain.com/docs/", ["ai-engineering", "agents-mcp"], "Official LangChain framework documentation"),
+            Source("Python documentation", "https://docs.python.org/3/", ["python", "backend"], "Official Python language and standard library docs"),
+            Source("TypeScript documentation", "https://www.typescriptlang.org/docs/", ["typescript", "frontend"], "Official TypeScript handbook"),
+            Source("MDN Web Docs", "https://developer.mozilla.org/", ["javascript", "frontend", "web"], "Web platform reference maintained by Mozilla and contributors"),
+            Source("Node.js documentation", "https://nodejs.org/docs/latest/api/", ["javascript", "backend"], "Official Node.js API docs"),
+            Source("Redis documentation", "https://redis.io/docs/latest/", ["database", "cache", "backend"], "Official Redis documentation"),
+            Source("Nginx documentation", "https://nginx.org/en/docs/", ["deployment", "infrastructure"], "Official Nginx documentation"),
+            Source("OWASP ZAP documentation", "https://www.zaproxy.org/docs/", ["security", "testing"], "Official ZAP dynamic security testing docs"),
+            Source("Schemathesis documentation", "https://schemathesis.readthedocs.io/", ["testing", "security"], "Property-based API testing from OpenAPI/GraphQL schemas"),
+            Source("Dart documentation", "https://dart.dev/guides", ["dart", "mobile"], "Official Dart language guides"),
         ]
 
     def search(self, query: str) -> list[Source]:

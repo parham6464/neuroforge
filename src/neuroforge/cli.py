@@ -916,17 +916,28 @@ def research_run(
     online: bool = typer.Option(False, "--online", help="Explicitly allow fetching public feeds (default is offline)."),
     stack: str = typer.Option("", "--stack", help="Comma-separated technologies to prioritise, e.g. django,flutter,python."),
     limit: int = typer.Option(8, "--limit", help="Max items per source."),
+    max_age: float = typer.Option(60.0, "--max-age", help="Reuse cached source responses fresher than this many minutes (0 = always check network)."),
+    force: bool = typer.Option(False, "--force", help="Ignore freshness cache and conditional headers."),
+    for_stack: bool = typer.Option(False, "--for-stack", help="Auto-detect the project stack and fetch only stack-relevant + general AI feeds."),
     feeds_file: Optional[str] = typer.Option(None, "--feeds", help="Custom feeds YAML."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
-    """Fetch configured official feeds into the global research archive (deduplicated)."""
+    """Fetch configured official feeds into the global research archive (deduplicated, cached)."""
     try:
         nf = _nf(project)
         if online:
             nf.config.allow_network = True
         tags = [t.strip() for t in stack.split(",") if t.strip()]
-        run = nf.research(online=online, stack_tags=tags, limit_per_source=limit, feeds_file=feeds_file)
+        run = nf.research(
+            online=online,
+            stack_tags=tags or None,
+            limit_per_source=limit,
+            feeds_file=feeds_file,
+            max_age_minutes=max_age,
+            force=force,
+            filter_for_stack=for_stack,
+        )
     except (NeuroForgeError, OSError, ValueError) as exc:
         _fail(exc, json_output)
         return
@@ -958,6 +969,32 @@ def research_latest(
             typer.echo(f"- [{item.relevance_label} {item.relevance_score}] {item.title} — {item.source} ({item.published or 'date unknown'}) {item.link}")
         if not items:
             typer.echo("Research archive is empty. Run `neuroforge research run --online`.")
+
+
+@research_app.command("watch")
+def research_watch(
+    kind: str = typer.Option("all", "--kind", help="security | deprecation | all"),
+    limit: int = typer.Option(20, "--limit"),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show keyword-detected security/deprecation watch signals (verify primary sources before acting)."""
+    try:
+        if kind not in {"security", "deprecation", "all"}:
+            raise ValueError("--kind must be security, deprecation or all")
+        nf = _nf(project)
+        records = ResearchRadar(nf.config.research_dir).watch(kind, limit=limit)
+    except (NeuroForgeError, OSError, ValueError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(records)
+    else:
+        if not records:
+            typer.echo("No matching watch signals recorded yet.")
+        for record in records:
+            typer.echo(f"- [{record.get('kind')} / confidence {record.get('confidence')}] {record.get('title')} — {record.get('link')}")
+            typer.echo(f"  {record.get('why_it_matters')}")
 
 
 @research_app.command("stats")

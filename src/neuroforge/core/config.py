@@ -52,6 +52,8 @@ class NeuroForgeConfig:
     provider: ProviderConfig = field(default_factory=ProviderConfig)
     providers: list[ProviderConfig] = field(default_factory=list)
     research_feeds_file: str = ""
+    auto_research: bool = False
+    research_refresh_minutes: int = 60
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -161,6 +163,7 @@ def load_config(project_root: str | Path | None = None) -> NeuroForgeConfig:
         **config_values,
     )
     config.allow_network = _bool_env("NEUROFORGE_ALLOW_NETWORK", bool(config.allow_network))
+    config.auto_research = _bool_env("NEUROFORGE_AUTO_RESEARCH", bool(config.auto_research))
     # Explicit environment overrides never store or read the API key itself; they only name it.
     env_overrides = {
         "kind": "NEUROFORGE_LLM_KIND",
@@ -191,6 +194,9 @@ def write_default_config(project_root: str | Path, force: bool = False) -> Path:
         "test_command": [],
         "lint_command": [],
         "extra_ignore": [],
+        "research_feeds_file": "",
+        "auto_research": False,
+        "research_refresh_minutes": 60,
         "provider": {
             "kind": "openai_compatible",
             "base_url": "",
