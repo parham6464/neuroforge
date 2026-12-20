@@ -1,0 +1,32 @@
+{
+  "_comment": "Example evaluation configurations for: neuroforge eval run --configs examples/llm_eval_config.example.json --tasks feature_cancel_order,architecture_analysis. Replace commands with an agent wrapper that works in the given workspace. Never put API keys or tokens in this file: list environment variable NAMES in env_passthrough; the harness passes their values to the child process only and scrubs them from reports. Placeholders: {prompt_file}, {prompt}, {workspace}, {model}, {task_id}, {usage_file}, {output_file}, {python}, {run_dir}. The wrapper may write {usage_file} JSON: {\"input_tokens\": 0, \"output_tokens\": 0, \"requests\": 1}.",
+  "configs": [
+    {
+      "id": "raw_model",
+      "label": "A. Raw model (baseline command)",
+      "description": "Replace command with your direct-model runner. Not executed by NeuroForge until you configure it.",
+      "command": ["REPLACE_WITH_RAW_MODEL_COMMAND", "{prompt_file}", "{workspace}"],
+      "model": "REPLACE_MODEL_ID",
+      "env_passthrough": ["REPLACE_API_KEY_ENV_NAME"],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "opencode_skills",
+      "label": "B. OpenCode + existing skills",
+      "description": "Replace command with your OpenCode V1/V2 invocation that loads the normal skills/plugins.",
+      "command": ["REPLACE_WITH_OPENCODE_COMMAND", "{model}", "{prompt}"],
+      "model": "REPLACE_MODEL_ID",
+      "env_passthrough": ["REPLACE_PROVIDER_KEY_ENV_NAME"],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "opencode_neuroforge",
+      "label": "C. OpenCode + NeuroForge enabled",
+      "description": "Same model/settings as configuration B, with NeuroForge plugin/skill enabled. Only then is C vs B a meaningful comparison.",
+      "command": ["REPLACE_WITH_OPENCODE_PLUS_NEUROFORGE_COMMAND", "{model}", "{prompt}"],
+      "model": "REPLACE_MODEL_ID",
+      "env_passthrough": ["REPLACE_PROVIDER_KEY_ENV_NAME"],
+      "timeout_seconds": 420
+    }
+  ]
+}

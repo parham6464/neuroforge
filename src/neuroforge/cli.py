@@ -31,10 +31,12 @@ memory_app = typer.Typer(help="Project memory: decisions, failures, sessions and
 tech_app = typer.Typer(help="Technology selection, decision records and radar.", add_completion=False)
 research_app = typer.Typer(help="Global AI research archive (separate from project memory).", add_completion=False)
 llm_app = typer.Typer(help="Optional LLM providers and model-assisted engineering workflows.", add_completion=False)
+eval_app = typer.Typer(help="Reproducible LLM/agent evaluation harness with independent hidden checks.", add_completion=False)
 app.add_typer(memory_app, name="memory")
 app.add_typer(tech_app, name="tech")
 app.add_typer(research_app, name="research")
 app.add_typer(llm_app, name="llm")
+app.add_typer(eval_app, name="eval")
 
 console = Console()
 
@@ -908,6 +910,59 @@ def llm_models(
             typer.echo(model)
         if not models:
             typer.echo("Provider returned no models.")
+
+
+# --------------------------------------------------------------------------- evaluation harness
+@eval_app.command("tasks")
+def eval_tasks(json_output: bool = typer.Option(False, "--json")) -> None:
+    """List the deterministic evaluation tasks and categories."""
+    from .benchmark.llm_tasks import list_tasks
+
+    tasks = list_tasks()
+    if json_output:
+        _emit_json(tasks)
+    else:
+        for task in tasks:
+            typer.echo(f"- [{task['category']}] {task['id']} — {task['title']}")
+
+
+@eval_app.command("run")
+def eval_run(
+    configs_file: str = typer.Option(..., "--configs", "-c", help="YAML/JSON file with command-template configurations (see examples/llm_eval_config.example.json)."),
+    tasks: str = typer.Option("", "--tasks", help="Comma-separated task ids (default: all tasks)."),
+    report_dir: Optional[str] = typer.Option(None, "--report-dir", help="Directory for JSON/Markdown reports (default: .neuroforge/memory/benchmarks)."),
+    keep_workspaces: bool = typer.Option(False, "--keep-workspaces", help="Keep temporary task workspaces for inspection."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run configured agent commands on isolated task workspaces and evaluate hidden acceptance checks."""
+    try:
+        from .benchmark.llm_harness import EvalSuiteRunner, get_task as select_task, load_eval_configs
+
+        configs = load_eval_configs(configs_file)
+        selected = [item.strip() for item in tasks.split(",") if item.strip()] or None
+        report_dir_path = Path(report_dir) if report_dir else None
+        if report_dir_path is None:
+            try:
+                nf = _nf(project)
+                report_dir_path = nf.config.memory_dir / "benchmarks"
+            except Exception:
+                report_dir_path = Path(".neuroforge") / "memory" / "benchmarks"
+        suite = EvalSuiteRunner(configs, tasks=[select_task(task_id) for task_id in selected] if selected else None, keep_workspaces=keep_workspaces)
+        report = suite.run()
+        files = report.save(report_dir_path)
+        payload = report.to_dict()
+        payload["report_files"] = files
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(payload)
+    else:
+        typer.echo(report.to_markdown())
+        typer.echo(f"Report saved: {files['json']} and {files['markdown']}")
+    if any(result.status in {"runner_error", "timeout", "acceptance_error"} for result in report.results):
+        raise typer.Exit(code=1)
 
 
 # --------------------------------------------------------------------------- research
