@@ -1,0 +1,365 @@
+"""Deployment readiness, capacity estimation and scaling roadmap."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+# Common starting heuristics from operational practice. They are estimates to be
+# validated by a load test, never guarantees about a specific server.
+
+
+@dataclass
+class CapacityInputs:
+    registered_users: int | None = None
+    daily_active_users: int | None = None
+    monthly_active_users: int | None = None
+    requests_per_session: float = 20.0
+    peak_window_hours: float = 8.0
+    peak_factor: float = 3.0
+    avg_response_seconds: float = 0.25
+    app_workers: int = 4
+    threads_per_worker: int = 1
+    cpu_cores: int = 4
+    ram_gb: float = 8.0
+    db_max_connections: int = 100
+    db_connections_per_worker: int = 2
+    safety_margin: float = 0.7
+    measured_rps: float | None = None
+    measured_p95_ms: float | None = None
+    concurrency_limit: int | None = None
+
+
+@dataclass
+class CapacityEstimate:
+    assumptions: dict[str, Any]
+    inputs: dict[str, Any]
+    estimates: dict[str, Any]
+    confidence: str  # estimates_only | calculations_only | measured
+    bottlenecks: list[str] = field(default_factory=list)
+    validation_status: str = ""
+    notes: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def to_markdown(self) -> str:
+        lines = [
+            "# Deployment & Capacity Estimate",
+            "",
+            f"**Confidence:** `{self.confidence}` — {self.validation_status}",
+            "",
+            "## Inputs",
+            "| Input | Value |",
+            "|---|---|",
+            *[f"| {k} | {v} |" for k, v in self.inputs.items()],
+            "",
+            "## Estimates (not measured unless stated)",
+            "| Metric | Estimate | Basis |",
+            "|---|---|---|",
+            *[f"| {k} | {v['value']} | {v['basis']} |" for k, v in self.estimates.items()],
+            "",
+        ]
+        if self.bottlenecks:
+            lines += ["## Likely bottlenecks", *[f"- {b}" for b in self.bottlenecks]]
+        if self.notes:
+            lines += ["", "## Notes and assumptions", *[f"- {note}" for note in self.notes]]
+        return "\n".join(lines) + "\n"
+
+
+class CapacityPlanner:
+    """Transparent queueing-style arithmetic with explicit assumptions.
+
+    Key identities:
+    * concurrent requests L = throughput (req/s) x average response time (s)
+    * theoretical worker capacity ≈ workers x threads_per_worker / avg_response_seconds
+    * planned RPS = theoretical RPS x safety_margin
+    * demand RPS = DAU x requests_per_session / (peak_window_hours x 3600) x peak_factor
+    * supported DAU = planned RPS / (requests_per_session / (peak_window * 3600) * peak_factor)
+    """
+
+    def estimate(self, inputs: CapacityInputs) -> CapacityEstimate:
+        i = inputs
+        if i.daily_active_users is not None:
+            dau = i.daily_active_users
+            dau_basis = "provided directly"
+        elif i.monthly_active_users is not None:
+            dau = i.monthly_active_users * 0.2  # common 15-25% DAU/MAU planning assumption
+            dau_basis = "MAU x 0.20 assumed DAU/MAU ratio (assumption)"
+        elif i.registered_users is not None:
+            dau = i.registered_users * 0.1  # early-stage planning assumption: 10% of registrations active daily
+            dau_basis = "registered users x 0.10 assumed daily activity (assumption)"
+        else:
+            dau = None
+            dau_basis = "not provided"
+        window_seconds = max(i.peak_window_hours, 0.1) * 3600
+        per_user_rps = (i.requests_per_session / window_seconds) * max(i.peak_factor, 1.0)
+        demand_rps = (dau * per_user_rps) if dau is not None else None
+
+        concurrency_per_worker = max(1, i.threads_per_worker)
+        theoretical_rps = i.app_workers * concurrency_per_worker / max(i.avg_response_seconds, 0.01)
+        planned_rps = theoretical_rps * i.safety_margin
+        # With synchronous workers each worker holds at most one DB connection per request thread.
+        needed_connections = math.ceil(i.app_workers * i.db_connections_per_worker * i.threads_per_worker)
+        supported_dau_worker_based = planned_rps / per_user_rps if per_user_rps > 0 else None
+
+        estimates: dict[str, dict[str, str]] = {}
+        confidence = "calculations_only"
+        if i.measured_rps is not None:
+            plan = i.measured_rps * i.safety_margin
+            confidence = "measured"
+            validation_status = (
+                f"throughput measured by a controlled load test ({i.measured_rps} req/s"
+                + (f"; p95 {i.measured_p95_ms} ms" if i.measured_p95_ms is not None else "")
+                + f"); planning at {int(i.safety_margin * 100)}% safety margin"
+            )
+            estimates["sustainable_rps"] = {"value": round(plan, 2), "basis": "measured RPS x safety margin (do not treat as a permanent ceiling)"}
+            if dau is not None:
+                estimates["supported_dau_estimate"] = {"value": int(plan / per_user_rps), "basis": "sustainable RPS / assumed per-user peak RPS"}
+            if i.measured_rps > 0:
+                estimates["headroom_vs_expected_peak"] = {"value": f"{demand_rps / plan * 100:.1f}% of capacity used" if demand_rps is not None else "unknown", "basis": "expected peak RPS / sustainable RPS"}
+        else:
+            validation_status = "calculated from configuration and assumptions only; no load test was executed"
+            estimates["sustainable_rps"] = {"value": round(planned_rps, 2), "basis": "workers x concurrency / avg response time x safety margin (Little's law estimate)"}
+            if supported_dau_worker_based is not None:
+                estimates["supported_dau_estimate"] = {"value": int(supported_dau_worker_based), "basis": "planned RPS / assumed per-user peak RPS (unvalidated)"}
+            if demand_rps is not None:
+                estimates["expected_peak_rps"] = {"value": round(demand_rps, 2), "basis": f"DAU {dau:.0f} ({dau_basis}) x {i.requests_per_session} req/session / peak window x peak factor"}
+                estimates["headroom_vs_expected_peak"] = {"value": f"{demand_rps / planned_rps * 100:.1f}% of planned capacity used" if planned_rps > 0 else "n/a", "basis": "expected peak RPS / planned RPS"}
+        estimates["theoretical_worker_rps"] = {"value": round(theoretical_rps, 2), "basis": "workers x concurrency / avg response time, before safety margin"}
+        estimates["max_concurrent_requests_at_planning_rps"] = {"value": round(planned_rps * i.avg_response_seconds, 1), "basis": "Little's Law: throughput x average latency"}
+        estimates["db_connections_required"] = {"value": needed_connections, "basis": "workers x threads x connections per worker"}
+        estimates["db_connection_headroom"] = {"value": i.db_max_connections - needed_connections, "basis": f"max_connections ({i.db_max_connections}) minus required connections"}
+        if i.concurrency_limit is not None:
+            estimates["concurrent_users_at_limit"] = {"value": i.concurrency_limit, "basis": "application-enforced active concurrency cap"}
+
+        bottlenecks: list[str] = []
+        notes: list[str] = [
+            "Registered users are not concurrent users; keep DAU, concurrent online users and concurrent requests separate.",
+            "Response time usually grows non-linearly near saturation; keep a safety margin and monitor p95/p99 latency and error rate.",
+            "Database connections, external API rate limits, slow queries and static file serving are common first bottlenecks.",
+        ]
+        if needed_connections > i.db_max_connections * 0.8:
+            bottlenecks.append(f"Database connections: {needed_connections} required vs max_connections {i.db_max_connections}; use a pooler or fewer workers")
+        if i.ram_gb / max(i.app_workers, 1) < 0.5:
+            bottlenecks.append("Memory per worker may be tight (less than 0.5 GB per worker); measure RSS under load")
+        if demand_rps is not None:
+            capacity_ref = i.measured_rps * i.safety_margin if i.measured_rps is not None else planned_rps
+            if demand_rps > capacity_ref:
+                bottlenecks.append(f"Expected peak {demand_rps:.2f} req/s exceeds planned capacity {capacity_ref:.2f} req/s")
+        if i.avg_response_seconds > 1.0:
+            bottlenecks.append("Average response time above 1s makes synchronous workers very expensive; find slow I/O or slow queries first")
+        if i.measured_rps is None:
+            notes.append("No measured throughput was supplied: numbers are estimates. Run a controlled load test against an isolated environment to raise confidence.")
+        assumptions = {
+            "dau": dau,
+            "dau_basis": dau_basis,
+            "per_user_rps": round(per_user_rps, 5),
+            "requests_per_session": i.requests_per_session,
+            "peak_window_hours": i.peak_window_hours,
+            "peak_factor": i.peak_factor,
+            "avg_response_seconds": i.avg_response_seconds,
+            "safety_margin": i.safety_margin,
+            "dau_to_mau_ratio_assumed": 0.2 if i.monthly_active_users is not None and i.daily_active_users is None else None,
+            "registered_to_dau_ratio_assumed": 0.1 if i.registered_users is not None and i.daily_active_users is None and i.monthly_active_users is None else None,
+        }
+        return CapacityEstimate(
+            assumptions=assumptions,
+            inputs={
+                "registered_users": i.registered_users,
+                "daily_active_users": i.daily_active_users,
+                "monthly_active_users": i.monthly_active_users,
+                "requests_per_session": i.requests_per_session,
+                "peak_window_hours": i.peak_window_hours,
+                "peak_factor": i.peak_factor,
+                "avg_response_seconds": i.avg_response_seconds,
+                "app_workers": i.app_workers,
+                "threads_per_worker": i.threads_per_worker,
+                "cpu_cores": i.cpu_cores,
+                "ram_gb": i.ram_gb,
+                "db_max_connections": i.db_max_connections,
+                "measured_rps": i.measured_rps,
+                "measured_p95_ms": i.measured_p95_ms,
+                "safety_margin": i.safety_margin,
+            },
+            estimates=estimates,
+            confidence=confidence,
+            bottlenecks=bottlenecks,
+            validation_status=validation_status,
+            notes=notes,
+        )
+
+
+@dataclass
+class ReadinessItem:
+    id: str
+    title: str
+    status: str  # pass | fail | unknown
+    evidence: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _wildcard_hosts(settings_text: str) -> bool:
+    patterns = ("ALLOWED_HOSTS" + " = ['*']", 'ALLOWED_HOSTS' + ' = ["*"]', "ALLOWED_HOSTS" + ' = [\'*\']')
+    return any(pattern in settings_text for pattern in patterns)
+
+
+def _debug_enabled(settings_text: str) -> bool:
+    return ("DEBUG" + " = True") in settings_text or ("debug" + " = true") in settings_text.lower()
+
+
+@dataclass
+class ReadinessReport:
+    items: list[ReadinessItem] = field(default_factory=list)
+    stack: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"items": [i.to_dict() for i in self.items], "stack": self.stack}
+
+    def to_markdown(self) -> str:
+        lines = ["# Deployment Readiness", "", "| Check | Status | Evidence |", "|---|---|---|"]
+        for item in self.items:
+            lines.append(f"| {item.title} | `{item.status}` | {item.evidence.replace('|', '/')} |")
+        lines += ["", f"**Passed:** {sum(1 for i in self.items if i.status == 'pass')} / {len(self.items)}  •  **Unknown/fail:** {sum(1 for i in self.items if i.status != 'pass')}"]
+        return "\n".join(lines) + "\n"
+
+
+class DeploymentReadiness:
+    """Checks production hygiene using files present in the project as evidence."""
+
+    def assess(self, root: Any, architecture: Any, *, index: Any = None) -> ReadinessReport:
+        from pathlib import Path
+
+        from ..workspace import read_text_safe
+
+        root = Path(root)
+        analyses = index.load_analyses() if index is not None else {}
+        files = {p.replace("\\", "/") for p in analyses} if analyses else set()
+        if not files:
+            for path in root.rglob("*"):
+                if path.is_file() and path.stat().st_size < 800_000:
+                    rel = path.relative_to(root).as_posix()
+                    if not rel.startswith((".neuroforge/", ".venv/", "node_modules/", ".git/")):
+                        files.add(rel)
+        settings_text = "\n".join(
+            (read_text_safe(root / rel) or "") for rel in files if rel.rsplit("/", 1)[-1] in {"settings.py", "settings_prod.py", "production.py"} or rel.endswith("settings/base.py")
+        )
+        env_examples = [f for f in files if f.rsplit("/", 1)[-1] in {".env.example", ".env.sample", "env.example"}]
+        workflow = [f for f in files if f.startswith(".github/workflows/")]
+        docker = [f for f in files if f.rsplit("/", 1)[-1] in {"Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml"}]
+        proxy = [f for f in files if f.rsplit("/", 1)[-1] in {"nginx.conf", "Caddyfile", "traefik.yml"} or "nginx" in f]
+        gitignore = (root / ".gitignore").read_text(encoding="utf-8", errors="replace") if (root / ".gitignore").exists() else ""
+        all_code = "\n".join((read_text_safe(root / rel) or "") for rel in files if rel.endswith((".py", ".js", ".ts", ".tsx", ".dart")) )
+        items: list[ReadinessItem] = []
+
+        def add(item_id: str, title: str, ok: bool | None, evidence: str) -> None:
+            items.append(ReadinessItem(item_id, title, "pass" if ok else "fail" if ok is False else "unknown", evidence))
+
+        secret_hits = 0
+        for rel in files:
+            if rel.startswith((".env", ".example")):
+                continue
+            if rel.endswith((".py", ".js", ".ts", ".tsx", ".yml", ".yaml")):
+                text = read_text_safe(root / rel) or ""
+                if any(k in text for k in ("os.environ", "os.getenv", "process.env", "System.getenv", "String.fromEnvironment")):
+                    secret_hits += 1
+        add("env_secrets", "Configuration/secrets read from environment", secret_hits > 0 if files else None, f"{secret_hits} file(s) read environment variables" if secret_hits else "no environment-variable usage found in scanned source")
+        if env_examples:
+            add("env_docs", "Environment variables documented (.env.example)", True, f"example file present: {env_examples[0]}")
+        else:
+            add("env_docs", "Environment variables documented (.env.example)", None, "no .env.example / .env.sample found")
+        add("gitignore_env", ".env files ignored by git", bool(gitignore) and any(line.strip() in {".env", ".env*", ".env.*", "*.env"} for line in gitignore.splitlines()), ".gitignore covers .env" if ".env" in gitignore else ".gitignore does not list .env patterns")
+        if settings_text:
+            add("debug_off", "Framework debug mode disabled in production settings", not _debug_enabled(settings_text), "checked settings.py for explicit debug flags")
+            add("allowed_hosts", "Allowed hosts configured (not wildcard)", not _wildcard_hosts(settings_text), "checked ALLOWED_HOSTS in settings")
+            add("secure_cookie", "Secure cookie/session settings", any(k in settings_text for k in ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")), "SESSION_COOKIE_SECURE/CSRF_COOKIE_SECURE present" if any(k in settings_text for k in ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")) else "no explicit secure cookie settings found")
+        else:
+            add("debug_off", "Framework debug mode disabled in production settings", None, "no Django-style settings file detected")
+            add("allowed_hosts", "Allowed hosts configured (not wildcard)", None, "no Django-style settings file detected")
+            add("secure_cookie", "Secure cookie/session settings", None, "no Django-style settings file detected")
+        add("docker", "Container build/deployment definition", bool(docker), ", ".join(docker[:3]) if docker else "no Dockerfile/compose found")
+        add("ci", "CI workflow present", bool(workflow), ", ".join(workflow[:2]) if workflow else "no .github/workflows file found")
+        add("reverse_proxy", "Reverse proxy / TLS termination config in repo", True if proxy else None, ", ".join(proxy[:3]) if proxy else "no nginx/Caddy/Traefik config found in repo; may be managed by host or PaaS")
+        health = any(k in all_code for k in ("/health", "healthz", "readiness", "/healthz", "health_check"))
+        add("health_endpoint", "Health/readiness endpoint", health, "health endpoint reference found" if health else "no health endpoint reference found")
+        logging = any(k in all_code for k in ("LOGGING", "logging.", "structlog", "winston", "pino", "print("))
+        structured = any(k in all_code for k in ("LOGGING", "structlog", "winston", "pino", "json.dumps"))
+        add("logging", "Logging configured", logging, "structured logging hints found" if structured else ("print/logging usage found" if logging else "no logging usage found"))
+        backups = any(k in all_code.lower() for k in ("backup", "pg_dump", "sqlite3 .backup", "restore"))
+        add("backups", "Backup/restore procedure referenced", backups, "backup/restore reference found in code/docs" if backups else "no backup procedure found in the repository; configure and test it operationally")
+        add("tests", "Automated tests exist", any(("test" in rel.lower()) and rel.endswith((".py", ".js", ".ts", ".dart")) for rel in files), f"{sum(1 for rel in files if 'test' in rel.lower() and rel.endswith(('.py', '.js', '.ts', '.dart')))} test file(s) found")
+        return ReadinessReport(items=items, stack=architecture.to_dict() if hasattr(architecture, "to_dict") else dict(architecture or {}))
+
+
+class ScalingRoadmap:
+    """Stage-based growth path; each stage has explicit trigger conditions."""
+
+    STAGES = [
+        {"stage": 1, "name": "Single VPS with Docker Compose", "infrastructure": "1 app server (4 vCPU, 8 GB RAM start), managed PostgreSQL or same-host PostgreSQL, Caddy/Nginx for HTTPS", "move_when": "launch; predictable moderate traffic; backups verified"},
+        {"stage": 2, "name": "Separate database and static/media storage", "infrastructure": "Managed PostgreSQL, object storage + CDN for uploads/static, off-server encrypted backups", "move_when": "database competes for CPU/IO with the app, or single-server backup/restore risk is unacceptable"},
+        {"stage": 3, "name": "Cache and background workers", "infrastructure": "Redis for cache/sessions/queues; Celery/RQ or equivalent workers for email, reports, payment reconciliation", "move_when": "requests wait on slow I/O, scheduled jobs slow the site, or p95 latency rises under load"},
+        {"stage": 4, "name": "Multiple app servers behind a load balancer", "infrastructure": "2+ stateless app instances, shared session/cache store, load balancer, connection pooler", "move_when": "measured single-server CPU or memory saturates at peak with a 30%+ safety margin, or zero-downtime deploys are required"},
+        {"stage": 5, "name": "Read replicas and search/specialised stores", "infrastructure": "PostgreSQL read replica for reporting, dedicated search, table partitioning for large audit tables", "move_when": "read queries on the primary slow writes, or reporting locks transactional tables"},
+        {"stage": 6, "name": "High availability and managed orchestration", "infrastructure": "Multi-zone failover, Kubernetes/managed containers only if team size and service count justify it, autoscaling, DR drills", "move_when": "downtime cost or compliance requirements exceed the operational cost of orchestration"},
+    ]
+
+    def roadmap(self, *, current_stage: int = 1, measured_rps: float | None = None) -> dict[str, Any]:
+        return {
+            "current_stage": current_stage,
+            "measured_rps": measured_rps,
+            "principle": "Adopt infrastructure only when a measured or explicit requirement justifies its operational cost.",
+            "stages": self.STAGES,
+        }
+
+    def to_markdown(self, roadmap: dict[str, Any]) -> str:
+        lines = ["# Scaling Roadmap", "", f"Current stage: **{roadmap['current_stage']}**  •  Measured RPS: {roadmap.get('measured_rps') or 'not measured'}", "", f"_{roadmap['principle']}_", ""]
+        for stage in roadmap["stages"]:
+            lines += [
+                f"## Stage {stage['stage']} — {stage['name']}",
+                f"- **Infrastructure:** {stage['infrastructure']}",
+                f"- **Move to next stage when:** {stage['move_when']}",
+                "",
+            ]
+        return "\n".join(lines) + "\n"
+
+
+class DeploymentAnalyzer:
+    """Runtime hints from code/config (workers, server, database, queue, storage)."""
+
+    def analyze(self, root: Any, architecture: Any) -> dict[str, Any]:
+        from pathlib import Path
+
+        root = Path(root)
+        hints: dict[str, list[str]] = {
+            "worker_config": [], "database": list(getattr(architecture, "databases", []) or []), "cache_queue": [],
+            "static_media": [], "external_services": [], "server_hints": [],
+        }
+        patterns = {
+            "worker_config": (r"\b(gunicorn|uvicorn|celery|workers\s*=|\bWEB_CONCURRENCY\b|pm2)", "process/worker configuration"),
+            "cache_queue": (r"\b(redis|celery|rabbitmq|kombu|rq\b|sidekiq|bullmq)", "cache/queue usage"),
+            "static_media": (r"\b(whitenoise|collectstatic|django\.contrib\.staticfiles|s3|boto3|cloudinary|cdn)\b", "static/media serving"),
+            "external_services": (r"\b(requests\.|httpx\.|urllib\.request|stripe|zarinpal|digipay|snapppay|mailgun|sendgrid|twilio)\b", "external API calls (rate limits apply)"),
+        }
+        import re as _re
+
+        count = 0
+        for path in root.rglob("*"):
+            if count > 400 or not path.is_file() or path.stat().st_size > 300_000:
+                continue
+            rel = path.relative_to(root).as_posix()
+            if rel.startswith((".neuroforge/", ".venv/", "node_modules/", ".git/", "tests/")):
+                continue
+            if path.suffix not in {".py", ".js", ".ts", ".tsx", ".dart", ".json", ".toml", ".txt", ".yml", ".yaml", ".procfile"}:
+                continue
+            count += 1
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for key, (pattern, _desc) in patterns.items():
+                if len(hints[key]) < 6 and _re.search(pattern, text, flags=_re.IGNORECASE):
+                    hints[key].append(rel)
+        has_templates = any((root / d).exists() for d in ("templates", "static", "media"))
+        if has_templates:
+            hints["static_media"].append("templates/static/media directories present")
+        return hints
