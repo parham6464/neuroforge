@@ -9,7 +9,7 @@ This file lets another agent or maintainer continue without rediscovering the wh
 - **Fixed defects:** recursive `-r`/`-c` dependencies and dedupe; class-aware test quality (71 files/498 tests on Fadak); honest zero-test health score; effective-config deployment readiness (`unknown` for env-dependent debug/cookies/hosts); performance noise removal; Python language detection; Report Mode no longer installs capability adapters; generated adapters carry `# ruff: noqa`; `.neuroforge/.gitignore`.
 - **AI-first integration:** advisory DEO/Blueprint with alternative strategies; `MissionOrchestrator.add_ai_task`, `revise_ai_plan`, `record_assistance_decision`, `ingest_external_evidence`, `mission_status`; two-level Level A Executive + Level B Engineering reports with 9 explicit categories, concrete actions, completion levels and action provenance; LLM prompt no longer treats NeuroForge pre-analysis as authoritative.
 - **New CLI:** `assist [--host-capability name=available|unavailable|unknown]`, `benchmark-ai-first [--runs N]`. Same 14 MCP/OpenCode tool names and compatibility preserved.
-- **Tests/docs:** `tests/test_ai_first_v041.py` (32 tests), `docs/evidence/ai_first_benchmark.{json,md}`, version `0.4.1`. Fresh full verification and exact remote status: [RELEASE_HANDOVER.md](RELEASE_HANDOVER.md).
+- **Tests/docs:** `tests/test_ai_first_v041.py` (33 tests), `docs/evidence/ai_first_benchmark.{json,md}`, version `0.4.1`. Fresh full verification and exact remote status: [RELEASE_HANDOVER.md](RELEASE_HANDOVER.md).
 
 ## Historical state (0.4.0 — preserved below)
 

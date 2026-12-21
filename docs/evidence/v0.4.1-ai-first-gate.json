@@ -1,13 +1,13 @@
 {
   "run_label": "v0.4.1-ai-first-gate",
-  "evaluated_at": "2026-12-21T03:26:05Z",
+  "evaluated_at": "2026-12-21T03:50:59Z",
   "project": "D:\\neuroforge",
   "evidence": [
     {
       "kind": "command",
-      "name": "tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
+      "name": "tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_frontier_global_v4.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
       "status": "passed",
-      "actual": "exit=0; passed=60",
+      "actual": "exit=0; passed=63",
       "expected": "exit code 0 and at least one executed test",
       "input_data": {
         "command": [
@@ -18,6 +18,7 @@
           "addopts=",
           "-q",
           "tests/test_ai_first_v041.py",
+          "tests/test_frontier_global_v4.py",
           "tests/test_deployment.py",
           "tests/test_maturity_identity.py",
           "tests/test_deo_harness_v4.py",
@@ -34,6 +35,7 @@
           "addopts=",
           "-q",
           "tests/test_ai_first_v041.py",
+          "tests/test_frontier_global_v4.py",
           "tests/test_deployment.py",
           "tests/test_maturity_identity.py",
           "tests/test_deo_harness_v4.py",
@@ -43,17 +45,17 @@
         "exit_code": 0,
         "timed_out": false,
         "counts": {
-          "passed": 60
+          "passed": 63
         },
-        "stdout_tail": "............................................................             [100%]\n60 passed in 65.51s (0:01:05)\n",
+        "stdout_tail": "...............................................................          [100%]\n63 passed in 60.06s (0:01:00)\n",
         "stderr_tail": "",
-        "duration_ms": 66477
+        "duration_ms": 60836
       },
       "artifacts": [],
       "source_files": [],
-      "started_at": "2026-12-21T03:26:03Z",
-      "duration_ms": 66477,
-      "id": "ev-1a8347435da5"
+      "started_at": "2026-12-21T03:50:56Z",
+      "duration_ms": 60836,
+      "id": "ev-59866d4cc94a"
     },
     {
       "kind": "command",
@@ -89,14 +91,14 @@
         "counts": {},
         "stdout_tail": "All checks passed!\n",
         "stderr_tail": "",
-        "duration_ms": 231,
+        "duration_ms": 192,
         "role": "lint"
       },
       "artifacts": [],
       "source_files": [],
-      "started_at": "2026-12-21T03:26:03Z",
-      "duration_ms": 231,
-      "id": "ev-c32e3beff8df"
+      "started_at": "2026-12-21T03:50:57Z",
+      "duration_ms": 192,
+      "id": "ev-fa516a4ad271"
     },
     {
       "kind": "static",
@@ -118,7 +120,7 @@
             "file": "src/neuroforge/testing/performance.py",
             "line": 126,
             "blocks_completion": false,
-            "id": "fnd-6b38d5b120a3"
+            "id": "fnd-f090428e6b8f"
           },
           {
             "title": "SQL query built with string formatting; use parameterized queries",
@@ -131,7 +133,7 @@
             "file": "src/neuroforge/testing/performance.py",
             "line": 255,
             "blocks_completion": false,
-            "id": "fnd-39a0c4a1bf66"
+            "id": "fnd-5bdeda9e9071"
           },
           {
             "title": "SQL query built with string formatting; use parameterized queries",
@@ -144,15 +146,15 @@
             "file": "src/neuroforge/testing/performance.py",
             "line": 257,
             "blocks_completion": false,
-            "id": "fnd-01c38a9be94f"
+            "id": "fnd-122f421302ff"
           }
         ]
       },
       "artifacts": [],
       "source_files": [],
-      "started_at": "2026-12-21T03:26:05Z",
+      "started_at": "2026-12-21T03:50:59Z",
       "duration_ms": 0,
-      "id": "ev-373e19535681"
+      "id": "ev-0828647dcffc"
     }
   ],
   "findings": [
@@ -167,7 +169,7 @@
       "file": "src/neuroforge/testing/performance.py",
       "line": 126,
       "blocks_completion": false,
-      "id": "fnd-6b38d5b120a3"
+      "id": "fnd-f090428e6b8f"
     },
     {
       "title": "SQL query built with string formatting; use parameterized queries",
@@ -180,7 +182,7 @@
       "file": "src/neuroforge/testing/performance.py",
       "line": 255,
       "blocks_completion": false,
-      "id": "fnd-39a0c4a1bf66"
+      "id": "fnd-5bdeda9e9071"
     },
     {
       "title": "SQL query built with string formatting; use parameterized queries",
@@ -193,7 +195,7 @@
       "file": "src/neuroforge/testing/performance.py",
       "line": 257,
       "blocks_completion": false,
-      "id": "fnd-01c38a9be94f"
+      "id": "fnd-122f421302ff"
     }
   ],
   "gate": {
@@ -208,7 +210,7 @@
       {
         "name": "tests executed and passed",
         "status": "passed",
-        "reason": "1 passed evidence item(s): tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
+        "reason": "1 passed evidence item(s): tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_frontier_global_v4.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
         "required": true
       },
       {

@@ -1,4 +1,6 @@
-﻿GitHub push rejected before publication (GH013 repository rule violations).
+﻿STATUS: RESOLVED on 2026-12-21 before first publication — see push-protection-resolution.txt. The history was sanitized with a local backup and published fast-forward; this file preserves the original blocker record.
+
+GitHub push rejected before publication (GH013 repository rule violations).
 Reason: GitHub Push Protection flagged "Stripe API Key" pattern in pre-existing local v0.4 commits:
 - 58a869da965f6b9aa1478e39e57f75d677733ad3 tests/test_frontier_global_v4.py:46
 - d431ffc3a9a6586d93ce3b5223583e0c9186742d tests/test_frontier_global_v4.py:50

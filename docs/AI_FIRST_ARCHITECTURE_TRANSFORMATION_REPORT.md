@@ -1,7 +1,7 @@
 # AI-First Architecture Transformation Report — NeuroForge 0.4.1
 
 **Version:** `0.4.1`
-**Base:** `0.4.0` (`9113893` plus the 24 local v0.4 commits ahead of `origin/main` at task start)
+**Base:** `0.4.0` (`8043be01d474a2d05414fc1c5bfc9141032e0aec` in the published, sanitized history; pre-sanitization hash `9113893` is preserved only in the local backup branch/bundle. 24 local v0.4 commits were ahead of `origin/main` at task start.)
 **Date:** 2026-12-21
 **Repository:** `D:\neuroforge` → `https://github.com/parham6464/neuroforge.git`
 
@@ -43,7 +43,7 @@ The complete file-referenced audit is in [AI_FIRST_ARCHITECTURE_AUDIT.md](AI_FIR
 - `src/neuroforge/assist/sovereignty.py`: `COGNITIVE_SOVEREIGNTY`, ownership map, 5 principles, 8 anti-patterns, 16 protocol checklists, optional capability catalogue (purpose/inputs/outputs/limitations/side effects/native alternative), host-capability detection, strategy options, cognitive-sovereignty contract, `run_optional_assistance`.
 - `src/neuroforge/assist/consistency.py`: `RESULT_CONSISTENCY_AND_COVERAGE_REVIEW`, `ResultState`, `ConsistencyFinding`, `ResultConsistencyReviewer` for dependency, test, deployment, performance, language and generated-artifact results.
 - `src/neuroforge/benchmark/ai_first.py`: deterministic AI-first benchmark harness, metrics, Markdown/JSON output, honest limitations/not-run list.
-- `tests/test_ai_first_v041.py`: 32 integration/acceptance tests (the 30 required scenarios + benchmark + contract/evidence-ledger test).
+- `tests/test_ai_first_v041.py`: 33 integration/acceptance tests (the 30 required scenarios + benchmark + report ID/partial-normalization + identity-contract/evidence-ledger tests).
 - `docs/AI_FIRST_ARCHITECTURE.md`, `docs/AI_FIRST_ARCHITECTURE_AUDIT.md`, this report and `docs/RELEASE_HANDOVER.md`; `docs/evidence/ai_first_benchmark.{json,md}`.
 
 **Modified (working implementation)**
@@ -101,15 +101,15 @@ These are real command outputs saved during validation; they are not a new persi
 
 ## 8. Acceptance tests and verification
 
-**Acceptance scenarios (all in `tests/test_ai_first_v041.py`, 32 tests):** native-only completion without NeuroForge; optional useful assistance; reject irrelevant recommendation; choose different strategy from DEO; investigate issue outside scanner; empty result not absence; nested requirements discovery; class-method test counting; zero tests never perfect score; effective deployment evidence; performance false-positive avoidance; mixed/nested language detection; generated config does not break lint; missing capability still allows alternative work; optional tool failure does not terminate safe work; AI-created task; plan revision without restart; challenge contradictory results; report confirmed vs hypothesis; plain-language business/user impact; actionable recommendations; independent evidence reconciliation; clarification vs authorization; mandatory approval for protected operations; HPEI technical-vs-human gap; global learning not unquestionable; provider-switch AI-first prompt; honest unsupported host capabilities; optional NeuroForge failure does not break native functionality; NeuroForge-only-as-reminder/evidence workflow; plus benchmark and contract/evidence tests.
+**Acceptance scenarios (all in `tests/test_ai_first_v041.py`, 33 tests):** native-only completion without NeuroForge; optional useful assistance; reject irrelevant recommendation; choose different strategy from DEO; investigate issue outside scanner; empty result not absence; nested requirements discovery; class-method test counting; zero tests never perfect score; effective deployment evidence; performance false-positive avoidance; mixed/nested language detection; generated config does not break lint; missing capability still allows alternative work; optional tool failure does not terminate safe work; AI-created task; plan revision without restart; challenge contradictory results; report confirmed vs hypothesis; plain-language business/user impact; actionable recommendations; independent evidence reconciliation; clarification vs authorization; mandatory approval for protected operations; HPEI technical-vs-human gap; global learning not unquestionable; provider-switch AI-first prompt; honest unsupported host capabilities; optional NeuroForge failure does not break native functionality; NeuroForge-only-as-reminder/evidence workflow; plus benchmark, report ID/partial-normalization and identity-contract/evidence-ledger tests.
 
 **Final verification results (filled from fresh runs):**
 
 | Check | Result |
 |---|---|
-| Targeted acceptance + affected regression suites | `PASS — 33 new acceptance/benchmark tests passed; Quality Gate subset (new tests + deployment, maturity/identity, DEO/harness, MCP) passed all required checks` |
-| Full core pytest suite `pytest -o addopts="" -q tests` | `446 passed in 424.12s (exit 0; log docs/evidence/v0.4.1/full-tests.txt)` |
-| Demo store pytest `tests` | `23 passed in 12.10s (exit 0; log docs/evidence/v0.4.1/demo-tests.txt)` |
+| Targeted acceptance + affected regression suites | `PASS — 63 passed in 60.06s in the fresh final-tree Quality Gate subset (33 AI-first acceptance/benchmark tests + frontier/global-learning, deployment, maturity/identity, DEO/harness and MCP tests); lint and static scan passed` |
+| Full core pytest suite `pytest -o addopts="" -q tests` | `446 passed in 381.04s (exit 0; fresh post-sanitization run; log docs/evidence/v0.4.1/full-tests.txt)` |
+| Demo store pytest `tests` | `23 passed in 3.38s (exit 0; fresh post-sanitization run; log docs/evidence/v0.4.1/demo-tests.txt)` |
 | Ruff `ruff check src tests scripts` | `All checks passed (ruff check src tests scripts; exit 0; log docs/evidence/v0.4.1/ruff.txt)` |
 | Compileall / static security scan | `compileall exit 0; Quality Gate static/security scan passed; 3 findings, none high/critical` |
 | Quality Gate (`neuroforge verify ... --label v0.4.1-ai-first-gate`) | `PASS — all required checks passed with executed evidence: no failing evidence, tests executed and passed, static/security scan passed, no blocking findings; DB/browser checks not_applicable for this non-UI feature scope. Evidence docs/evidence/v0.4.1-ai-first-gate.json` |
@@ -143,7 +143,7 @@ These are real command outputs saved during validation; they are not a new persi
 
 ## 10. Security review
 
-- No secrets, API keys, tokens or personal data added to code/docs/tests; only synthetic fixture strings and dummy local values.
+- No real secrets, API keys, tokens or personal data added to code/docs/tests; only synthetic fixture strings and dummy local values. A pre-existing synthetic Stripe-shaped test literal in `tests/test_frontier_global_v4.py` (used to verify secret sanitization) was rewritten as runtime string concatenation across the local, previously unpublished v0.4 history before the first successful push; the old history exists only in the local backup branch/bundle.
 - Safety/approval policy preserved: `DecisionPolicy` and harness tests confirm push/deploy/secrets/destructive operations require explicit approval and clarification never authorizes.
 - Optional tool failures are isolated; Report Mode remains read-only; no capability adapter is installed in Report Mode; generated adapters lint-suppressed; state dirs Git-ignored.
 - Dependencies scanner follows include references only within project root (path escape guarded) and records unresolved references; no arbitrary file reads outside root for includes.
@@ -162,11 +162,13 @@ These are real command outputs saved during validation; they are not a new persi
 
 ## 12. Release status
 
-- **Exact commit:** `68d8e8eee4ed07d1b9a2fd7a83c045785f973086 (transformation commit on local `main`; documentation finalization follows in the next local commit)`
-- **Remote publication status:** `NOT PUBLISHED — GitHub Push Protection rejected `git push origin main` (GH013, repository rule violations) because two pre-existing local v0.4 commits contain a synthetic Stripe-API-key-shaped test string: `58a869da965f6b9aa1478e39e57f75d677733ad3` at `tests/test_frontier_global_v4.py:46` and `d431ffc3a9a6586d93ce3b5223583e0c9186742d` at `tests/test_frontier_global_v4.py:50`. `origin/main` remains `a609a6aaec8856da3cc3a5e180c089cebb206d07`; local `main` is 25 commits ahead before this docs commit. No history rewrite, secret unblock, or force push was performed.`
-- **Is the release genuinely complete?** `NO (local implementation and verification are complete at `68d8e8e`; remote publication is BLOCKED and the release is not published until the user either unblocks the synthetic test string in GitHub Push Protection or explicitly authorizes sanitizing the two pre-existing local commits; no remote release exists yet)`
+- **Transformation commit:** `67b6cb0afc7a49e10792bc3178e49920b615cfa3` (rewritten hash; pre-sanitization hash `68d8e8eee4ed07d1b9a2fd7a83c045785f973086` is preserved only in the local backup branch/bundle).
+- **Verified release evidence commit:** `d9ad879367c4212da95816654d685907bc44a580` (pre-sanitization hash `f866609bc0bda9f186934f1093bd03480730cb55`).
+- **Remote publication status:** `PUBLISHED — origin/main advanced by fast-forward (no force push) from a609a6aaec8856da3cc3a5e180c089cebb206d07; git ls-remote origin refs/heads/main confirmed d9ad879367c4212da95816654d685907bc44a580 after the first push. This documentation/status update is pushed on top; run git ls-remote origin refs/heads/main for the current remote tip.`
+- **Push-protection blocker resolution:** GitHub Push Protection rejected the original history (`GH013`) because 11 local v0.4 commits contained the synthetic Stripe-shaped test literal in `tests/test_frontier_global_v4.py`. With explicit user authorization ("هرجوری شده push کن و توضیحات رو هم اگه نیاز داره آپدیت کن یا اضافه کن چون چندتا نسخه رفتیم جلو"), the literal was rewritten as runtime string concatenation in those commits via `git filter-branch`; the runtime test string and behaviour are unchanged, and only that test file differs between the backed-up and rewritten histories. Originals: base `9113893126091ec2a42d41f6945acdc22d938a1e` → `8043be01d474a2d05414fc1c5bfc9141032e0aec`; first flagged commits `58a869da965f6b9aa1478e39e57f75d677733ad3` / `d431ffc3a9a6586d93ce3b5223583e0c9186742d` → `ef51342d` / `ae961d5a` (full map in `docs/evidence/v0.4.1/push-protection-resolution.txt`). Local-only backup: branch `backup/main-pre-sanitize-20261221` and bundle in the workspace `backups\` folder; the backup was not pushed.
+- **Is the release genuinely complete?** `YES — implemented, all release-critical checks passed, and published on origin/main; remaining NOT_RUN limits are listed in section 11.`
 - **Branch:** `main` (target repository `origin` = `https://github.com/parham6464/neuroforge.git`)
 
-The release is only claimed complete if all release-critical checks above are PASS, clean wheel install/plugin/MCP/OpenCode checks pass, no secrets/temp artifacts are committed, and the remote actually confirms the pushed commit. Any unverified item remains explicitly listed rather than marked passed.
+The release is only claimed complete because all release-critical checks above passed, the clean wheel install/plugin/MCP/OpenCode checks passed, no real secrets or temp artifacts were committed, and the remote actually confirmed the pushed commit. Unverified items remain explicitly listed rather than marked passed.
 
 **Final design principle:** NeuroForge must never become the intelligence that tells the AI how it is allowed to think. It must help the AI think more completely, remember what matters, notice what it might miss, verify what it claims, and produce better engineering results. **The AI leads. NeuroForge assists. The user retains authority. Evidence determines confidence.**

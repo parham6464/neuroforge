@@ -6,6 +6,8 @@
 
 **AI-First, NeuroForge-Assisted.** The AI is the engineering lead and owns intent understanding, reasoning, strategy, tool choice, debugging, implementation judgment and final decisions. NeuroForge is an **optional, model-independent assistance and oversight layer**: it offers context, reminders, blind-spot detection, capability discovery, evidence tools, memory and verification help, but it never dictates how the AI must think, never becomes an exclusive tool gateway and never replaces native host capabilities.
 
+**Published release line:** `0.3.0` (autonomous polyglot engineering) → `0.4.0` (autonomous software engineer) → `0.4.1` (AI-First, NeuroForge-Assisted), published on `main` on 2026-12-21. See [CHANGELOG](CHANGELOG.md) for what changed in each version and [RELEASE_HANDOVER](docs/RELEASE_HANDOVER.md) for the verified commits, evidence and publication history.
+
 > **v0.4.1 architectural contract:** `COGNITIVE_SOVEREIGNTY`, non-exclusive assistance, evidence-based oversight and human authority over protected operations. See [docs/AI_FIRST_ARCHITECTURE.md](docs/AI_FIRST_ARCHITECTURE.md), [docs/AI_FIRST_ARCHITECTURE_AUDIT.md](docs/AI_FIRST_ARCHITECTURE_AUDIT.md) and [docs/AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md](docs/AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md). If NeuroForge is disabled, the AI must still be able to engineer; NeuroForge should make it more complete and reliable, not dependent.
 
 NeuroForge is a Python CLI/library plus an OpenCode plugin that helps coding agents behave more like an experienced software engineering team: it inspects the real codebase first, discovers requirements the user did not spell out, maps the blast radius of a change, retrieves cited engineering knowledge, keeps durable project memory, verifies behaviour in a real database and a real browser, and **refuses to call work complete until the evidence passes a quality gate**.
@@ -338,7 +340,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md), [docs/HANDOVER.md](docs/HANDOVER.md) and
 
 ## Documentation
 
-[VISION](docs/VISION.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [MODULES](docs/MODULES.md) · [AGENT_PROTOCOL](docs/AGENT_PROTOCOL.md) · [PRODUCT_INTELLIGENCE](docs/PRODUCT_INTELLIGENCE.md) · [KNOWLEDGE_ENGINE](docs/KNOWLEDGE_ENGINE.md) · [LLM & TOOL ORCHESTRATION](docs/LLM_AND_TOOL_ORCHESTRATION.md) · [EVALUATION HARNESS](docs/EVALUATION_HARNESS.md) · [OPERATIONS & COST](docs/OPERATIONS_AND_COST.md) · [TESTING_STRATEGY](docs/TESTING_STRATEGY.md) · [DEPLOYMENT_INTELLIGENCE](docs/DEPLOYMENT_INTELLIGENCE.md) · [SECURITY](docs/SECURITY.md) · [BENCHMARKS](docs/BENCHMARKS.md) · [ROADMAP](docs/ROADMAP.md) · [HANDOVER](docs/HANDOVER.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md)
+[VISION](docs/VISION.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [MODULES](docs/MODULES.md) · [AGENT_PROTOCOL](docs/AGENT_PROTOCOL.md) · [PRODUCT_INTELLIGENCE](docs/PRODUCT_INTELLIGENCE.md) · [KNOWLEDGE_ENGINE](docs/KNOWLEDGE_ENGINE.md) · [LLM & TOOL ORCHESTRATION](docs/LLM_AND_TOOL_ORCHESTRATION.md) · [EVALUATION HARNESS](docs/EVALUATION_HARNESS.md) · [OPERATIONS & COST](docs/OPERATIONS_AND_COST.md) · [TESTING_STRATEGY](docs/TESTING_STRATEGY.md) · [DEPLOYMENT_INTELLIGENCE](docs/DEPLOYMENT_INTELLIGENCE.md) · [SECURITY](docs/SECURITY.md) · [BENCHMARKS](docs/BENCHMARKS.md) · [ROADMAP](docs/ROADMAP.md) · [HANDOVER](docs/HANDOVER.md) · [RELEASE_HANDOVER](docs/RELEASE_HANDOVER.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md)
 
 ## Contributing & license
 
