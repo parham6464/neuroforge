@@ -94,6 +94,12 @@ class NeuroForgeConfig:
             self.llm_runs_dir,
         ):
             path.mkdir(parents=True, exist_ok=True)
+        gitignore = self.state_dir / ".gitignore"
+        if not gitignore.exists():
+            try:
+                gitignore.write_text("*\n!.gitignore\n", encoding="utf-8")
+            except OSError:
+                pass
 
     def to_public_dict(self) -> dict[str, Any]:
         data = asdict(self)

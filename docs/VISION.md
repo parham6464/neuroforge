@@ -6,7 +6,9 @@ Coding agents often write locally plausible code before they understand the prod
 
 ## What NeuroForge is
 
-NeuroForge is an **engineering intelligence layer** around coding agents. It supplies better information, better tools, better memory, better verification and explicit decision structure so an agent can work more like an experienced software engineering team.
+**AI-First, NeuroForge-Assisted.** The AI is the engineer; NeuroForge is an optional, model-independent **assistance and oversight layer** around AI coding agents. It supplies optional context, protocol reminders, blind-spot detection, capability discovery, better tools, memory and verification help so the AI can engineer more completely and reliably. It never owns the AI's reasoning, never becomes an exclusive tool gateway and never replaces native host capabilities.
+
+The governing contract is `COGNITIVE_SOVEREIGNTY`: the AI owns intent, strategy, tool selection, investigation, debugging, implementation judgment and final decisions; the user retains authority over protected operations; evidence determines confidence. See [AI_FIRST_ARCHITECTURE.md](AI_FIRST_ARCHITECTURE.md). Anti-patterns that must not return: NeuroForge-only execution, mandatory internal tool routing, planner-controlled reasoning, treating tool output as unquestionable truth, interpreting an empty result as absence, treating fixed workflows as universal, presenting internal workflow completion as engineering completion, or making NeuroForge a prerequisite for basic AI engineering.
 
 It is model-agnostic in design: deterministic engines work without any LLM, and a small OpenAI-compatible provider adapter exists for optional narrative tasks. OpenCode is the first integration target; the CLI and JSON output keep the core usable by any agent or automation.
 

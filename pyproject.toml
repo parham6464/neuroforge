@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroforge"
-version = "0.4.0"
-description = "NeuroForge: an autonomous, independent, evidence-driven polyglot engineering intelligence"
+version = "0.4.1"
+description = "NeuroForge: AI-First, NeuroForge-Assisted engineering assistance and oversight layer for AI coding agents"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

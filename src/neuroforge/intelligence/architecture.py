@@ -126,7 +126,10 @@ class ArchitectureDetector:
             profile.unknowns.append("no indexed files")
             return profile
 
-        langs = Counter(a.language for a in analyses.values() if a.language not in {"text", "json", "yaml", "toml", "markdown"})
+        non_primary = {"binary", "unknown", "text", "json", "yaml", "toml", "markdown", "html", "css", "scss", "sass", "less", "xml", "ini", "rst", "dockerfile", "makefile", "shell", "bash", "powershell", "batch", "sql"}
+        langs = Counter(a.language for a in analyses.values() if (a.language or "").lower() not in non_primary)
+        if not langs:
+            langs = Counter(a.language for a in analyses.values() if a.language and (a.language or "").lower() not in {"binary", "unknown"})
         if langs:
             profile.primary_language = langs.most_common(1)[0][0]
 

@@ -5,23 +5,36 @@ description: Use NeuroForge as the engineering intelligence layer for coding wor
 
 # NeuroForge workflow
 
-NeuroForge is a CLI and OpenCode tool namespace that makes you work like a senior engineering team: understand first, implement best-first, verify with evidence, and never call unverified work "done".
+NeuroForge is an optional CLI and OpenCode tool namespace that helps you work like a senior engineering team. **AI-First, NeuroForge-Assisted:** you are the engineering lead; NeuroForge is assistance and oversight, not your controller.
+
+## AI-First contract (v0.4.1)
+
+- **You own the engineering decisions:** understand the user's intent, choose strategy and tools, inspect code and browser yourself, debug, implement and make the final judgment.
+- **NeuroForge is optional and non-exclusive:** use its tools when they add value, ignore irrelevant suggestions, or continue with native host tools (file reading, shell, tests, browser) without calling NeuroForge. If a NeuroForge tool is missing or fails, keep working safely and try another method.
+- **Tool output is evidence, not truth:** a zero dependency count, zero analyzed tests, a static warning or a `pass` status may be incomplete. Challenge contradictions, inspect referenced files and verify independently. `RESULT_CONSISTENCY_AND_COVERAGE_REVIEW` reminders are blind-spot hints, not mandatory tasks.
+- **DEO plans and task graphs are advisory:** you may reorder, replace, skip or add tasks and revise the plan without restarting. `COGNITIVE_SOVEREIGNTY` means NeuroForge tracks work; it does not control your reasoning.
+- **Native capability honesty:** do not claim browser/shell/image/filesystem access unless the host provides it. NeuroForge never replaces your native perception.
+- **Human authority remains:** clarification never grants authorization; push, deploy, secrets, destructive/high-impact operations still need explicit approval.
+- **Reports are two-level:** start with a plain-language executive summary (condition, top problems, business/user impact, what works, fix first, requires approval, unverified) and keep technical evidence, file/line, confirmed vs suspected and concrete next steps in the engineering section. Separate confirmed bugs, risks, hypotheses, optional opportunities and user decisions.
 
 ## When to use it
 
-- Any non-trivial feature request, bug report, refactor or product question in a project.
-- Before editing multiple files, or whenever money, personal data, permissions, stock, schedules or state transitions are involved.
+Use it **when helpful**, not as a compulsory gate:
+
+- Any non-trivial feature request, bug report, refactor or product question where context, blind-spot reminders, structured verification or memory would help.
+- Before editing multiple files, or whenever money, personal data, permissions, stock, schedules or state transitions are involved, if you want extra evidence and safety reminders.
 - When the user asks "why is this broken?", "what does this affect?", "check the project" or "make this production quality".
+- You may also work entirely with native host tools when NeuroForge adds no value; that is a valid AI-First workflow.
 
 ## Tools (OpenCode `neuroforge` namespace)
 
 | Tool | What it does |
 |---|---|
-| `neuroforge_plan` | Primary entry. Give it the full user request and constraints. Returns detected mode (`report` / `debug` / `full_engineering`), discovered essential/expected requirements, impact, blueprint, acceptance criteria, relevant cited knowledge and gate state. |
+| `neuroforge_plan` | Optional planning assistance. Give it the user request and constraints if you want context; it returns a **suggested** mode (`report` / `debug` / `full_engineering`), discovered requirements, impact, an advisory blueprint, alternative strategies and cited knowledge. You choose the actual strategy and may use native tools instead. |
 | `neuroforge_analyze` | Architecture map, stack, routes, models, tests and dependency graph. |
 | `neuroforge_impact` | Blast radius before changing files or symbols: dependents, routes, models, tests, migration hint. |
 | `neuroforge_verify` | Runs real tests/static scan/browser audit and returns the Quality Gate (`PASS` / `FAIL` / `INCOMPLETE`). Pass `auto_discover: true` (CLI `--auto-discover`) for technology-discovered native checks. |
-| `neuroforge_inspect` | Read-only autonomous Report Mode mission: weighted polyglot technology inventory, dependencies, static findings, test needs and an evidence-classified engineering report. Never edits source. |
+| `neuroforge_inspect` | Read-only Report Mode mission (optional assistance): weighted polyglot inventory, recursive dependency scan, consistency reminders, static findings, two-level executive/engineering report. Never edits source and never installs generated adapters. |
 | `neuroforge_repair` | Bounded Debug Mode mission: discover/reproduce defects, apply only semantic, declared-file repairs, validate, roll back on failure, independently review and verify. |
 | `neuroforge_improve` | Full Engineering mission (default) for ordinary short requests such as "Fix the problems", "Improve this application" or "Make this project production-ready". |
 | `neuroforge_resume` | Resume an interrupted mission after re-inspecting the current repository; detects drift and invalidates stale actions. If pending questions exist, ask the developer via the host `question` tool (never invent answers), then pass `answers: {question_id: answer}`; authorization questions accept only `approve`/`deny`. |
@@ -56,13 +69,13 @@ CLI equivalent: `python -m neuroforge <command> --json` (or the `neuroforge` com
 
 ## Optional CLI tools added in v0.2
 
-These live in the `neuroforge` CLI (not as extra OpenCode tools): `llm status|ask|models` (provider-independent reasoning with permission-checked tools; requires `allow_network` and an env-var key), `cost --prices <dated.yaml>` (never invent prices; missing prices are unknown), `deploy-strategy`, `runbook`, `deps [--online]`, `contract <openapi> [--url --authorized]`, `eval tasks|run`, and `mcp` / `neuroforge-mcp` for MCP stdio clients. Docs: `docs/LLM_AND_TOOL_ORCHESTRATION.md`, `docs/EVALUATION_HARNESS.md`, `docs/OPERATIONS_AND_COST.md`. Keep using `neuroforge_plan`, `neuroforge_impact` and `neuroforge_verify` as the core loop.
+These live in the `neuroforge` CLI (not as extra OpenCode tools): `assist` (AI-First contract, optional catalogue and honest host capabilities), `llm status|ask|models` (provider-independent reasoning with permission-checked tools; requires `allow_network` and an env-var key), `cost --prices <dated.yaml>` (never invent prices; missing prices are unknown), `deploy-strategy`, `runbook`, `deps [--online]`, `contract <openapi> [--url --authorized]`, `eval tasks|run`, `benchmark-ai-first`, `test-quality`, `performance-audit`, `deploy-review`, and `mcp` / `neuroforge-mcp` for MCP stdio clients. Docs: `docs/AI_FIRST_ARCHITECTURE.md`, `docs/LLM_AND_TOOL_ORCHESTRATION.md`, `docs/EVALUATION_HARNESS.md`, `docs/OPERATIONS_AND_COST.md`. Choose whichever tools help the task; native host tools always remain available.
 
-## Suggested sequence for an implementation request
+## Suggested sequence for an implementation request (illustrative, not mandatory)
 
-1. For an ordinary short request, start with `neuroforge_improve` / `neuroforge_repair` / `neuroforge_inspect`, or `neuroforge_plan` when a formal changing blueprint is needed. Read mode, discovered requirements, risks and the live task graph.
-2. `neuroforge_impact([...])` on the files you expect to change.
-3. Implement the smallest complete, best-first change; add tests alongside. Only registered safe repair providers edit source; never let a repair touch protected files.
-4. Run `neuroforge_verify(test_cmd, url?, label, auto_discover?)` or the mission's dynamic gate. Fix everything that makes it `FAIL`; treat `BLOCKED`, `INCOMPLETE` and `NOT_RUN` as not done.
-5. Review the actual diff independently (scope, secrets, shortcuts, assertion integrity, post-repair drift) and read `mission_status` / the engineering report.
-6. Summarise what changed, which discovered requirements were added, tests actually run, and what remains untested, blocked or needs approval. Never convert missing evidence into PASS.
+1. Read the request and inspect the real project with your native tools. Optionally use `python -m neuroforge assist` or `neuroforge_plan` for context, protocol reminders and alternative strategies; the plan is a suggestion.
+2. If you plan changes, `neuroforge_impact([...])` can map blast radius; verify its results independently if anything looks incomplete.
+3. Implement the smallest complete, best-first change and add tests alongside. Only registered safe repair providers may auto-edit through NeuroForge; you remain responsible for the actual diff and protected files.
+4. Run real tests/browser checks (native or via `neuroforge_verify` / mission gate). Fix failures at the root cause; treat `BLOCKED`, `INCOMPLETE` and `NOT_RUN` as not done.
+5. Review the actual diff independently and inspect the two-level report. Challenge any finding that contradicts your evidence and record your judgment when reconciliation matters.
+6. Summarise what changed, tests actually run, and what remains untested, blocked or needs approval. You stay the engineering lead; never let a tool result replace your own judgment or convert missing evidence into PASS.

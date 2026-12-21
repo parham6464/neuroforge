@@ -165,7 +165,9 @@ def test_evidence_ledger_separates_facts_inferences_recommendations_and_assumpti
 
 def test_engineering_report_and_identity_contract_are_provider_independent() -> None:
     contract = render_identity_contract()
-    assert "autonomous, independent, evidence-driven" in contract
+    assert "AI-First, NeuroForge-Assisted" in contract
+    assert "COGNITIVE_SOVEREIGNTY" in contract
+    assert "engineering lead" in contract.lower()
     for role in ("product_architect", "software_architect", "implementer", "code_reviewer", "qa_engineer", "security_auditor", "release_engineer"):
         assert role in contract
     report = EngineeringReport(
@@ -189,6 +191,7 @@ def test_engineering_report_and_identity_contract_are_provider_independent() -> 
     assert "remaining risks" in markdown.lower()
     assert "Autonomy and permission boundaries" in markdown
     payload = report.to_dict()
-    assert payload["identity"].startswith("NeuroForge is an autonomous")
+    assert payload["identity"].startswith("AI-First, NeuroForge-Assisted")
+    assert payload["executive_report"] and payload["completion_levels"]
     json.dumps(payload)
     assert sys.version_info >= (3, 11)

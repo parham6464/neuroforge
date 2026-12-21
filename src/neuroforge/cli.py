@@ -684,13 +684,22 @@ def capacity(
 @app.command("deploy-review")
 def deploy_review(
     product_type: str = typer.Option("internal", "--product", help=f"Product profile: {', '.join(sorted(PRODUCT_PROFILES))}."),
+    effective_config: Optional[str] = typer.Option(None, "--effective-config", help="Verified effective production values: JSON object or path to a JSON file, e.g. {\"debug\": false, \"secure_cookies\": true, \"allowed_hosts\": [\"example.com\"]}."),
     project: Optional[str] = typer.Option(None, "--project", "-p"),
     json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Deployment readiness checklist, runtime hints, roadmap and technology radar."""
     try:
         nf = _nf(project)
-        data = nf.deployment_report(product_type=product_type)
+        supplied = None
+        if effective_config:
+            candidate = Path(effective_config)
+            raw = candidate.read_text(encoding="utf-8-sig") if candidate.is_file() else effective_config
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError("--effective-config must be a JSON object")
+            supplied = parsed
+        data = nf.deployment_report(product_type=product_type, effective_config=supplied)
     except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
         _fail(exc, json_output)
         return
@@ -1832,6 +1841,61 @@ def self_guard(
     _emit_json(payload) if json_output else typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
     if not payload["allowed"]:
         raise typer.Exit(code=1)
+
+
+@app.command("benchmark-ai-first")
+def benchmark_ai_first(
+    runs: int = typer.Option(3, "--runs", min=1, max=10),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run the deterministic AI-first benchmark (native host tools vs same host + optional NeuroForge assistance)."""
+    try:
+        nf = _nf(project)
+        from .benchmark.ai_first import run_ai_first_benchmark, write_ai_first_benchmark
+
+        report = run_ai_first_benchmark(runs=runs)
+        report["report_files"] = write_ai_first_benchmark(report, Path(nf.config.state_dir) / "reports")
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(report)
+    else:
+        typer.echo(report["markdown"])
+
+
+@app.command()
+def assist(
+    host_capability: Optional[list[str]] = typer.Option(None, "--host-capability", help="Host fact as name=available|unavailable|unknown (repeatable). Only real host facts should be supplied."),
+    project: Optional[str] = typer.Option(None, "--project", "-p"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show the AI-first assistance contract, optional capability catalogue and honest host capability status."""
+    try:
+        nf = _nf(project)
+        supplied: dict[str, str] = {}
+        for item in host_capability or []:
+            if "=" not in item:
+                raise ValueError("--host-capability must use name=available|unavailable|unknown")
+            name, value = item.split("=", 1)
+            supplied[name.strip()] = value.strip().lower()
+        data = nf.assistance(supplied or None)
+    except (NeuroForgeError, OSError, ValueError, KeyError) as exc:
+        _fail(exc, json_output)
+        return
+    if json_output:
+        _emit_json(data)
+        return
+    from .assist.sovereignty import render_assistance_contract
+
+    typer.echo(render_assistance_contract())
+    typer.echo("Host capabilities (unknown is never claimed available):")
+    for name, status in data["host_capabilities"].items():
+        typer.echo(f"- {name}: {status['status']}")
+    typer.echo("Optional assistance catalogue:")
+    for item in data["catalog"]:
+        typer.echo(f"- {item['name']} (optional): {item['purpose']} Native alternative: {item['native_alternative']}")
 
 
 def main() -> None:

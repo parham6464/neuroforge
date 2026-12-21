@@ -329,6 +329,8 @@ def _compact_for_mcp(name: str, data: Any) -> Any:
                 "task_graph": {"revision": graph.get("revision"), "counts": graph.get("counts"), "tasks": [{"id": t.get("id"), "title": t.get("title"), "kind": t.get("kind"), "status": t.get("status"), "depends_on": t.get("depends_on"), "assigned_agent": t.get("assigned_agent"), "risk": t.get("risk"), "verification_status": t.get("verification_status")} for t in (graph.get("tasks") or [])[:30]]},
                 "report_sections": deep.get("report_sections"), "risk": deep.get("risk"), "permissions": deep.get("permissions"),
                 "acceptance_criteria": (deep.get("acceptance_criteria") or [])[:8], "validation_procedure": deep.get("validation_procedure"),
+                "decision_authority": deep.get("decision_authority", "AI"), "task_graph_advisory": deep.get("task_graph_advisory", True),
+                "strategy_is_suggestion": deep.get("strategy_is_suggestion", True), "alternative_strategies": (deep.get("alternative_strategies") or [])[:4],
             },
             "impact": sections.get("impact"), "knowledge": (sections.get("knowledge") or [])[:4], "memory_hits": (sections.get("memory_hits") or [])[:4],
             "evidence": data.get("evidence", []), "findings": data.get("findings", []), "gate": data.get("gate"),
@@ -387,7 +389,12 @@ def _compact_for_mcp(name: str, data: Any) -> Any:
                 "capability_gaps": [g.get("gap_id") for g in ((mission.get("capability_plan") or {}).get("gaps") or [])][:10],
             },
             "gate": {"verdict": gate.get("verdict"), "summary": gate.get("summary"), "checks": [{"id": c.get("id"), "status": c.get("status"), "required": c.get("required"), "classification": c.get("classification")} for c in (gate.get("checks") or [])[:16]]} if gate else None,
-            "report": {"tested": (report.get("tested") or [])[:12], "changes": (report.get("changes") or [])[:8], "unresolved": (report.get("unresolved") or [])[:8], "remaining_risks": (report.get("remaining_risks") or [])[:6]},
+            "report": {
+                "tested": (report.get("tested") or [])[:12], "changes": (report.get("changes") or [])[:8], "unresolved": (report.get("unresolved") or [])[:8],
+                "remaining_risks": (report.get("remaining_risks") or [])[:6], "completion_levels": report.get("completion_levels") or {},
+                "assistance_reminders": [{"rule": r.get("rule"), "message": str(r.get("message") or "")[:160]} for r in (report.get("assistance_reminders") or [])[:5]],
+                "decision_authority": (report.get("assistance") or {}).get("decision_authority", "AI"),
+            },
             "events": [{k: e.get(k) for k in ("event", "state", "at")} for e in (data.get("events") or [])[-10:]],
             "note": "Compact mission result. Full evidence: .neuroforge/missions/<id>/mission.json and events.jsonl.",
         }

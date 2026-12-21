@@ -108,7 +108,26 @@ class ProjectHealthAssessor:
         if test_files:
             tq = TestQualityAssessor().analyze(self.root)
             high = sum(1 for f in tq.findings if f.severity == "high")
-            add("test_quality", "partial", max(0, 100 - high * 12 - (len(tq.findings) - high) * 4), "medium", [f"{len(test_files)} test file(s), {tq.tests_analyzed} test(s) analyzed", f"{len(tq.findings)} quality finding(s) ({high} high)"], [f"{high} high-severity weak-test signal(s)"] if high else [], "Strengthen negative/boundary tests and run mutation testing.")
+            if tq.tests_analyzed == 0:
+                add(
+                    "test_quality",
+                    "partial",
+                    None,
+                    "low",
+                    [f"{len(test_files)} test file(s), 0 test(s) analyzed", f"result_state={tq.result_state}"],
+                    ["Test files exist but zero test methods were analyzed; test quality is unknown and must not be scored as perfect."],
+                    "Check test discovery (including methods inside test classes) and rerun the assessment before assigning a quality score.",
+                )
+            else:
+                add(
+                    "test_quality",
+                    "partial",
+                    max(0, 100 - high * 12 - (len(tq.findings) - high) * 4),
+                    "medium",
+                    [f"{len(test_files)} test file(s), {tq.tests_analyzed} test(s) analyzed", f"{len(tq.findings)} quality finding(s) ({high} high)"],
+                    [f"{high} high-severity weak-test signal(s)"] if high else [],
+                    "Strengthen negative/boundary tests and run mutation testing.",
+                )
         else:
             add("test_quality", "not_run", None, "unknown", [], ["No automated test files discovered."], "Add behavior-focused tests for critical workflows.")
         # 3 architecture: static inventory evidence.

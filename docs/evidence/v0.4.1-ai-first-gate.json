@@ -1,0 +1,241 @@
+{
+  "run_label": "v0.4.1-ai-first-gate",
+  "evaluated_at": "2026-12-21T03:26:05Z",
+  "project": "D:\\neuroforge",
+  "evidence": [
+    {
+      "kind": "command",
+      "name": "tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
+      "status": "passed",
+      "actual": "exit=0; passed=60",
+      "expected": "exit code 0 and at least one executed test",
+      "input_data": {
+        "command": [
+          ".venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-o",
+          "addopts=",
+          "-q",
+          "tests/test_ai_first_v041.py",
+          "tests/test_deployment.py",
+          "tests/test_maturity_identity.py",
+          "tests/test_deo_harness_v4.py",
+          "tests/test_mcp.py"
+        ],
+        "cwd": "D:\\neuroforge"
+      },
+      "details": {
+        "command": [
+          ".venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-o",
+          "addopts=",
+          "-q",
+          "tests/test_ai_first_v041.py",
+          "tests/test_deployment.py",
+          "tests/test_maturity_identity.py",
+          "tests/test_deo_harness_v4.py",
+          "tests/test_mcp.py"
+        ],
+        "cwd": "D:\\neuroforge",
+        "exit_code": 0,
+        "timed_out": false,
+        "counts": {
+          "passed": 60
+        },
+        "stdout_tail": "............................................................             [100%]\n60 passed in 65.51s (0:01:05)\n",
+        "stderr_tail": "",
+        "duration_ms": 66477
+      },
+      "artifacts": [],
+      "source_files": [],
+      "started_at": "2026-12-21T03:26:03Z",
+      "duration_ms": 66477,
+      "id": "ev-1a8347435da5"
+    },
+    {
+      "kind": "command",
+      "name": "lint: .venv\\Scripts\\python.exe -m ruff check src tests scripts",
+      "status": "passed",
+      "actual": "exit=0",
+      "expected": "exit code 0",
+      "input_data": {
+        "command": [
+          ".venv\\Scripts\\python.exe",
+          "-m",
+          "ruff",
+          "check",
+          "src",
+          "tests",
+          "scripts"
+        ],
+        "cwd": "D:\\neuroforge"
+      },
+      "details": {
+        "command": [
+          ".venv\\Scripts\\python.exe",
+          "-m",
+          "ruff",
+          "check",
+          "src",
+          "tests",
+          "scripts"
+        ],
+        "cwd": "D:\\neuroforge",
+        "exit_code": 0,
+        "timed_out": false,
+        "counts": {},
+        "stdout_tail": "All checks passed!\n",
+        "stderr_tail": "",
+        "duration_ms": 231,
+        "role": "lint"
+      },
+      "artifacts": [],
+      "source_files": [],
+      "started_at": "2026-12-21T03:26:03Z",
+      "duration_ms": 231,
+      "id": "ev-c32e3beff8df"
+    },
+    {
+      "kind": "static",
+      "name": "security static scan (secrets + dangerous patterns)",
+      "status": "passed",
+      "actual": "3 finding(s): 0 high/critical, 3 medium/low",
+      "expected": "no critical/high secret or static-security findings",
+      "input_data": null,
+      "details": {
+        "findings": [
+          {
+            "title": "SQL query built with string formatting; use parameterized queries",
+            "severity": "medium",
+            "category": "static-security",
+            "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+            "evidence": [
+              "src/neuroforge/testing/performance.py:126: rows = conn.execute(\"EXPLAIN QUERY PLAN \" + query, params).fetchall()"
+            ],
+            "file": "src/neuroforge/testing/performance.py",
+            "line": 126,
+            "blocks_completion": false,
+            "id": "fnd-6b38d5b120a3"
+          },
+          {
+            "title": "SQL query built with string formatting; use parameterized queries",
+            "severity": "medium",
+            "category": "static-security",
+            "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+            "evidence": [
+              "src/neuroforge/testing/performance.py:255: for index_row in conn.execute(f\"PRAGMA index_list('{table}')\").fetchall():"
+            ],
+            "file": "src/neuroforge/testing/performance.py",
+            "line": 255,
+            "blocks_completion": false,
+            "id": "fnd-39a0c4a1bf66"
+          },
+          {
+            "title": "SQL query built with string formatting; use parameterized queries",
+            "severity": "medium",
+            "category": "static-security",
+            "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+            "evidence": [
+              "src/neuroforge/testing/performance.py:257: for info in conn.execute(f\"PRAGMA index_info('{index_name}')\").fetchall():"
+            ],
+            "file": "src/neuroforge/testing/performance.py",
+            "line": 257,
+            "blocks_completion": false,
+            "id": "fnd-01c38a9be94f"
+          }
+        ]
+      },
+      "artifacts": [],
+      "source_files": [],
+      "started_at": "2026-12-21T03:26:05Z",
+      "duration_ms": 0,
+      "id": "ev-373e19535681"
+    }
+  ],
+  "findings": [
+    {
+      "title": "SQL query built with string formatting; use parameterized queries",
+      "severity": "medium",
+      "category": "static-security",
+      "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+      "evidence": [
+        "src/neuroforge/testing/performance.py:126: rows = conn.execute(\"EXPLAIN QUERY PLAN \" + query, params).fetchall()"
+      ],
+      "file": "src/neuroforge/testing/performance.py",
+      "line": 126,
+      "blocks_completion": false,
+      "id": "fnd-6b38d5b120a3"
+    },
+    {
+      "title": "SQL query built with string formatting; use parameterized queries",
+      "severity": "medium",
+      "category": "static-security",
+      "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+      "evidence": [
+        "src/neuroforge/testing/performance.py:255: for index_row in conn.execute(f\"PRAGMA index_list('{table}')\").fetchall():"
+      ],
+      "file": "src/neuroforge/testing/performance.py",
+      "line": 255,
+      "blocks_completion": false,
+      "id": "fnd-39a0c4a1bf66"
+    },
+    {
+      "title": "SQL query built with string formatting; use parameterized queries",
+      "severity": "medium",
+      "category": "static-security",
+      "message": "SQL query built with string formatting; use parameterized queries (static.sql-string-format)",
+      "evidence": [
+        "src/neuroforge/testing/performance.py:257: for info in conn.execute(f\"PRAGMA index_info('{index_name}')\").fetchall():"
+      ],
+      "file": "src/neuroforge/testing/performance.py",
+      "line": 257,
+      "blocks_completion": false,
+      "id": "fnd-01c38a9be94f"
+    }
+  ],
+  "gate": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "no failing evidence",
+        "status": "passed",
+        "reason": "all recorded evidence is non-failing",
+        "required": true
+      },
+      {
+        "name": "tests executed and passed",
+        "status": "passed",
+        "reason": "1 passed evidence item(s): tests: .venv\\Scripts\\python.exe -m pytest -o addopts= -q tests/test_ai_first_v041.py tests/test_deployment.py tests/test_maturity_identity.py tests/test_deo_harness_v4.py tests/test_mcp.py",
+        "required": true
+      },
+      {
+        "name": "real database verification",
+        "status": "not_applicable",
+        "reason": "not required for this task",
+        "required": false
+      },
+      {
+        "name": "real browser verification",
+        "status": "not_applicable",
+        "reason": "not required for this task",
+        "required": false
+      },
+      {
+        "name": "static/security scan",
+        "status": "passed",
+        "reason": "1 static evidence item(s) passed",
+        "required": true
+      },
+      {
+        "name": "no blocking findings",
+        "status": "passed",
+        "reason": "3 finding(s), none critical/high",
+        "required": true
+      }
+    ],
+    "summary": "all required checks passed with executed evidence"
+  }
+}

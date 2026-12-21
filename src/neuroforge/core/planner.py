@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..assist.sovereignty import strategy_options
 from .models import Blueprint, ExecutionMode, IntentDecision, PlanStep, RequirementCategory
 from .policy import WorkCategory, classify_work
 
@@ -211,5 +212,9 @@ class StrategicPlanner:
             discovered_scope=discovered_scope,
             out_of_scope_ideas=out_of_scope_ideas,
             unknown_questions=list(dict.fromkeys(open_questions)),
+            decision_authority="AI",
+            advisory_only=True,
+            strategy_is_suggestion=True,
+            alternative_strategies=strategy_options(mode.value),
         )
         return blueprint

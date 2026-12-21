@@ -13,6 +13,7 @@ import time
 import tomllib
 import urllib.error
 import urllib.request
+from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,9 @@ class DependencyReport:
     queried: list[dict[str, Any]] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    unresolved_references: list[str] = field(default_factory=list)
+    reference_edges: list[str] = field(default_factory=list)
+    result_state: str = "NOT_EXECUTED"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -75,6 +79,9 @@ class DependencyReport:
             "unpinned_dependencies": self.unpinned_dependencies,
             "ecosystems": self.ecosystems,
             "manifests": self.manifests,
+            "unresolved_references": self.unresolved_references,
+            "reference_edges": self.reference_edges,
+            "result_state": self.result_state,
             "queried": self.queried,
             "findings": [finding.to_dict() for finding in self.findings],
             "notes": self.notes,
@@ -96,25 +103,102 @@ def _clean_requirement(line: str) -> str:
     return line.split("#", 1)[0].strip()
 
 
-def inventory(root: str | Path) -> list[Dependency]:
+_REQUIREMENT_INCLUDE = re.compile(r"^\s*(-r|--requirement|-c|--constraint)(?:\s+|=)(.+?)\s*$", re.IGNORECASE)
+
+
+@dataclass
+class _RequirementsInventory:
+    dependencies: list[Dependency] = field(default_factory=list)
+    constraints: dict[str, str] = field(default_factory=dict)
+    manifests: list[str] = field(default_factory=list)
+    unresolved: list[str] = field(default_factory=list)
+    edges: list[str] = field(default_factory=list)
+
+
+def _collect_python_requirements(root_path: Path) -> _RequirementsInventory:
+    """Follow nested -r/--requirement and -c/--constraint references within the project root.
+
+    Constraint files are traversed and recorded (and their pins extracted) but they do not
+    inflate the direct dependency inventory: a constraint only bounds a requirement.
+    """
+    result = _RequirementsInventory()
+    seeds: list[tuple[Path, bool]] = [(path, False) for path in sorted(root_path.glob("requirements*.txt"))]
+    req_dir = root_path / "requirements"
+    if req_dir.is_dir():
+        seeds.extend((path, False) for path in sorted(req_dir.glob("*.txt")))
+    queue: deque[tuple[Path, bool]] = deque(seeds)
+    visited: set[tuple[Path, bool]] = set()
+    while queue:
+        raw_manifest, is_constraint = queue.popleft()
+        manifest = raw_manifest.resolve()
+        try:
+            manifest.relative_to(root_path)
+        except ValueError:
+            result.unresolved.append(f"{manifest} (outside project root)")
+            continue
+        state_key = (manifest, is_constraint)
+        if state_key in visited or not manifest.is_file():
+            continue
+        visited.add(state_key)
+        rel = manifest.relative_to(root_path).as_posix()
+        if rel not in result.manifests:
+            result.manifests.append(rel)
+        try:
+            lines = manifest.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+        except OSError as exc:
+            result.unresolved.append(f"{rel} (unreadable: {type(exc).__name__})")
+            continue
+        for raw in lines:
+            line = _clean_requirement(raw)
+            if not line:
+                continue
+            include = _REQUIREMENT_INCLUDE.match(line)
+            if include:
+                directive = include.group(1).lower()
+                target = include.group(2).strip().strip('"').strip("'")
+                if not target or target.startswith(("http://", "https://", "git+", "file:")):
+                    continue
+                resolved = (manifest.parent / target).resolve()
+                try:
+                    target_rel = resolved.relative_to(root_path).as_posix()
+                except ValueError:
+                    result.unresolved.append(f"{rel} -> {target} (outside project root)")
+                    continue
+                if not resolved.is_file():
+                    result.unresolved.append(f"{rel} -> {target_rel} (missing)")
+                    continue
+                result.edges.append(f"{rel} -> {target_rel}")
+                next_constraint = is_constraint or directive in {"-c", "--constraint"}
+                if (resolved, next_constraint) not in visited:
+                    queue.append((resolved, next_constraint))
+                continue
+            if line.startswith(("-", "git+", "http:", "https:", "file:")):
+                continue
+            # Strip environment markers for version extraction; keep the raw spec in evidence.
+            requirement_part = line.split(";", 1)[0].strip()
+            match = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]+\])?\s*(.*)$", requirement_part)
+            if not match:
+                continue
+            name = match.group(1).lower().replace("_", "-")
+            spec = match.group(3).strip()
+            if is_constraint:
+                result.constraints[name] = spec or "*"
+                continue
+            version = _version_from_spec(spec) if spec.startswith("==") else None
+            result.dependencies.append(Dependency("PyPI", name, version, spec or "*", rel))
+    result.manifests = sorted(set(result.manifests))
+    return result
+
+
+def inventory(root: str | Path, *, return_requirements: bool = False) -> Any:
     root_path = Path(root).expanduser().resolve()
     found: list[Dependency] = []
     if not root_path.is_dir():
         raise FileNotFoundError(f"project root does not exist: {root_path}")
 
-    # ---- Python requirements*.txt (skip tests/examples lock duplicates? include main and any root requirements)
-    for manifest in sorted(root_path.glob("requirements*.txt")):
-        for raw in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = _clean_requirement(raw)
-            if not line or line.startswith(("-", "git+", "http:", "https:", "file:")):
-                continue
-            match = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]+\])?\s*(.*)$", line)
-            if not match:
-                continue
-            name = match.group(1).lower().replace("_", "-")
-            spec = match.group(3).strip()
-            version = _version_from_spec(spec) if spec.startswith("==") else None
-            found.append(Dependency("PyPI", name, version, spec or "*", manifest.relative_to(root_path).as_posix()))
+    # ---- Python requirements files, including nested -r/--requirement and -c/constraint references.
+    requirements_inventory = _collect_python_requirements(root_path)
+    found.extend(requirements_inventory.dependencies)
 
     # ---- pyproject.toml
     pyproject = root_path / "pyproject.toml"
@@ -193,10 +277,15 @@ def inventory(root: str | Path) -> list[Dependency]:
         except (OSError, yaml.YAMLError):
             pass
 
-    unique: dict[tuple[str, str, str, str | None, str], Dependency] = {}
+    unique: dict[tuple[str, str, str | None, str], Dependency] = {}
     for item in found:
-        unique[(item.ecosystem, item.name, item.manifest, item.version, item.spec)] = item
-    return sorted(unique.values(), key=lambda d: (d.ecosystem, d.name, d.version or "", d.manifest))
+        key = (item.ecosystem, item.name, item.version, item.spec)
+        if key not in unique:
+            unique[key] = item
+    deps = sorted(unique.values(), key=lambda d: (d.ecosystem, d.name, d.version or "", d.manifest))
+    if return_requirements:
+        return deps, requirements_inventory
+    return deps
 
 
 def _severity_from_osv(vuln: dict[str, Any]) -> str:
@@ -237,7 +326,8 @@ class DependencyScanner:
 
     def scan(self, root: str | Path, *, online: bool = False) -> DependencyReport:
         root_path = Path(root).expanduser().resolve()
-        deps = inventory(root_path)
+        deps, req_inventory = inventory(root_path, return_requirements=True)
+        manifests = sorted(set(req_inventory.manifests) | {d.manifest for d in deps})
         report = DependencyReport(
             root=str(root_path),
             scanned_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -247,22 +337,29 @@ class DependencyScanner:
             pinned_dependencies=sum(1 for d in deps if d.pinned),
             unpinned_dependencies=sum(1 for d in deps if not d.pinned),
             ecosystems={},
-            manifests=sorted({d.manifest for d in deps}),
+            manifests=manifests,
+            unresolved_references=list(req_inventory.unresolved),
+            reference_edges=list(req_inventory.edges),
         )
         for dep in deps:
             report.ecosystems[dep.ecosystem] = report.ecosystems.get(dep.ecosystem, 0) + 1
+        for unresolved in report.unresolved_references:
+            report.notes.append(f"Unresolved requirements reference: {unresolved}. Coverage is incomplete; do not treat missing entries as absent.")
         if report.total_dependencies == 0:
-            report.message = "No dependencies found in requirements*.txt, pyproject.toml, package.json/package-lock.json or pubspec.yaml."
-            report.notes.append("Absence of manifests is not evidence that the project has no vulnerabilities.")
+            report.message = "No dependencies found after scanning supported manifests and following nested requirements references."
+            report.notes.append("An empty inventory is not evidence that the project has no dependencies; inspect referenced files and installed environment independently.")
+            report.result_state = "INSUFFICIENT_EVIDENCE" if (manifests or report.unresolved_references) else "NOT_DETECTED"
             return report
         if not online:
             report.service_status = "not_run"
-            report.message = "Online OSV lookup was not requested; offline inventory only. No vulnerability claim is made."
+            report.result_state = "NOT_EXECUTED"
+            report.message = f"Resolved {report.total_dependencies} dependency entries from {len(manifests)} manifest(s); No vulnerability claim is made because online OSV lookup was not requested."
             report.notes.append("Re-run with online enabled to query OSV.dev for pinned versions; unpinned ranges are skipped and reported as unknown.")
             return report
         pinned = [d for d in deps if d.pinned]
         if not pinned:
             report.service_status = "ok"
+            report.result_state = "NOT_DETECTED"
             report.message = "No exact-pinned dependencies were available to query; unpinned ranges are unknown, not clean."
             return report
         report.queried = [{"ecosystem": d.ecosystem, "name": d.name, "version": d.version} for d in pinned]
@@ -308,10 +405,13 @@ class DependencyScanner:
                     )
         if failures and not report.findings:
             report.service_status = "failed"
+            report.result_state = "INSUFFICIENT_EVIDENCE"
         elif failures:
             report.service_status = "partial"
+            report.result_state = "INSUFFICIENT_EVIDENCE"
         else:
             report.service_status = "ok"
+            report.result_state = "FINDINGS" if report.findings else "ACTUAL_ZERO_FINDINGS"
         if failures:
             report.message = "OSV lookup failed for at least one batch; vulnerability status is incomplete/unknown for those packages."
             report.notes.append("Lookup errors: " + "; ".join(failures[:3]))

@@ -142,7 +142,7 @@ def analyze_query_plan(database: str | Path, query: str, params: tuple[Any, ...]
 
 
 class PerformanceAnalyzer:
-    _ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".js", ".css", ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".bin", ".zip"}
+    _ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".js", ".css", ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".bin"}
 
     def __init__(self, root: str | Path | None = None) -> None:
         self.root = Path(root).expanduser().resolve() if root else None
@@ -151,7 +151,7 @@ class PerformanceAnalyzer:
         files: list[Path] = []
         for path in sorted(root.rglob("*.py")):
             rel_parts = set(path.relative_to(root).parts)
-            if rel_parts & (IGNORED_DIRS | {".git", ".neuroforge", "node_modules", ".venv", "venv", "tests", "test", "examples", "__pycache__"}):
+            if rel_parts & (IGNORED_DIRS | {".git", ".neuroforge", "node_modules", ".venv", "venv", "tests", "test", "examples", "__pycache__", "migrations", "tmp"}):
                 continue
             files.append(path)
         return files
@@ -164,6 +164,15 @@ class PerformanceAnalyzer:
         else:
             root_path = Path(root).expanduser().resolve()
         report = PerformanceReport(root=str(root_path))
+        seen_perf: set[tuple[str, str, int | None, str]] = set()
+
+        def add_perf(rule: str, severity: str, rel: str, line: int | None, detail: str, evidence: list[str], recommendation: str) -> None:
+            key = (rule, rel, line, detail)
+            if key in seen_perf:
+                return
+            seen_perf.add(key)
+            report.findings.append(PerformanceFinding(rule, severity, rel, line, detail, evidence, recommendation))
+
         for path in self._python_files(root_path):
             rel = path.relative_to(root_path).as_posix()
             source = read_text_safe(path) or ""
@@ -183,13 +192,11 @@ class PerformanceAnalyzer:
                             is_sleep = name == "sleep" and isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "time"
                             is_network = name in {"get", "post", "put", "delete", "urlopen"} and isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id in {"requests", "urllib"}
                             if is_sleep or is_network:
-                                report.findings.append(
-                                    PerformanceFinding(
-                                        "blocking_in_async", "medium", rel, child.lineno,
-                                        f"blocking call {name}() inside async function {node.name}()",
-                                        [f"{rel}:{child.lineno}: {source.splitlines()[child.lineno - 1].strip()[:160]}"],
-                                        "Use an async client/sleep or run blocking work in a bounded worker thread; verify latency under concurrency.",
-                                    )
+                                add_perf(
+                                    "blocking_in_async", "medium", rel, child.lineno,
+                                    f"blocking call {name}() inside async function {node.name}()",
+                                    [f"{rel}:{child.lineno}: {source.splitlines()[child.lineno - 1].strip()[:160]}"],
+                                    "Use an async client/sleep or run blocking work in a bounded worker thread; verify latency under concurrency.",
                                 )
                 if isinstance(node, (ast.For, ast.While)):
                     for child in ast.walk(node):
@@ -202,14 +209,12 @@ class PerformanceAnalyzer:
                             base = func.value
                             if isinstance(base, ast.Attribute):
                                 chain = base.attr + "." + chain
-                        if chain in {"objects.get", "objects.filter", "objects.all", "objects.first", "session.query", "execute", "find_one", "find"}:
-                            report.findings.append(
-                                PerformanceFinding(
-                                    "n_plus_one", "medium", rel, child.lineno,
-                                    f"database-like lookup '{chain}' inside a loop",
-                                    [f"{rel}:{child.lineno}: {source.splitlines()[child.lineno - 1].strip()[:160]}"],
-                                    "Batch/prefetch related rows and measure query count before and after with QueryCounter or ORM query instrumentation.",
-                                )
+                        if chain in {"objects.get", "objects.filter", "objects.all", "objects.first", "objects.exclude", "queryset.get", "queryset.filter", "session.query", "execute", "find_one"}:
+                            add_perf(
+                                "n_plus_one", "medium", rel, child.lineno,
+                                f"database-like lookup '{chain}' inside a loop",
+                                [f"{rel}:{child.lineno}: {source.splitlines()[child.lineno - 1].strip()[:160]}"],
+                                "Batch/prefetch related rows and measure query count before and after with QueryCounter or ORM query instrumentation.",
                             )
                             break
         # Large static assets.
@@ -219,6 +224,8 @@ class PerformanceAnalyzer:
                 path = Path(current) / name
                 rel = path.relative_to(root_path).as_posix()
                 parts = set(Path(rel).parts)
+                if path.suffix.lower() in {".zip", ".tar", ".gz", ".tgz", ".rar", ".7z", ".bak"}:
+                    continue
                 if path.suffix.lower() not in self._ASSET_EXTS and not (parts & {"static", "assets", "public"}):
                     continue
                 try:
@@ -226,13 +233,11 @@ class PerformanceAnalyzer:
                 except OSError:
                     continue
                 if size > large_asset_bytes:
-                    report.findings.append(
-                        PerformanceFinding(
-                            "large_asset", "low", rel, None,
-                            f"static asset is {size:,} bytes (threshold {large_asset_bytes:,})",
-                            [f"{rel}: {size} bytes"],
-                            "Measure transfer/decoding impact; compress, resize or split the asset only if it affects real user metrics.",
-                        )
+                    add_perf(
+                        "large_asset", "low", rel, None,
+                        f"static asset is {size:,} bytes (threshold {large_asset_bytes:,})",
+                        [f"{rel}: {size} bytes"],
+                        "Measure transfer/decoding impact; compress, resize or split the asset only if it affects real user metrics.",
                     )
         # Missing SQLite indexes from schema + configured workload columns.
         if database:

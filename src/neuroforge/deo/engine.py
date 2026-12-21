@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ..assist.sovereignty import ASSISTANCE_MODEL, cognitive_sovereignty_contract, strategy_options
 from ..capabilities import CapabilityAcquisitionEngine
 from ..core.config import NeuroForgeConfig, load_config
 from ..core.models import new_id, utc_now
@@ -55,6 +56,12 @@ class DeepEngineeringPlan:
     needs_human_input: bool = False
     status: str = "ready"
     created_at: str = field(default_factory=utc_now)
+    decision_authority: str = "AI"
+    assistance_model: str = ASSISTANCE_MODEL
+    task_graph_advisory: bool = True
+    strategy_is_suggestion: bool = True
+    alternative_strategies: list[str] = field(default_factory=list)
+    cognitive_sovereignty: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -87,6 +94,12 @@ class DeepEngineeringPlan:
             "needs_human_input": self.needs_human_input,
             "status": self.status,
             "created_at": self.created_at,
+            "decision_authority": self.decision_authority,
+            "assistance_model": self.assistance_model,
+            "task_graph_advisory": self.task_graph_advisory,
+            "strategy_is_suggestion": self.strategy_is_suggestion,
+            "alternative_strategies": self.alternative_strategies,
+            "cognitive_sovereignty": self.cognitive_sovereignty,
         }
 
 
@@ -193,6 +206,8 @@ class DeepEngineeringOrchestrator:
         }
         capabilities = list(capability_plan.get("required", []))
         for task in graph.tasks.values():
+            task.metadata.setdefault("advisory", True)
+            task.metadata.setdefault("decision_owner", "AI")
             task.objective = task.expected_outcome or task.title
             task.inputs = ["user request", "validated repository context", "universal technology inventory", "existing tests and evidence"]
             task.assigned_agent = agent_by_kind.get(task.kind, pick("repository_investigator"))
@@ -425,6 +440,12 @@ class DeepEngineeringOrchestrator:
             report_sections=list(_REPORT_SECTIONS),
             needs_human_input=needs_human,
             status=status,
+            decision_authority="AI",
+            assistance_model=ASSISTANCE_MODEL,
+            task_graph_advisory=True,
+            strategy_is_suggestion=True,
+            alternative_strategies=strategy_options(intent.mode),
+            cognitive_sovereignty=cognitive_sovereignty_contract(),
         )
 
 

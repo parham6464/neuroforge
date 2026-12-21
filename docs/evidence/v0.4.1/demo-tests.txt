@@ -1,0 +1,5 @@
+.......................                                                  [100%]
+23 passed in 12.10s
+CMD: D:\neuroforge\.venv\Scripts\python.exe -m pytest -o addopts= -q examples\demo_store\tests
+
+EXIT_CODE=0 ELAPSED_SECONDS=13.52

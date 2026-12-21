@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .assist.sovereignty import assistance_overview
 from .benchmark.harness import BenchmarkHarness
 from .benchmark.tasks import builtin_cases
 from .core.config import NeuroForgeConfig, load_config
@@ -65,6 +66,11 @@ class NeuroForge:
         self.review = CompletenessReview()
         self.quality_gate = QualityGate()
         self.test_runner = CommandTestRunner()
+
+    # ------------------------------------------------------------------ AI-first assistance
+    def assistance(self, host_capabilities: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Return the optional assistance contract, capability catalogue and honest host capability status."""
+        return assistance_overview(host_capabilities=host_capabilities)
 
     # ------------------------------------------------------------------ analysis
     def analyze(self, *, refresh: bool = True) -> dict[str, Any]:
@@ -181,11 +187,11 @@ class NeuroForge:
         estimate = CapacityPlanner().estimate(inputs)
         return {"estimate": estimate.to_dict(), "markdown": estimate.to_markdown()}
 
-    def deployment_report(self, *, product_type: str = "internal") -> dict[str, Any]:
+    def deployment_report(self, *, product_type: str = "internal", effective_config: dict[str, Any] | None = None) -> dict[str, Any]:
         if not self.index.is_built():
-            self.index.build()
+            self.index.build(force=True)
         profile = self.architecture_detector.detect(self.index)
-        readiness = DeploymentReadiness().assess(self.root, profile, index=self.index)
+        readiness = DeploymentReadiness().assess(self.root, profile, index=self.index, effective_config=effective_config)
         hints = DeploymentAnalyzer().analyze(self.root, profile)
         radar = self.tech_radar(product_type, profile.stack_technologies())
         return {
@@ -259,8 +265,14 @@ class NeuroForge:
             f"- **Root:** `{report.root}`",
             f"- **Dependencies:** {report.total_dependencies} total, {report.pinned_dependencies} pinned, {report.unpinned_dependencies} unpinned",
             f"- **Ecosystems:** {report.ecosystems}",
-            f"- **Online lookup:** {'yes' if report.online else 'no'} — {report.message}",
+            f"- **Result state:** `{report.result_state}`",
+            f"- **Manifests / referenced files:** {', '.join(report.manifests) or 'none'}",
+            f"- **Online lookup:** {'yes' if report.online else 'no'}: {report.message}",
         ]
+        if report.reference_edges:
+            lines += ["", "## Nested requirement references", *[f"- `{edge}`" for edge in report.reference_edges[:30]]]
+        if report.unresolved_references:
+            lines += ["", "## Unresolved references", *[f"- `{item}`" for item in report.unresolved_references[:20]]]
         if report.findings:
             lines += ["", "## Findings", "| Severity | Dependency | Advisory | Blocking |", "|---|---|---|---|"]
             for finding in report.findings:
@@ -456,6 +468,7 @@ class NeuroForge:
             "external_dependencies": graph.external_dependencies(),
             "research": auto_research_run.to_dict() if auto_research_run is not None else None,
             "deep_engineering": deo_plan.to_dict(),
+            "assistance": self.assistance(),
             "delivery_lifecycle": DeliveryLifecyclePlanner().plan(request, mode=deo_plan.mode, workflow_id=classify_workflow(request, deo_plan.mode).id),
         }
         result = RunResult(

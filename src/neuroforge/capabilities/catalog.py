@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from .models import CapabilityAlternative, CapabilityGap, CapabilityPoc
 
-_TOML_ADAPTER = '''"""Acquired parser.toml adapter: stdlib tomllib only, no I/O or network."""
+_TOML_ADAPTER = '''# ruff: noqa
+"""Acquired parser.toml adapter: stdlib tomllib only, no I/O or network."""
 import datetime
 import tomllib
 
@@ -62,7 +63,8 @@ unsupported = mod.execute("compile", {"text": "x = 1"})
 assert unsupported["ok"] is False
 '''
 
-_YAML_ADAPTER = '''"""Acquired parser.yaml adapter: safe_load only, no object construction."""
+_YAML_ADAPTER = '''# ruff: noqa
+"""Acquired parser.yaml adapter: safe_load only, no object construction."""
 import datetime
 import yaml
 

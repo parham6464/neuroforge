@@ -36,7 +36,9 @@ def render_plan_markdown(result: RunResult) -> str:
         lines.append(f"**Intent detection:** confidence {result.intent.confidence:.2f}; signals: {', '.join(result.intent.signals) or 'none'}; {result.intent.reason}")
     lines += [
         "",
-        "> This `plan` run produces analysis and a blueprint. It does not apply source edits. Implementation is done by the coding agent following the blueprint, then verified with `neuroforge verify` or task-level tests.",
+        "> AI-First, NeuroForge-Assisted: this plan is optional assistance, not a mandatory workflow. The AI owns the strategy and final decisions, may use native host tools outside NeuroForge, and may reorder, replace or skip suggested steps. Implementation is done by the AI/agent and verified with fresh evidence.",
+        "",
+        f"- **Decision authority:** {getattr(result.blueprint, 'decision_authority', 'AI')}  •  **Blueprint advisory only:** {'yes' if getattr(result.blueprint, 'advisory_only', True) else 'no'}",
         "",
         "## What NeuroForge found",
         f"- **Codebase:** {overview.get('file_count', 0)} files, {overview.get('symbol_count', 0)} symbols, {overview.get('route_count', 0)} routes, {overview.get('model_count', 0)} models, {overview.get('test_file_count', 0)} test files",

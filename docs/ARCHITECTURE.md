@@ -1,5 +1,11 @@
 # Architecture
 
+## AI-First, NeuroForge-Assisted (v0.4.1 governing contract)
+
+The AI is the engineering lead; NeuroForge is an optional, model-independent assistance and oversight layer. `assist/sovereignty.py` defines `COGNITIVE_SOVEREIGNTY`, the authority map, safety boundaries and anti-patterns. `assist/consistency.py` implements `RESULT_CONSISTENCY_AND_COVERAGE_REVIEW` to flag suspicious zero/incomplete tool results as advisory reminders with evidence. DEO plans and task graphs are advisory (`decision_authority="AI"`, `task_graph_advisory=True`) and the AI can add tasks, revise plans, reject/challenge suggestions and reconcile independent host actions in mission evidence. Reports are two-level (Level A executive plain-language; Level B engineering evidence) with explicit confirmed/risk/hypothesis/opportunity/decision categories. See [AI_FIRST_ARCHITECTURE.md](AI_FIRST_ARCHITECTURE.md) for the full contract, [AI_FIRST_ARCHITECTURE_AUDIT.md](AI_FIRST_ARCHITECTURE_AUDIT.md) for root causes and evidence, and [AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md](AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md) for the verified release.
+
+The deterministic engines below remain unchanged in capability and operate as optional assistance when the AI chooses them; native host tools (filesystem, shell, browser, tests) remain independent and are never gated by NeuroForge.
+
 ## Overall shape
 
 NeuroForge is a modular Python package (`src/neuroforge`) with a thin Typer CLI (`cli.py`), an orchestration facade (`orchestrator.py`) and independent engines under `core/`, `intelligence/`, `product/`, `knowledge/`, `memory/`, `testing/`, `deployment/`, `agents/` and `benchmark/`. Every engine is importable and testable without a CLI, database server or LLM.

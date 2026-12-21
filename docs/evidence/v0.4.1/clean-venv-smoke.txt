@@ -1,0 +1,4 @@
+pip_install_exit=0
+version=0.4.1
+assist_identity=AI-First, NeuroForge-Assisted
+clean_venv_deps=2 pinned=2 manifests=['requirements.txt', 'requirements/base.txt']

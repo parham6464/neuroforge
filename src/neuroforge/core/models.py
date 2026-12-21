@@ -174,6 +174,11 @@ class Blueprint:
     discovered_scope: list[str] = field(default_factory=list)
     out_of_scope_ideas: list[str] = field(default_factory=list)
     unknown_questions: list[str] = field(default_factory=list)
+    # AI-First contract: the blueprint is a suggestion; the AI owns the strategy.
+    decision_authority: str = "AI"
+    advisory_only: bool = True
+    strategy_is_suggestion: bool = True
+    alternative_strategies: list[str] = field(default_factory=list)
     task_id: str = field(default_factory=lambda: new_id("task"))
     created_at: str = field(default_factory=utc_now)
     updated_at: str = field(default_factory=utc_now)
@@ -198,13 +203,16 @@ class Blueprint:
             "",
             f"- **Task:** `{self.task_id}`  •  **Mode:** `{self.mode.value}`  •  **Revision:** {self.revision}",
             f"- **Created:** {self.created_at}  •  **Updated:** {self.updated_at}",
+            f"- **Decision authority:** {self.decision_authority}  •  **Advisory only:** {'yes' if self.advisory_only else 'no'}",
             "",
             f"**Request:** {self.request}",
+            "",
+            "> This blueprint is a suggested strategy, not a mandatory workflow. The AI may reorder, replace, skip or add steps and may use native host tools outside NeuroForge.",
             "",
             "## Current state",
             self.current_state or "_Not yet assessed._",
             "",
-            "## Steps",
+            "## Suggested steps (AI may choose another strategy)",
         ]
         for step in self.steps:
             lines.append(f"{step.order}. **{step.title}** — {step.description}")
@@ -230,6 +238,8 @@ class Blueprint:
             lines += ["", "## Risks", *[f"- {r}" for r in self.risks]]
         if self.alternatives:
             lines += ["", "## Alternatives considered", *[f"- {a}" for a in self.alternatives]]
+        if self.alternative_strategies:
+            lines += ["", "## Alternative strategies available to the AI", *[f"- {strategy}" for strategy in self.alternative_strategies]]
         if self.test_requirements:
             lines += ["", "## Test requirements", *[f"- {t}" for t in self.test_requirements]]
         if self.acceptance_criteria:

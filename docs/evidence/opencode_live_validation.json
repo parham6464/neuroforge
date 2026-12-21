@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-20T21:13:13Z",
-  "opencode_binary": "C:\\Users\\10\\AppData\\Roaming\\OpenBot\\provider-runtimes\\opencode\\win32-x64\\2.6.5\\bin\\opencode.exe",
-  "opencode_version": "opencode v2.6.5",
+  "generated_at": "2026-12-21T03:26:14Z",
+  "opencode_binary": "C:\\Users\\10\\AppData\\Roaming\\OpenBot\\provider-runtimes\\opencode\\win32-x64\\2.6.6\\bin\\opencode.exe",
+  "opencode_version": "opencode v2.6.6",
   "host_isolated": true,
   "notes": "Isolated temporary OpenCode config and mock OpenAI-compatible model server; no paid model or real API credentials were used.",
   "installer": {
     "returncode": 0,
     "ok": true,
-    "plugin_version": "0.3.0",
+    "plugin_version": "0.4.1",
     "python": "D:\\neuroforge\\.venv\\Scripts\\python.exe",
     "validation": [
       "node imported installed plugin entry point: id=neuroforge, setup=function",
-      "CLI smoke ok: neuroforge 0.3.0",
+      "CLI smoke ok: neuroforge 0.4.1",
       "installed files present and valid"
     ],
     "opencode_config_untouched": true
@@ -23,7 +23,7 @@
         "id": "neuroforge",
         "source": {
           "type": "local",
-          "path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-opencode-live-cqgkvd30\\config\\opencode\\plugins\\neuroforge"
+          "path": "C:\\Users\\10\\AppData\\Local\\Temp\\nf-opencode-live-tgdwtrdk\\config\\opencode\\plugins\\neuroforge"
         },
         "features": {
           "server": true
@@ -47,7 +47,7 @@
         "no_source_changes": true
       },
       "returncode": 0,
-      "duration_ms": 81648,
+      "duration_ms": 10057,
       "requests": [
         {
           "scenario": "inspect",
@@ -119,7 +119,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"stats\":{\"total\":18,\"changed\":18,\"unchanged\":0,\"removed\":0,\"parse_errors\":0,\"edges\":15,\"duration_ms\":60613,\"built_at\":\"2026-12-20T21:15:20Z\",\"languages\":{\"python\":17,\"text\":1}},\"overview\":{\"root\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-inspect\",\"built_at\":\"2026-12-20T21:15:10Z\",\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"edge_count\":15,\"api_"
+          "excerpt": "{\"stats\":{\"total\":18,\"changed\":18,\"unchanged\":0,\"removed\":0,\"parse_errors\":0,\"edges\":15,\"duration_ms\":136,\"built_at\":\"2026-12-21T03:26:34Z\",\"languages\":{\"python\":17,\"text\":1}},\"overview\":{\"root\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-tgdwtrdk\\\\project-inspect\",\"built_at\":\"2026-12-21T03:26:34Z\",\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"edge_count\":15,\"api_ca"
         }
       ],
       "assistant_final_excerpt": "",
@@ -137,7 +137,7 @@
         "no_source_changes": true
       },
       "returncode": 0,
-      "duration_ms": 82433,
+      "duration_ms": 8042,
       "requests": [
         {
           "scenario": "report",
@@ -209,7 +209,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"run_id\":\"run-75951b477535\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-report\",\"mode\":\"report\",\"intent\":{\"mode\":\"report\",\"confidence\":0.95,\"reason\":\"read-only instruction overrides every other signal\",\"signals\":[\"en:only-report\",\"en:no-change\"],\"explicit\":true},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\""
+          "excerpt": "{\"run_id\":\"run-11f6b9213a5b\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-tgdwtrdk\\\\project-report\",\"mode\":\"report\",\"intent\":{\"mode\":\"report\",\"confidence\":0.95,\"reason\":\"read-only instruction overrides every other signal\",\"signals\":[\"en:only-report\",\"en:no-change\"],\"explicit\":true},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\""
         }
       ],
       "assistant_final_excerpt": "",
@@ -226,7 +226,7 @@
         "root_cause_signals_present": true
       },
       "returncode": 0,
-      "duration_ms": 87305,
+      "duration_ms": 8414,
       "requests": [
         {
           "scenario": "debug",
@@ -298,13 +298,13 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"run_id\":\"run-07f4979fccf6\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-cqgkvd30\\\\project-debug\",\"mode\":\"debug\",\"intent\":{\"mode\":\"debug\",\"confidence\":0.9,\"reason\":\"a defect or unexpected behaviour is described\",\"signals\":[\"en:why\",\"en:debug\",\"en:symptom\"],\"explicit\":false},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\":0},\"ar"
+          "excerpt": "{\"run_id\":\"run-c344079dfab1\",\"project\":\"C:\\\\Users\\\\10\\\\AppData\\\\Local\\\\Temp\\\\nf-opencode-live-tgdwtrdk\\\\project-debug\",\"mode\":\"debug\",\"intent\":{\"mode\":\"debug\",\"confidence\":0.9,\"reason\":\"a defect or unexpected behaviour is described\",\"signals\":[\"en:why\",\"en:debug\",\"en:symptom\"],\"explicit\":false},\"overview\":{\"file_count\":18,\"languages\":{\"python\":17,\"text\":1},\"symbol_count\":43,\"route_count\":5,\"model_count\":3,\"test_file_count\":1,\"test_files\":[\"orders/tests/test_orders.py\"],\"parse_error_count\":0},\"ar"
         }
       ],
       "assistant_final_excerpt": "",
       "stderr_excerpt": "",
       "notes": [
-        "payload_types=['dict'], plan_keys=['run_id', 'project', 'mode', 'intent', 'overview', 'architecture', 'product', 'blueprint'], raw_len=7506, raw_head='{\"run_id\":\"run-07f4979fccf6\",\"project\":\"', raw_tail='te\":\"Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.\"}'"
+        "payload_types=['dict'], plan_keys=['run_id', 'project', 'mode', 'intent', 'overview', 'architecture', 'product', 'blueprint'], raw_len=7506, raw_head='{\"run_id\":\"run-c344079dfab1\",\"project\":\"', raw_tail='te\":\"Reduced to essentials to fit the host tool-result budget; read plan_file and run the NeuroForge CLI with --json for complete details.\"}'"
       ]
     },
     {
@@ -317,7 +317,7 @@
         "api_boundary_risk_reason": true
       },
       "returncode": 0,
-      "duration_ms": 84893,
+      "duration_ms": 8064,
       "requests": [
         {
           "scenario": "impact",
@@ -407,7 +407,7 @@
         "tests_executed_check_present": true
       },
       "returncode": 0,
-      "duration_ms": 45128,
+      "duration_ms": 7632,
       "requests": [
         {
           "scenario": "verify",
@@ -496,7 +496,7 @@
         "evidence_file_exists": true
       },
       "returncode": 0,
-      "duration_ms": 29526,
+      "duration_ms": 7644,
       "requests": [
         {
           "scenario": "verify_fail",
@@ -587,7 +587,7 @@
         "research_latest_returns_item": true
       },
       "returncode": 0,
-      "duration_ms": 61245,
+      "duration_ms": 16702,
       "requests": [
         {
           "scenario": "workflow",
@@ -758,7 +758,7 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"topic\":\"live-opencode-plugin-adr\",\"status\":\"active\",\"context\":\"Live host validation\",\"decision\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"alternatives\":[],\"consequences\":[],\"affected_files\":[],\"sources\":[],\"created_at\":\"2026-12-20T21:21:11Z\",\"supersedes\":null,\"superseded_by\":null}"
+          "excerpt": "{\"id\":\"adr-0001\",\"title\":\"Live OpenCode plugin ADR\",\"topic\":\"live-opencode-plugin-adr\",\"status\":\"active\",\"context\":\"Live host validation\",\"decision\":\"Use the dependency-free NeuroForge plugin with direct V2 tools.\",\"alternatives\":[],\"consequences\":[],\"affected_files\":[],\"sources\":[],\"created_at\":\"2026-12-21T03:27:22Z\",\"supersedes\":null,\"superseded_by\":null}"
         },
         {
           "name": null,
@@ -789,7 +789,7 @@
         "no_source_changes": true
       },
       "returncode": 0,
-      "duration_ms": 41412,
+      "duration_ms": 12187,
       "requests": [
         {
           "scenario": "mission",
@@ -894,11 +894,11 @@
       "tool_results": [
         {
           "name": null,
-          "excerpt": "{\"mission_id\":\"mission-760407a2b478\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Discover project technologies, files and constraints\",\"status"
+          "excerpt": "{\"mission_id\":\"mission-bd350b642f97\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"interaction\":{\"state\":\"RUNNING\",\"pending_questions\":[]},\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Disc"
         },
         {
           "name": null,
-          "excerpt": "{\"mission_id\":\"mission-760407a2b478\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Discover project technologies, files and constraints\",\"status"
+          "excerpt": "{\"mission_id\":\"mission-bd350b642f97\",\"state\":\"COMPLETED\",\"mode\":\"report\",\"workflow\":\"inspect\",\"workflow_title\":\"Project inspection\",\"objective\":\"Inspect this project without editing files.\",\"outcome\":\"report_complete\",\"outcome_reason\":\"Report mode completed read-only investigation. Completion is not a quality PASS.\",\"steps_executed\":5,\"repair_attempts\":0,\"interaction\":{\"state\":\"RUNNING\",\"pending_questions\":[]},\"changed_files\":[],\"review\":null,\"findings\":[],\"tasks\":[{\"id\":\"discover\",\"title\":\"Disc"
         }
       ],
       "assistant_final_excerpt": "",
@@ -916,7 +916,7 @@
         "source_unchanged": true
       },
       "returncode": 0,
-      "duration_ms": 17417,
+      "duration_ms": 4367,
       "requests": [
         {
           "scenario": "invalid_args",
@@ -1025,5 +1025,5 @@
     "websearch",
     "write"
   ],
-  "completed_at": "2026-12-20T21:22:57Z"
+  "completed_at": "2026-12-21T03:27:49Z"
 }

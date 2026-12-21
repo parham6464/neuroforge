@@ -14,17 +14,25 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ..assist import RESULT_CONSISTENCY_AND_COVERAGE_REVIEW, ResultConsistencyReviewer
+from ..assist.sovereignty import ASSISTANCE_MODEL, COGNITIVE_SOVEREIGNTY, cognitive_sovereignty_contract
 from ..core.config import NeuroForgeConfig, load_config
-from ..core.models import ExecutionMode, utc_now
+from ..core.models import ExecutionMode, new_id, utc_now
 from ..core.permissions import PermissionManager
 from ..identity.policy import EvidenceLedger
-from ..identity.reporting import ROLE_CONTRACTS, EngineeringReport
+from ..identity.reporting import (
+    ROLE_CONTRACTS,
+    EngineeringReport,
+    build_major_findings,
+)
 from ..intelligence.architecture import ArchitectureDetector
 from ..intelligence.codebase import CodebaseIndex
 from ..repair.engine import RepairEngine
 from ..repair.models import RepairDiagnostic, RepairRequest
+from ..testing.dependencies import DependencyScanner
 from ..testing.providers import DynamicQualityGate, QualityPlan
 from ..testing.security import SecurityScanner
+from ..testing.test_intelligence import TestQualityAssessor
 from ..testing.test_planning import TestPlanner
 from ..universal.dependencies import inventory_dependencies
 from ..universal.discovery import discover_inventory
@@ -308,6 +316,217 @@ class MissionOrchestrator:
         self._save(mission)
         return self._drive(mission)
 
+    # ------------------------------------------------------------------ AI-first assistance and traceability
+    def _merge_consistency(self, mission: Mission, findings: list[Any]) -> None:
+        existing = {(item.get("rule"), item.get("message")) for item in mission.consistency_findings}
+        for finding in findings:
+            data = finding.to_dict() if hasattr(finding, "to_dict") else dict(finding)
+            key = (data.get("rule"), data.get("message"))
+            if key not in existing:
+                mission.consistency_findings.append(data)
+                existing.add(key)
+
+    def _refresh_consistency(self, mission: Mission, *, dependency_report: Any = None, test_quality: Any = None, architecture: Any = None, generated_paths: list[str] | None = None) -> None:
+        reports: dict[str, Any] = {}
+        if dependency_report is not None:
+            reports["dependency_report"] = dependency_report
+        if test_quality is not None:
+            reports["test_quality"] = test_quality
+        if architecture is not None:
+            reports["architecture"] = architecture
+        if generated_paths is not None:
+            reports["generated_paths"] = generated_paths
+        if not reports:
+            return
+        try:
+            findings = ResultConsistencyReviewer().review_all(self.root, **reports)
+            self._merge_consistency(mission, findings)
+        except Exception as exc:  # optional assistance must never terminate the mission
+            mission.actions.append({"phase": "assistance", "at": utc_now(), "summary": f"Optional consistency review unavailable: {type(exc).__name__}: {exc}", "status": "failed"})
+            self._event(mission, "assistance.failed", tool=RESULT_CONSISTENCY_AND_COVERAGE_REVIEW, error=f"{type(exc).__name__}: {exc}"[:200])
+
+    def add_ai_task(
+        self,
+        mission_id: str,
+        *,
+        title: str,
+        task_id: str | None = None,
+        description: str = "",
+        depends_on: list[str] | None = None,
+        priority: int = 2,
+        kind: str = "ai_custom",
+        expected_outcome: str = "",
+    ) -> Mission:
+        """Let the AI add its own investigation/implementation task outside the DEO task graph."""
+        mission = self.store.load(mission_id)
+        tid = task_id or f"ai:{new_id('task').split('-', 1)[-1]}"
+        task = TaskNode(
+            id=tid,
+            title=title,
+            kind=kind,
+            description=description,
+            priority=max(1, min(int(priority), 5)),
+            depends_on=list(depends_on or []),
+            expected_outcome=expected_outcome or title,
+            objective=description or title,
+            assigned_agent="AI",
+            evidence_requirements=["Attach observed evidence or report NOT_RUN honestly; the AI may use any native or NeuroForge tool."],
+            acceptance_criteria=[expected_outcome or title],
+            metadata={"source": "AI", "decision_owner": "AI", "advisory": False},
+        )
+        mission.task_graph.add_task(task)
+        mission.actions.append({"phase": "ai_task", "at": utc_now(), "summary": f"AI-created task: {title}", "task_id": tid, "status": "recorded"})
+        self._event(mission, "ai.task_added", task_id=tid, title=title)
+        if mission.report or mission.inventory:
+            self._build_report(mission)
+        self._save(mission)
+        return mission
+
+    def revise_ai_plan(
+        self,
+        mission_id: str,
+        *,
+        reason: str,
+        changes: dict[str, Any] | None = None,
+        add_tasks: list[dict[str, Any]] | None = None,
+        skip_task_ids: list[str] | None = None,
+        strategy: str | None = None,
+    ) -> Mission:
+        """Record an AI plan revision in the same mission without restarting it."""
+        mission = self.store.load(mission_id)
+        added_ids: list[str] = []
+        for spec in add_tasks or []:
+            if not isinstance(spec, dict) or not spec.get("title"):
+                raise ValueError("each added task requires a title")
+            tid = str(spec.get("id") or f"ai:{new_id('task').split('-', 1)[-1]}")
+            if mission.task_graph.get(tid) is not None:
+                added_ids.append(tid)
+                continue
+            title = str(spec["title"])
+            mission.task_graph.add_task(
+                TaskNode(
+                    id=tid,
+                    title=title,
+                    kind=str(spec.get("kind") or "ai_custom"),
+                    description=str(spec.get("description") or ""),
+                    priority=max(1, min(int(spec.get("priority", 2)), 5)),
+                    depends_on=list(spec.get("depends_on") or []),
+                    expected_outcome=str(spec.get("expected_outcome") or title),
+                    objective=str(spec.get("description") or title),
+                    assigned_agent="AI",
+                    metadata={"source": "AI", "decision_owner": "AI", "advisory": False},
+                )
+            )
+            added_ids.append(tid)
+        skipped: list[str] = []
+        preserved_terminal: list[str] = []
+        for tid in skip_task_ids or []:
+            node = mission.task_graph.get(tid)
+            if node is None:
+                raise KeyError(f"unknown task: {tid}")
+            if node.status in {TaskStatus.DONE.value, TaskStatus.FAILED.value}:
+                # Never erase completed/failed outcomes: record that the AI chose not to extend them.
+                preserved_terminal.append(tid)
+                continue
+            mission.task_graph.revise(tid, status=TaskStatus.SKIPPED.value, actual_outcome=f"Skipped by AI plan revision: {reason}")
+            skipped.append(tid)
+        revision = {
+            "revision": len(mission.plan_revisions) + 1,
+            "reason": reason,
+            "strategy": strategy,
+            "changes": dict(changes or {}),
+            "added_task_ids": added_ids,
+            "skipped_task_ids": skipped,
+            "preserved_terminal_task_ids": preserved_terminal,
+            "at": utc_now(),
+            "decision_owner": "AI",
+        }
+        mission.plan_revisions.append(revision)
+        override = dict((mission.deo_plan or {}).get("ai_plan_override") or {})
+        override.update({"strategy": strategy, "reason": reason, "latest_revision": revision["revision"]})
+        mission.deo_plan = dict(mission.deo_plan or {})
+        mission.deo_plan["ai_plan_override"] = override
+        mission.actions.append({"phase": "ai_plan", "at": utc_now(), "summary": f"AI revised plan: {reason[:180]}", "strategy": strategy, "status": "recorded"})
+        self._event(mission, "ai.plan_revised", revision=revision["revision"], strategy=strategy, added=added_ids, skipped=skipped, preserved_terminal=preserved_terminal)
+        if mission.report or mission.inventory:
+            self._build_report(mission)
+        self._save(mission)
+        return mission
+
+    def record_assistance_decision(
+        self,
+        mission_id: str,
+        *,
+        claim: str,
+        decision: str,
+        rationale: str,
+        evidence: list[str] | None = None,
+    ) -> Mission:
+        """Record AI judgment (accept, reject, challenge or adapt) about optional assistance."""
+        mission = self.store.load(mission_id)
+        entry = {
+            "id": new_id("asst"),
+            "claim": claim,
+            "decision": decision.strip().upper(),
+            "rationale": rationale,
+            "evidence": list(evidence or []),
+            "source": "AI_JUDGMENT",
+            "decision_owner": "AI",
+            "recorded_at": utc_now(),
+        }
+        mission.assistance_decisions.append(entry)
+        mission.actions.append({"phase": "assistance_decision", "at": utc_now(), "summary": f"AI {entry['decision']} assistance claim: {claim[:160]}", "status": "recorded"})
+        self._event(mission, "assistance.decision_recorded", decision=entry["decision"], claim=claim[:200])
+        if mission.report or mission.inventory:
+            self._build_report(mission)
+        self._save(mission)
+        return mission
+
+    @staticmethod
+    def _provenance_for(origin: str) -> str:
+        mapping = {
+            "HOST_OBSERVED": "OBSERVED_VIA_HOST",
+            "OBSERVED_VIA_HOST": "OBSERVED_VIA_HOST",
+            "AI_REPORTED": "REPORTED_BY_AI_NOT_INDEPENDENTLY_OBSERVED",
+            "AI_REPORTED_UNVERIFIED": "REPORTED_BY_AI_NOT_INDEPENDENTLY_OBSERVED",
+            "NOT_PERFORMED": "NOT_PERFORMED",
+            "NEUROFORGE_RECORDED": "RECORDED_IN_NEUROFORGE",
+        }
+        return mapping.get(origin, "REPORTED_BY_AI_NOT_INDEPENDENTLY_OBSERVED")
+
+    def ingest_external_evidence(self, mission_id: str, *, actions: list[dict[str, Any]], source: str = "ai_host") -> Mission:
+        """Optionally reconcile independent AI/host actions with mission evidence without mandatory routing."""
+        mission = self.store.load(mission_id)
+        for action in actions or []:
+            if not isinstance(action, dict):
+                raise ValueError("external actions must be objects")
+            origin = str(action.get("origin") or "AI_REPORTED").strip().upper()
+            mission.external_evidence.append(
+                {
+                    "id": new_id("ext"),
+                    "title": str(action.get("title") or action.get("action") or "Independent action"),
+                    "tool": str(action.get("tool") or ""),
+                    "status": str(action.get("status") or "recorded"),
+                    "summary": str(action.get("summary") or ""),
+                    "evidence": [str(item) for item in (action.get("evidence") or [])],
+                    "origin": origin,
+                    "provenance": self._provenance_for(origin),
+                    "source": source,
+                    "recorded_at": utc_now(),
+                    "observed_by_neuroforge": origin == "NEUROFORGE_RECORDED",
+                }
+            )
+        mission.actions.append({"phase": "evidence_ingestion", "at": utc_now(), "summary": f"Reconciled {len(actions or [])} independent action(s) from {source}", "status": "recorded"})
+        self._event(mission, "evidence.ingested", source=source, count=len(actions or []))
+        if mission.report or mission.inventory:
+            self._build_report(mission)
+        self._save(mission)
+        return mission
+
+    def mission_status(self, mission_id: str | None = None) -> dict[str, Any]:
+        mission = self.store.load(mission_id) if mission_id else self.store.latest()
+        return {"mission": mission.to_dict(), "report": mission.report or {}, "events": self.store.events(mission.id)}
+
     def _drive(self, mission: Mission) -> Mission:
         while mission.steps_executed < mission.max_steps:
             if mission.state in {s.value for s in TERMINAL_STATES} | {MissionState.BLOCKED.value}:
@@ -365,6 +584,25 @@ class MissionOrchestrator:
         inv_dict["dependency_report"] = dep_report.to_dict()
         mission.inventory = inv_dict
         mission.test_plan = test_plan.to_dict()
+
+        # Optional assistance: consistency review of suspicious/incomplete tool results.
+        self._refresh_consistency(mission, architecture=mission.inventory.get("architecture", {}))
+        try:
+            dep_scan = DependencyScanner().scan(self.root, online=False)
+            mission.inventory["dependency_scan"] = dep_scan.to_dict()
+            self._refresh_consistency(mission, dependency_report=dep_scan)
+        except Exception as exc:  # optional tool failure must not terminate discovery
+            mission.actions.append({"phase": "assistance", "at": utc_now(), "summary": f"Dependency scan unavailable: {type(exc).__name__}: {exc}", "status": "failed"})
+            self._event(mission, "assistance.failed", tool="dependency_scan", error=f"{type(exc).__name__}: {exc}"[:200])
+        try:
+            test_quality = TestQualityAssessor().analyze(self.root)
+            mission.inventory["test_quality"] = test_quality.to_dict()
+            self._refresh_consistency(mission, test_quality=test_quality)
+        except Exception as exc:
+            mission.actions.append({"phase": "assistance", "at": utc_now(), "summary": f"Test-quality review unavailable: {type(exc).__name__}: {exc}", "status": "failed"})
+            self._event(mission, "assistance.failed", tool="test_quality", error=f"{type(exc).__name__}: {exc}"[:200])
+        if mission.consistency_findings:
+            self._event(mission, "assistance.reminders", count=len(mission.consistency_findings), rules=[item.get("rule") for item in mission.consistency_findings[:8]])
 
         # Findings discovered from evidence, deduplicated.
         def add_finding(title: str, severity: str, category: str, message: str, *, file: str | None = None, evidence: list[str] | None = None, blocks: bool = False) -> None:
@@ -453,26 +691,44 @@ class MissionOrchestrator:
                     mission.task_graph.add_or_get(TaskNode(id=tid, title=check.name, kind="verification", depends_on=["baseline"], priority=2 if check.required else 4, risk="low", expected_outcome=check.description or check.name, metadata={"check_id": check.id, "required": check.required, "ecosystem": check.ecosystem, "check_kind": check.kind}))
         test_needs = mission.test_plan.get("needs", [])
         summary = f"{len(plan.checks)} native check(s) discovered; {len(test_needs)} behavior-oriented test need(s) identified; inventory components={len(inv.components)}"
-        # DEO capability planning: acquire safe internal adapters automatically; never privileged installs.
+        # Optional capability acquisition: only in missions that may write local state; Report Mode must not
+        # install generated adapters/configuration just to produce a read-only report.
         cap_plan = dict(mission.capability_plan or {})
         if cap_plan.get("gaps"):
-            from ..capabilities import CapabilityAcquisitionEngine, CapabilityGap
-
-            acquisition = CapabilityAcquisitionEngine(self.root, state_dir=self.config.state_dir)
             results = list(cap_plan.get("acquisition_results") or [])
-            for gap_dict in cap_plan.get("gaps", []):
-                gap_id = str(gap_dict.get("gap_id") or "")
-                if gap_id not in {"parser.toml", "parser.yaml"}:
-                    continue
-                try:
-                    run = acquisition.acquire(CapabilityGap.from_dict(gap_dict), approve=True, activate=True)
-                    results.append({"gap_id": gap_id, "acquisition_id": run.acquisition_id, "status": run.status, "summary": run.summary})
-                    mission.evidence.append({"kind": "capability", "name": f"Capability acquisition: {gap_id}", "status": "passed" if run.status in {"active", "verified"} else "blocked", "actual": run.summary, "details": {"acquisition_id": run.acquisition_id, "status": run.status, "lifecycle": run.lifecycle}})
-                    self._event(mission, "capability.acquisition", gap_id=gap_id, status=run.status, acquisition_id=run.acquisition_id)
-                except Exception as exc:
-                    results.append({"gap_id": gap_id, "status": "failed", "summary": f"{type(exc).__name__}: {exc}"})
-            cap_plan["acquisition_results"] = results
-            mission.capability_plan = cap_plan
+            if mission.mode == ExecutionMode.REPORT.value:
+                for gap_dict in cap_plan.get("gaps", []):
+                    gap_id = str(gap_dict.get("gap_id") or "")
+                    results.append({"gap_id": gap_id, "status": "not_attempted_report_mode", "summary": "Report Mode is read-only; capability acquisition is optional and was not executed. The AI may use native tools or alternative methods."})
+                cap_plan["acquisition_results"] = results
+                mission.capability_plan = cap_plan
+            else:
+                from ..capabilities import CapabilityAcquisitionEngine, CapabilityGap
+
+                acquisition = CapabilityAcquisitionEngine(self.root, state_dir=self.config.state_dir)
+                for gap_dict in cap_plan.get("gaps", []):
+                    gap_id = str(gap_dict.get("gap_id") or "")
+                    if gap_id not in {"parser.toml", "parser.yaml"}:
+                        continue
+                    try:
+                        run = acquisition.acquire(CapabilityGap.from_dict(gap_dict), approve=True, activate=True)
+                        results.append({"gap_id": gap_id, "acquisition_id": run.acquisition_id, "status": run.status, "summary": run.summary})
+                        mission.evidence.append({"kind": "capability", "name": f"Capability acquisition: {gap_id}", "status": "passed" if run.status in {"active", "verified"} else "blocked", "actual": run.summary, "details": {"acquisition_id": run.acquisition_id, "status": run.status, "lifecycle": run.lifecycle}})
+                        self._event(mission, "capability.acquisition", gap_id=gap_id, status=run.status, acquisition_id=run.acquisition_id)
+                    except Exception as exc:
+                        results.append({"gap_id": gap_id, "status": "failed", "summary": f"{type(exc).__name__}: {exc}"})
+                cap_plan["acquisition_results"] = results
+                mission.capability_plan = cap_plan
+                generated_root = self.config.state_dir / "capabilities" / "installed"
+                if generated_root.is_dir():
+                    generated_paths: list[str] = []
+                    for generated in generated_root.rglob("*.py"):
+                        try:
+                            generated_paths.append(generated.resolve().relative_to(self.root).as_posix())
+                        except ValueError:
+                            continue
+                    if generated_paths:
+                        self._refresh_consistency(mission, generated_paths=generated_paths)
         for task in mission.task_graph.tasks.values():
             if task.kind == "research" and task.status == TaskStatus.PENDING.value:
                 research = mission.research_plan or {}
@@ -836,7 +1092,7 @@ class MissionOrchestrator:
     # ------------------------------------------------------------------ reporting
     def _build_report(self, mission: Mission) -> None:
         inv = mission.inventory or {}
-        arch = inv.get("architecture", {})
+        arch = inv.get("architecture", {}) or {}
         technologies = [f"{item.get('language')} (L{item.get('support_level')})" for item in inv.get("languages", []) if item.get("source_files") or item.get("test_files")]
         technologies += [f.get("name", "") for f in inv.get("frameworks", [])]
         ledger = EvidenceLedger()
@@ -857,8 +1113,9 @@ class MissionOrchestrator:
         for finding in mission.findings:
             if finding.get("severity") in {"high", "critical", "medium"}:
                 ledger.fact(finding.get("title", "Finding"), sources=[finding.get("file") or "project scan", *(finding.get("evidence") or [])[:2]], verified=bool(finding.get("evidence") or finding.get("file")))
-        ledger.recommendation("Resolve remaining high-impact findings first and rerun the affected checks; external checks need authorized execution.")
+        ledger.recommendation("Resolve confirmed high-impact findings first, verify each fix and keep the AI's independent judgment over optional suggestions.")
         ledger.assumption("Runtime, production, network and third-party integrations not explicitly exercised remain unverified.")
+
         unresolved: list[str] = []
         remaining_risks: list[str] = []
         for finding in mission.findings:
@@ -880,25 +1137,76 @@ class MissionOrchestrator:
             (unresolved if mission.outcome in {"blocked", "failed"} else remaining_risks).append(mission.outcome_reason)
         changes = [{"title": e.get("title"), "status": e.get("status"), "detail": e.get("detail"), "files": [path]} for path, e in mission.changes.items()]
         roles = ["investigator", "qa_engineer", "code_reviewer", "security_auditor"]
-        if workflow_id := str((mission.workflow or {}).get("id") or ""):
-            if workflow_id in {"production_ready"}:
-                roles += ["release_engineer", "performance_engineer", "ux_accessibility_reviewer"]
-            if workflow_id == "build_missing":
-                roles += ["product_architect", "software_architect", "implementer"]
+        workflow_id = str((mission.workflow or {}).get("id") or "")
+        if workflow_id == "production_ready":
+            roles += ["release_engineer", "performance_engineer", "ux_accessibility_reviewer"]
+        if workflow_id == "build_missing":
+            roles += ["product_architect", "software_architect", "implementer"]
         agents = [{"role": role.replace("_", " ").title(), "responsibility": "Owns " + ", ".join(ROLE_CONTRACTS[role]["owns"])} for role in roles if role in ROLE_CONTRACTS]
         boundaries = [
             "Report Mode is read-only for project source and never runs mutating commands." if mission.mode == "report" else f"Mode `{mission.mode}` allows low-risk local edits and test execution only when local writes are enabled.",
+            "AI-First: the AI owns engineering decisions and may use native host tools, reject optional NeuroForge suggestions or choose another strategy.",
             "Only registered, evidence-backed repair providers may edit declared target files; protected files (.env, keys, existing migrations) are refused.",
             "Each repair is validated and rolled back on failure; independent diff review must approve before completion.",
             "Production deploys, Git pushes, secret changes, destructive operations, financial/SMS/email actions, irreversible migrations and major upgrades require explicit approval and are not auto-executed.",
             f"Network access is {'allowed' if self.config.allow_network else 'disabled'}; optional LLM/network providers cannot bypass the gate.",
         ]
+
+        # AI-first reporting: build categorized, concrete findings; optional opportunities and decisions stay separate.
+        deep_plan = mission.deo_plan or {}
+        domain_info = deep_plan.get("domain_intelligence") or {}
+        raw_major: list[dict[str, Any]] = [dict(item) for item in mission.findings]
+        upgrade_proposals = [req.get("statement") for req in domain_info.get("requirements", []) if req.get("classification") in {"OPTIONAL_FEATURE", "HYPOTHESIS"}][:10]
+        product_ideas = [bp.get("purpose") for bp in domain_info.get("blueprints", [])][:8]
+        for req in domain_info.get("requirements", []):
+            if str(req.get("kind") or req.get("classification") or "") == "OPTIONAL_FEATURE":
+                statement = str(req.get("statement") or "Optional product opportunity")
+                raw_major.append({"category": "PRODUCT_OPPORTUNITY", "severity": "info", "title": statement[:160], "message": str(req.get("rationale") or ""), "evidence": [str(req.get("source") or "domain_pack")], "recommendation": f"Decide with the product owner whether this optional opportunity is worth doing: {statement[:160]}. It is not a confirmed defect.", "confirmed": False, "requires_human_approval": True})
+        for question in ((mission.interaction or {}).get("pending_questions") or [])[:4]:
+            raw_major.append({"category": "USER_DECISION_REQUIRED", "severity": "medium", "title": str(question.get("question") or "User decision required")[:160], "message": str(question.get("why_it_matters") or ""), "evidence": [str(question.get("id") or "pending_question")], "recommendation": f"Ask the project owner to decide: {str(question.get('question') or '')[:160]}", "confirmed": False, "requires_human_approval": True})
+        major = build_major_findings(raw_major, limit=12)
+
+        gate_verdict = gate.get("verdict") if gate else None
+        if mission.outcome == "verified":
+            engineering_completion = "verified"
+        elif mission.changes:
+            engineering_completion = "partial"
+        else:
+            engineering_completion = "not_attempted"
+        completion_levels = {
+            "planner_completion": "suggestion_recorded" if deep_plan else "not_recorded",
+            "tool_execution_completion": "completed" if tested else "not_run",
+            "investigation_completion": "partial" if (mission.findings or mission.consistency_findings or tested) else "not_recorded",
+            "engineering_completion": engineering_completion,
+            "verification_completion": "completed" if gate_verdict else "not_run",
+            "reporting_completion": "completed",
+        }
+
+        provenance: dict[str, list[dict[str, Any]]] = {"recorded_in_neuroforge": [], "observed_via_host": [], "reported_by_ai_unverified": [], "not_performed": []}
+        for action in mission.actions:
+            entry = dict(action)
+            entry.setdefault("title", action.get("phase") or "action")
+            entry.setdefault("status", "recorded")
+            entry.setdefault("summary", action.get("summary", ""))
+            entry.setdefault("origin", "NEUROFORGE_RECORDED")
+            provenance["recorded_in_neuroforge"].append(entry)
+        for check in tested:
+            provenance["recorded_in_neuroforge"].append({"title": check.get("name"), "status": check.get("status"), "summary": str(check.get("detail", ""))[:300], "origin": "NEUROFORGE_RECORDED"})
+        for item in mission.external_evidence:
+            key = {
+                "OBSERVED_VIA_HOST": "observed_via_host",
+                "REPORTED_BY_AI_NOT_INDEPENDENTLY_OBSERVED": "reported_by_ai_unverified",
+                "NOT_PERFORMED": "not_performed",
+                "RECORDED_IN_NEUROFORGE": "recorded_in_neuroforge",
+            }.get(str(item.get("provenance") or ""), "reported_by_ai_unverified")
+            provenance[key].append(dict(item))
+
         report = EngineeringReport(
             objective=mission.request,
             mode=mission.mode,
             phase=mission.state,
             technologies=technologies,
-            findings=mission.findings,
+            findings=list(mission.findings),
             intended_actions=list((mission.workflow or {}).get("steps", [])),
             changes=changes,
             tested=tested,
@@ -907,58 +1215,97 @@ class MissionOrchestrator:
             permission_boundaries=boundaries,
             confidence={
                 "Discovery": "Observed file/manifest/source evidence; partial when limits or unsupported parsers are recorded.",
-                "Verification": f"{gate.get('verdict', 'NOT RUN')} from real executed checks; report mode does not execute checks." if tested else "No checks executed (NOT RUN).",
+                "Verification": f"{gate_verdict or 'NOT_RUN'} from real executed checks; report mode does not execute checks." if tested else "No checks executed (NOT RUN).",
                 "Repairs": "Kept only after targeted validation, static checks and independent diff review; otherwise rolled back.",
                 "External/runtime": "Not inferred; missing tools and network checks remain BLOCKED, NOT RUN or NEEDS_EXTERNAL_VERIFICATION.",
             },
             evidence=ledger.entries and [e.to_dict() for e in ledger.entries],
             agents=agents,
+            major_findings=major,
+            completion_levels=completion_levels,
+            action_provenance=provenance,
+            assistance_reminders=list(mission.consistency_findings),
+            assistance_decisions=list(mission.assistance_decisions),
         )
         data = report.to_dict()
-        deep_plan = mission.deo_plan or {}
-        domain_info = deep_plan.get("domain_intelligence") or {}
-        bugs = [f.get("title") for f in mission.findings if f.get("category") in {"dependency", "encoding", "static-security", "tests", "lint", "quality_gate", "security", "review", "verification"}]
         missing_caps = [gap.get("description") or gap.get("gap_id") for gap in (mission.capability_plan or {}).get("gaps", [])]
-        upgrade_proposals = [req.get("statement") for req in domain_info.get("requirements", []) if req.get("classification") in {"OPTIONAL_FEATURE", "HYPOTHESIS"}][:10]
-        product_ideas = [bp.get("purpose") for bp in domain_info.get("blueprints", [])][:8]
         root_causes: list[str] = []
         for action in mission.actions:
             if action.get("phase") == "repair" and isinstance(action.get("result"), dict):
-                inv = action["result"].get("investigation") or {}
-                primary = inv.get("primary_hypothesis") or {}
-                if primary:
-                    root_causes.append(f"[{inv.get('root_cause_status', 'unknown')}] {primary.get('statement')} (task {action.get('task_id')})")
-        if not root_causes:
-            root_causes = [f"[suspected] {f.get('title')}: {str(f.get('message', ''))[:220]}" for f in mission.findings[:6]]
+                investigation = action["result"].get("investigation") or {}
+                primary = investigation.get("primary_hypothesis") or {}
+                if primary and investigation.get("root_cause_status") == "confirmed":
+                    root_causes.append(f"[confirmed] {primary.get('statement')} (task {action.get('task_id')})")
         tested_summary = [{"name": t.get("name"), "status": t.get("status"), "detail": str(t.get("detail", ""))[:220]} for t in tested]
+        major_dicts = data["major_findings"]
+        by_category: dict[str, list[str]] = {}
+        for item in major_dicts:
+            by_category.setdefault(item["category"], []).append(item["title"])
+        bugs = [f.get("title") for f in mission.findings if f.get("category") in {"dependency", "encoding", "static-security", "tests", "lint", "quality_gate", "security", "review", "verification"}]
+        finding_classification = {
+            "bugs": bugs,
+            "missing_requirements": [f.get("title") for f in mission.findings if f.get("severity") in {"high", "critical"}],
+            "missing_capabilities": missing_caps,
+            "proposed_features": upgrade_proposals,
+            "product_ideas": product_ideas,
+            "hypotheses_or_assumptions": [d.get("statement") for d in (deep_plan.get("decisions") or []) if d.get("source") == "TEMPORARY_ASSUMPTION"][:10],
+            "by_category": by_category,
+            "reminders": [item.get("rule") for item in mission.consistency_findings][:12],
+        }
         deep_report = {
-            "current_status": {"state": mission.state, "outcome": mission.outcome, "mode": mission.mode, "gate": gate.get("verdict") if gate else "NOT_RUN", "summary": mission.outcome_reason or "Mission evaluated with evidence-backed report.", "findings_count": len(mission.findings)},
+            "current_status": {"state": mission.state, "outcome": mission.outcome, "mode": mission.mode, "gate": gate_verdict, "summary": mission.outcome_reason or "Mission evaluated with evidence-backed report.", "findings_count": len(mission.findings), "engineering_condition": report.executive_report.get("overall_condition")},
             "root_causes": root_causes,
             "debug_and_fixes": changes,
-            "project_gaps": {"missing_capabilities": missing_caps, "unresolved": unresolved[:20]},
+            "project_gaps": {"missing_capabilities": missing_caps, "unresolved": unresolved[:20], "assistance_reminders": [item.get("rule") for item in mission.consistency_findings][:12]},
             "upgrade_proposals": upgrade_proposals,
-            "validation": {"executed": tested_summary, "verified": [t for t in tested_summary if t.get("status") == "passed"], "not_verified": unresolved[:12], "research_plan": mission.research_plan or {}},
-            "finding_classification": {"bugs": bugs, "missing_requirements": [f.get("title") for f in mission.findings if f.get("severity") in {"high", "critical"}], "missing_capabilities": missing_caps, "proposed_features": upgrade_proposals, "product_ideas": product_ideas, "hypotheses_or_assumptions": [d.get("statement") for d in (deep_plan.get("decisions") or []) if d.get("source") == "TEMPORARY_ASSUMPTION"][:10]},
+            "validation": {"executed": tested_summary, "verified": [t for t in tested_summary if t.get("status") == "passed"], "not_verified": unresolved[:12], "research_plan": mission.research_plan or {}, "completion_levels": completion_levels, "action_provenance_counts": {key: len(value) for key, value in provenance.items()}},
+            "finding_classification": finding_classification,
+            "executive_report": report.executive_report,
+            "assistance_reminders": list(mission.consistency_findings),
+            "assistance_decisions": list(mission.assistance_decisions),
+            "completion_levels": completion_levels,
             "permission_boundaries": boundaries,
             "planned_actions": list((mission.workflow or {}).get("steps", [])),
         }
         data["deep_report"] = deep_report
-        data["finding_classification"] = deep_report["finding_classification"]
+        data["finding_classification"] = finding_classification
         data["architecture_style"] = arch.get("architecture_style")
         data["outcome"] = mission.outcome
         data["outcome_reason"] = mission.outcome_reason
+        data["assistance"] = {
+            "identity": ASSISTANCE_MODEL,
+            "cognitive_sovereignty": COGNITIVE_SOVEREIGNTY,
+            "decision_authority": "AI",
+            "task_graph_advisory": True,
+            "consistency_review": RESULT_CONSISTENCY_AND_COVERAGE_REVIEW,
+            "contract": cognitive_sovereignty_contract(),
+            "plan_revisions": list(mission.plan_revisions),
+            "assistance_decisions": list(mission.assistance_decisions),
+        }
         deep_md = [
-            "", "## Deep Engineering Report", "",
-            "### Current status", f"- State `{mission.state}`, outcome `{mission.outcome or 'in_progress'}`, mode `{mission.mode}`, gate `{deep_report['current_status']['gate']}`.", f"- {deep_report['current_status']['summary']}",
-            "", "### Root causes (confirmed vs suspected)", *([f"- {item}" for item in root_causes] or ["- No root cause was confirmed by reproduction; see findings as suspected leads."]),
-            "", "### Debug and fixes applied", *([f"- {c.get('title')}: {c.get('detail')} ({', '.join(c.get('files', []))})" for c in changes] or ["- No project files were changed."]),
-            "", "### Project gaps and missing capabilities", *([f"- {item}" for item in missing_caps] or ["- No missing capability gap recorded."]),
-            "", "### Upgrade proposals (not silently applied)", *([f"- {item}" for item in upgrade_proposals] or ["- No optional upgrade proposals recorded."]),
-            "", "### Validation (executed vs not verified)", *([f"- `{t['status']}` {t['name']}: {t['detail']}" for t in tested_summary[:20]] or ["- No quality checks were executed."]), *([f"- NOT VERIFIED: {item}" for item in unresolved[:12]]),
-            "", "### Finding classification", f"- Bugs/defects: {'; '.join(bugs[:8]) or 'none recorded'}", f"- Missing capabilities: {'; '.join(missing_caps[:6]) or 'none recorded'}", f"- Proposed features/upgrades: {'; '.join(upgrade_proposals[:6]) or 'none recorded'}", f"- Product ideas/blueprint candidates (not requirements): {'; '.join(product_ideas[:5]) or 'none recorded'}",
+            "",
+            "## Deep Engineering Report",
+            "",
+            "### Current status",
+            f"- State `{mission.state}`, outcome `{mission.outcome or 'in_progress'}`, mode `{mission.mode}`, gate `{gate_verdict or 'NOT_RUN'}`.",
+            f"- Engineering condition: {report.executive_report.get('overall_condition')}.",
+            "",
+            "### Confirmed root causes",
+            *([f"- {item}" for item in root_causes] or ["- No root cause was confirmed by reproduction; see categorized findings and hypotheses above."]),
+            "",
+            "### Project gaps and assistance reminders",
+            *([f"- {item}" for item in missing_caps] or ["- No missing NeuroForge capability gap recorded."]),
+            *([f"- Reminder (`{item.get('rule')}`): {item.get('message')}" for item in mission.consistency_findings[:8]] or []),
+            "",
+            "### Finding classification",
+            f"- Confirmed bugs/quality gaps: {'; '.join(b for b in by_category.get('CONFIRMED_BUG', []) + by_category.get('CONFIRMED_SECURITY_ISSUE', []) + by_category.get('QUALITY_GAP', [])[:6]) or 'none recorded'}",
+            f"- Risks/hypotheses: {'; '.join(by_category.get('POTENTIAL_RISK', []) + by_category.get('UNVERIFIED_HYPOTHESIS', [])) or 'none recorded'}",
+            f"- Product opportunities (not bugs): {'; '.join(by_category.get('PRODUCT_OPPORTUNITY', [])[:5]) or 'none recorded'}",
+            f"- User decisions required: {'; '.join(by_category.get('USER_DECISION_REQUIRED', [])[:5]) or 'none recorded'}",
         ]
         data["markdown"] = report.to_markdown() + "\n".join(deep_md) + "\n"
         mission.report = data
+
 
     def inspect(self, request: str = "Inspect this project.", *, answers: dict[str, str] | None = None) -> Mission:
         return self.start(request, mode="report", answers=answers)

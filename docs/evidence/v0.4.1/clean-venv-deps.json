@@ -1,0 +1,27 @@
+{
+  "root": "C:\\Users\\10\\AppData\\Local\\Temp\\opencode\\nf-v041-clean-fixture",
+  "scanned_at": "2026-12-21T03:29:34Z",
+  "online": false,
+  "service_status": "not_run",
+  "message": "Resolved 2 dependency entries from 2 manifest(s); No vulnerability claim is made because online OSV lookup was not requested.",
+  "total_dependencies": 2,
+  "pinned_dependencies": 2,
+  "unpinned_dependencies": 0,
+  "ecosystems": {
+    "PyPI": 2
+  },
+  "manifests": [
+    "requirements.txt",
+    "requirements/base.txt"
+  ],
+  "unresolved_references": [],
+  "reference_edges": [
+    "requirements.txt -> requirements/base.txt"
+  ],
+  "result_state": "NOT_EXECUTED",
+  "queried": [],
+  "findings": [],
+  "notes": [
+    "Re-run with online enabled to query OSV.dev for pinned versions; unpinned ranges are skipped and reported as unknown."
+  ]
+}

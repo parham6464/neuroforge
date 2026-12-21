@@ -406,13 +406,180 @@ class ReadinessItem:
         return asdict(self)
 
 
+def _assignments(settings_text: str, name: str) -> list[tuple[bool, str]]:
+    """Return (indented, rhs) for simple assignments of a Django setting."""
+    import re as _re
+
+    found: list[tuple[bool, str]] = []
+    for line in settings_text.splitlines():
+        match = _re.match(rf"^(\s*){name}\s*=\s*(.+?)\s*(?:#.*)?$", line)
+        if match:
+            found.append((bool(match.group(1)), match.group(2).strip()))
+    return found
+
+
+def _settings_ast(settings_text: str) -> tuple[dict[str, str] | None, set[str]]:
+    """Last top-level assignment expressions per name plus names assigned under an ``if``."""
+    import ast
+
+    try:
+        tree = ast.parse(settings_text)
+    except SyntaxError:
+        return None, set()
+    top: dict[str, str] = {}
+    conditional: set[str] = set()
+
+    def target_and_value(node: ast.AST) -> tuple[list[str], ast.AST | None]:
+        if isinstance(node, ast.Assign):
+            names = [target.id for target in node.targets if isinstance(target, ast.Name)]
+            return names, node.value
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+            return [node.target.id], node.value
+        return [], None
+
+    for node in tree.body:
+        names, value = target_and_value(node)
+        if names and value is not None:
+            expression = ast.unparse(value)
+            for name in names:
+                top[name] = expression
+        if isinstance(node, ast.If):
+            for child in ast.walk(node):
+                if child is node:
+                    continue
+                child_names, _child_value = target_and_value(child)
+                conditional.update(child_names)
+    return top, conditional
+
+
 def _wildcard_hosts(settings_text: str) -> bool:
-    patterns = ("ALLOWED_HOSTS" + " = ['*']", 'ALLOWED_HOSTS' + ' = ["*"]', "ALLOWED_HOSTS" + ' = [\'*\']')
-    return any(pattern in settings_text for pattern in patterns)
+    top, _ = _settings_ast(settings_text)
+    if top is not None and "ALLOWED_HOSTS" in top:
+        import ast
+
+        expr = top["ALLOWED_HOSTS"]
+        if "environ" in expr or "getenv" in expr:
+            return False
+        try:
+            value = ast.literal_eval(expr)
+        except (ValueError, SyntaxError):
+            value = None
+        if isinstance(value, (list, tuple, set)):
+            return any(str(item).strip() == "*" for item in value)
+        if isinstance(value, str):
+            return value.strip() == "*"
+    import re as _re
+
+    return bool(_re.search(r"ALLOWED_HOSTS\s*=\s*[\(\[]\s*['\"]\*['\"]", settings_text))
 
 
 def _debug_enabled(settings_text: str) -> bool:
+    top, _ = _settings_ast(settings_text)
+    if top is not None and "DEBUG" in top:
+        return top["DEBUG"].strip() in {"True", "true", "1"}
     return ("DEBUG" + " = True") in settings_text or ("debug" + " = true") in settings_text.lower()
+
+
+def _debug_readiness(settings_text: str, effective: dict[str, Any]) -> tuple[bool | None, str]:
+    if "debug" in effective and isinstance(effective["debug"], bool):
+        return (effective["debug"] is False, f"effective production configuration supplied: DEBUG={effective['debug']}")
+    top, conditional = _settings_ast(settings_text)
+    if top is not None:
+        if "DEBUG" in conditional:
+            return None, "DEBUG is conditionally overridden in settings; effective production value not verified (supply effective_config or production env evidence)"
+        if "DEBUG" in top:
+            expr = top["DEBUG"].strip()
+            if "environ" in expr or "getenv" in expr:
+                enabled_default = any(token in expr.lower() for token in ("'1'", '"1"', "'true'", '"true"', "'yes'", '"yes"')) or " or " in expr
+                if enabled_default:
+                    return None, "DEBUG is environment-driven with an enabled default; effective production value not verified (supply effective_config or production env evidence)"
+                return None, "DEBUG is environment-driven; effective production value not verified"
+            lowered = expr.lower()
+            if lowered in {"false", "0"}:
+                return True, "explicit DEBUG=False in settings"
+            if lowered in {"true", "1"}:
+                return False, "explicit DEBUG=True in settings"
+            return None, "DEBUG uses a non-literal expression; effective production value not verified"
+    return None, "no explicit DEBUG setting found; effective configuration is unknown"
+
+
+def _allowed_hosts_readiness(settings_text: str, effective: dict[str, Any]) -> tuple[bool | None, str]:
+    if "allowed_hosts" in effective and effective["allowed_hosts"] is not None:
+        hosts = effective["allowed_hosts"]
+        values = [str(item).strip() for item in hosts] if isinstance(hosts, (list, tuple, set)) else [part.strip() for part in str(hosts).split(",") if part.strip()]
+        if "*" in values or not values:
+            return False, "effective production configuration supplied: ALLOWED_HOSTS contains wildcard or is empty"
+        return True, "effective production configuration supplied: ALLOWED_HOSTS explicit and not wildcard"
+    top, conditional = _settings_ast(settings_text)
+    if top is not None:
+        if "ALLOWED_HOSTS" in conditional:
+            return None, "ALLOWED_HOSTS is conditionally overridden in settings; effective production host list not verified"
+        if "ALLOWED_HOSTS" not in top:
+            return None, "no explicit ALLOWED_HOSTS assignment found; effective production host list not verified"
+        expr = top["ALLOWED_HOSTS"].strip()
+        if "environ" in expr or "getenv" in expr or "os." in expr:
+            return None, "ALLOWED_HOSTS is environment-driven; effective production host list not verified"
+        import ast
+
+        try:
+            value = ast.literal_eval(expr)
+        except (ValueError, SyntaxError):
+            return None, "ALLOWED_HOSTS uses a non-literal expression; effective production host list not verified"
+        if isinstance(value, (list, tuple, set)):
+            values = [str(item).strip() for item in value]
+        elif isinstance(value, str):
+            values = [value.strip()] if value.strip() else []
+        else:
+            values = []
+        if not values:
+            return False, "ALLOWED_HOSTS is empty in settings"
+        if any(item == "*" for item in values):
+            return False, "wildcard ALLOWED_HOSTS configured in settings"
+        return True, "explicit non-wildcard ALLOWED_HOSTS in settings"
+    if _wildcard_hosts(settings_text):
+        return False, "wildcard ALLOWED_HOSTS configured in settings"
+    explicit = [(indent, rhs) for indent, rhs in _assignments(settings_text, "ALLOWED_HOSTS") if not indent]
+    if not explicit:
+        return None, "ALLOWED_HOSTS not found or environment-driven; effective production host list not verified"
+    rhs = explicit[-1][1]
+    if "environ" in rhs or "getenv" in rhs or "os." in rhs:
+        return None, "ALLOWED_HOSTS is environment-driven; effective production host list not verified"
+    if rhs in {"[]", "()"}:
+        return False, "ALLOWED_HOSTS is empty in settings"
+    return True, "explicit non-wildcard ALLOWED_HOSTS in settings"
+
+
+def _secure_cookie_readiness(settings_text: str, effective: dict[str, Any]) -> tuple[bool | None, str]:
+    if "secure_cookies" in effective and isinstance(effective["secure_cookies"], bool):
+        return (effective["secure_cookies"] is True, f"effective production configuration supplied: secure_cookies={effective['secure_cookies']}")
+    top, conditional = _settings_ast(settings_text)
+    names = ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")
+    if top is not None:
+        if any(name in conditional for name in names):
+            return None, "secure cookie flags are conditional/environment-dependent; effective production value not verified (supply effective_config or runtime cookie evidence)"
+        missing = [name for name in names if name not in top]
+        if missing:
+            return False, f"no explicit secure cookie setting found for {', '.join(missing)}"
+        exprs = [top[name].strip() for name in names]
+        if any("environ" in expr or "getenv" in expr or "os." in expr for expr in exprs):
+            return None, "secure cookie flags are expression-based/environment-dependent; effective production value not verified"
+        lowered = [expr.lower() for expr in exprs]
+        if any(expr in {"false", "0"} for expr in lowered):
+            return False, "SESSION_COOKIE_SECURE or CSRF_COOKIE_SECURE is explicitly disabled"
+        if all(expr in {"true", "1"} for expr in lowered):
+            return True, "explicit unconditional SESSION_COOKIE_SECURE and CSRF_COOKIE_SECURE in settings"
+        return None, "secure cookie settings are expression-based; effective production value not verified"
+    first_party = [rhs for indent, rhs in _assignments(settings_text, "SESSION_COOKIE_SECURE") + _assignments(settings_text, "CSRF_COOKIE_SECURE")]
+    if not first_party:
+        return False, "no explicit secure cookie settings found"
+    conditional_hook = "DJANGO_SECURE_COOKIES" in settings_text or any(
+        "environ" in line or "getenv" in line for line in settings_text.splitlines() if "SECURE_COOKIE" in line
+    ) or any(indent for indent, _rhs in _assignments(settings_text, "SESSION_COOKIE_SECURE") + _assignments(settings_text, "CSRF_COOKIE_SECURE"))
+    if conditional_hook:
+        return None, "secure cookie flags are conditional/environment-dependent; effective production value not verified (supply effective_config or runtime cookie evidence)"
+    if any(rhs in {"False", "false", "0"} for rhs in first_party):
+        return False, "SESSION_COOKIE_SECURE or CSRF_COOKIE_SECURE is explicitly disabled"
+    return False, "both SESSION_COOKIE_SECURE and CSRF_COOKIE_SECURE must be explicitly enabled"
 
 
 @dataclass
@@ -434,7 +601,7 @@ class ReadinessReport:
 class DeploymentReadiness:
     """Checks production hygiene using files present in the project as evidence."""
 
-    def assess(self, root: Any, architecture: Any, *, index: Any = None) -> ReadinessReport:
+    def assess(self, root: Any, architecture: Any, *, index: Any = None, effective_config: dict[str, Any] | None = None) -> ReadinessReport:
         from pathlib import Path
 
         from ..workspace import read_text_safe
@@ -476,10 +643,14 @@ class DeploymentReadiness:
         else:
             add("env_docs", "Environment variables documented (.env.example)", None, "no .env.example / .env.sample found")
         add("gitignore_env", ".env files ignored by git", bool(gitignore) and any(line.strip() in {".env", ".env*", ".env.*", "*.env"} for line in gitignore.splitlines()), ".gitignore covers .env" if ".env" in gitignore else ".gitignore does not list .env patterns")
+        effective = dict(effective_config or {})
         if settings_text:
-            add("debug_off", "Framework debug mode disabled in production settings", not _debug_enabled(settings_text), "checked settings.py for explicit debug flags")
-            add("allowed_hosts", "Allowed hosts configured (not wildcard)", not _wildcard_hosts(settings_text), "checked ALLOWED_HOSTS in settings")
-            add("secure_cookie", "Secure cookie/session settings", any(k in settings_text for k in ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")), "SESSION_COOKIE_SECURE/CSRF_COOKIE_SECURE present" if any(k in settings_text for k in ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")) else "no explicit secure cookie settings found")
+            debug_ok, debug_evidence = _debug_readiness(settings_text, effective)
+            hosts_ok, hosts_evidence = _allowed_hosts_readiness(settings_text, effective)
+            cookie_ok, cookie_evidence = _secure_cookie_readiness(settings_text, effective)
+            add("debug_off", "Framework debug mode disabled in production settings", debug_ok, debug_evidence)
+            add("allowed_hosts", "Allowed hosts configured (not wildcard)", hosts_ok, hosts_evidence)
+            add("secure_cookie", "Secure cookie/session settings", cookie_ok, cookie_evidence)
         else:
             add("debug_off", "Framework debug mode disabled in production settings", None, "no Django-style settings file detected")
             add("allowed_hosts", "Allowed hosts configured (not wildcard)", None, "no Django-style settings file detected")

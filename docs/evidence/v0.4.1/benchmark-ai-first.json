@@ -1,0 +1,89 @@
+{
+  "benchmark": "ai_first_native_vs_assisted",
+  "method": "deterministic scripted host agent on isolated temporary fixture; repeated identical runs",
+  "runs": 3,
+  "arms": {
+    "A_native_host_capabilities": {
+      "arm": "native_only",
+      "description": "Scripted host agent with native tools only",
+      "runs": 3,
+      "defects_discovered": 1.0,
+      "false_positives": 0.0,
+      "missed_issues": 3.0,
+      "investigation_completeness": 25.0,
+      "root_cause_quality": 100.0,
+      "repair_quality": 100.0,
+      "regression_rate": 0.0,
+      "evidence_quality": 25.0,
+      "report_human_readability": 20.0,
+      "unnecessary_user_questions": 0.0,
+      "failed_tool_recovery": 100.0,
+      "alternative_methods_discovered": 1.0,
+      "human_experience_quality": {
+        "status": "not_applicable",
+        "reason": "The benchmark fixture is a Python library with no rendered UI; HPEI is not applicable and no human experience claim is made."
+      },
+      "discovered_issue_ids": [
+        "wrong_arithmetic_operator"
+      ],
+      "notes": [
+        "Scripted native host agent: reads the failing test, repairs calc.py and verifies with pytest."
+      ]
+    },
+    "B_neuroforge_assisted": {
+      "arm": "with_neuroforge",
+      "description": "Same scripted host agent with optional NeuroForge assistance",
+      "runs": 3,
+      "defects_discovered": 4.0,
+      "false_positives": 0.0,
+      "missed_issues": 0.0,
+      "investigation_completeness": 100.0,
+      "root_cause_quality": 100.0,
+      "repair_quality": 100.0,
+      "regression_rate": 0.0,
+      "evidence_quality": 100.0,
+      "report_human_readability": 100.0,
+      "unnecessary_user_questions": 0.0,
+      "failed_tool_recovery": 100.0,
+      "alternative_methods_discovered": 2.0,
+      "human_experience_quality": {
+        "status": "not_applicable",
+        "reason": "The benchmark fixture is a Python library with no rendered UI; HPEI is not applicable and no human experience claim is made."
+      },
+      "discovered_issue_ids": [
+        "offline_dependency_advisory",
+        "unresolved_nested_requirement",
+        "weak_test_coverage",
+        "wrong_arithmetic_operator"
+      ],
+      "notes": [
+        "Same scripted native host agent plus optional NeuroForge dependency scan, consistency review, class-aware test quality and two-level report."
+      ]
+    }
+  },
+  "comparison": {
+    "defects_discovered_delta": 3.0,
+    "false_positives_delta": 0.0,
+    "missed_issues_delta": -3.0,
+    "report_human_readability_delta": 80.0,
+    "evidence_quality_delta": 75.0
+  },
+  "measured_improvement": true,
+  "limitations": [
+    "This is a deterministic scripted-agent benchmark, not a live LLM comparison; results show the fixture's measurable assistance value and do not prove general model performance.",
+    "Arm A is intentionally a simple native script that reads the failing test and repairs it; a stronger native agent could inspect more files independently.",
+    "No paid model or multi-model live run was executed; real-LLM arms remain NOT_RUN.",
+    "The fixture is a small Python project; no browser, database server or production workload is exercised.",
+    "Repeated runs are deterministic copies of the same fixture, so variance across model sampling is not measured."
+  ],
+  "not_run": [
+    "live LLM arm A/B comparison",
+    "multi-model provider benchmark",
+    "human-usability study with real users"
+  ],
+  "markdown": "# AI-First Autonomy Benchmark\n\n- **Method:** deterministic scripted host agent on isolated temporary fixture; repeated identical runs\n- **Runs:** 3\n- **Measured improvement on this fixture:** yes\n\n| Metric | A: native host tools | B: same host + NeuroForge |\n|---|---|---|\n| Defects discovered | 1.0 | 4.0 |\n| False positives | 0.0 | 0.0 |\n| Missed planted issues | 3.0 | 0.0 |\n| Investigation completeness (%) | 25.0 | 100.0 |\n| Root-cause quality (%) | 100.0 | 100.0 |\n| Repair quality (%) | 100.0 | 100.0 |\n| Regression rate (%) | 0.0 | 0.0 |\n| Evidence quality (%) | 25.0 | 100.0 |\n| Human readability (%) | 20.0 | 100.0 |\n| Unnecessary user questions | 0.0 | 0.0 |\n| Failed-tool recovery (%) | 100.0 | 100.0 |\n| Alternative methods discovered | 1.0 | 2.0 |\n\n## Discovered issue IDs\n- A: wrong_arithmetic_operator\n- B: offline_dependency_advisory, unresolved_nested_requirement, weak_test_coverage, wrong_arithmetic_operator\n\n## Human-experience quality\n- A: `not_applicable` — The benchmark fixture is a Python library with no rendered UI; HPEI is not applicable and no human experience claim is made.\n- B: `not_applicable` — The benchmark fixture is a Python library with no rendered UI; HPEI is not applicable and no human experience claim is made.\n\n## Limitations and not-run items\n- This is a deterministic scripted-agent benchmark, not a live LLM comparison; results show the fixture's measurable assistance value and do not prove general model performance.\n- Arm A is intentionally a simple native script that reads the failing test and repairs it; a stronger native agent could inspect more files independently.\n- No paid model or multi-model live run was executed; real-LLM arms remain NOT_RUN.\n- The fixture is a small Python project; no browser, database server or production workload is exercised.\n- Repeated runs are deterministic copies of the same fixture, so variance across model sampling is not measured.\n- NOT_RUN: live LLM arm A/B comparison\n- NOT_RUN: multi-model provider benchmark\n- NOT_RUN: human-usability study with real users\n\nThe AI stays the engineering lead in both arms. Arm B only adds optional NeuroForge assistance; it never gates native capability.\n",
+  "report_files": {
+    "json": "D:\\neuroforge\\.neuroforge\\reports\\ai_first_benchmark.json",
+    "markdown": "D:\\neuroforge\\.neuroforge\\reports\\ai_first_benchmark.md"
+  }
+}

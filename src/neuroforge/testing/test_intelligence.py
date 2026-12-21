@@ -49,6 +49,7 @@ class TestQualityReport:
     tests_analyzed: int = 0
     findings: list[QualityFinding] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    result_state: str = "NOT_EXECUTED"
 
     @property
     def findings_count(self) -> int:
@@ -68,6 +69,7 @@ class TestQualityReport:
             "findings": [f.to_dict() for f in self.findings],
             "findings_count": len(self.findings),
             "counts_by_rule": self.counts_by_rule(),
+            "result_state": self.result_state,
             "notes": self.notes,
         }
 
@@ -135,6 +137,13 @@ class TestQualityAssessor:
             elif isinstance(node, ast.AnnAssign) and isinstance(node.value, (ast.List, ast.Dict, ast.Set)) and isinstance(node.target, ast.Name):
                 module_mutables.add(node.target.id)
         test_nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test_")]
+        # pytest style and unittest/pytest class methods (e.g. unittest.TestCase subclasses).
+        seen_ids = {id(node) for node in test_nodes}
+        for cls in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+            for node in cls.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_") and id(node) not in seen_ids:
+                    test_nodes.append(node)
+                    seen_ids.add(id(node))
         findings: list[QualityFinding] = []
 
         def add(test: str, line: int, rule: str, severity: str, detail: str, recommendation: str) -> None:
@@ -239,6 +248,14 @@ class TestQualityAssessor:
             report.files_analyzed += 1
             report.tests_analyzed += count
             report.findings.extend(findings)
+        if report.files_analyzed == 0:
+            report.result_state = "NOT_EXECUTED"
+        elif report.tests_analyzed == 0:
+            report.result_state = "INSUFFICIENT_EVIDENCE"
+        elif report.findings:
+            report.result_state = "FINDINGS"
+        else:
+            report.result_state = "ACTUAL_ZERO_FINDINGS"
         report.notes.append("Static heuristics only; runtime flakiness and semantic test adequacy need mutation testing or execution evidence.")
         return report
 

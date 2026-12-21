@@ -16,7 +16,9 @@ from ..core.models import RiskLevel, new_id, utc_now
 
 class EvidenceClass(str, Enum):
     FACT = "observed_fact"
+    VERIFIED_RESULT = "verified_result"
     INFERENCE = "inference"
+    HYPOTHESIS = "hypothesis"
     RECOMMENDATION = "recommendation"
     ASSUMPTION = "assumption"
 
@@ -59,6 +61,15 @@ class EvidenceLedger:
 
     def inference(self, statement: str, *, confidence: float = 0.5, sources: list[str] | None = None) -> EvidenceEntry:
         return self._add(statement, EvidenceClass.INFERENCE, VerificationState.UNVERIFIED.value, confidence, sources or [])
+
+    def hypothesis(self, statement: str, *, sources: list[str] | None = None) -> EvidenceEntry:
+        """Record an unverified hypothesis; recording it never turns it into a fact."""
+        return self._add(statement, EvidenceClass.HYPOTHESIS, VerificationState.UNVERIFIED.value, 0.4, sources or [])
+
+    def verified_result(self, statement: str, *, sources: list[str]) -> EvidenceEntry:
+        if not sources:
+            raise ValueError("a verified result requires at least one evidence source")
+        return self._add(statement, EvidenceClass.VERIFIED_RESULT, VerificationState.VERIFIED.value, 0.95, sources)
 
     def recommendation(self, statement: str, *, sources: list[str] | None = None) -> EvidenceEntry:
         return self._add(statement, EvidenceClass.RECOMMENDATION, VerificationState.UNVERIFIED.value, 0.5, sources or [])

@@ -2,6 +2,35 @@
 
 All notable changes to NeuroForge are documented here. Format follows Keep a Changelog; versioning follows SemVer for the public API.
 
+## [0.4.1] - 2026-12-21
+
+AI-First architecture transformation: **the AI is the engineering lead; NeuroForge is optional assistance.** See [AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT](docs/AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md), [AI_FIRST_ARCHITECTURE](docs/AI_FIRST_ARCHITECTURE.md) and [RELEASE_HANDOVER](docs/RELEASE_HANDOVER.md).
+
+### Added
+- **Cognitive sovereignty (`assist/`)**: explicit `COGNITIVE_SOVEREIGNTY` contract, AI-First, NeuroForge-Assisted identity, authority map, protocol reminders, anti-patterns, `assist` CLI command and honest host-capability reporting (`available` / `unavailable` / `unknown`; unknown is never claimed available).
+- **Optional assistance catalogue**: purpose, inputs, outputs, limitations, side effects and native alternative for every capability; `run_optional_assistance` isolates failed optional tools from native work.
+- **Result consistency and coverage review**: suspicious zero/incomplete tool results become evidence-backed reminders (nested requirements zero, zero analyzed tests with class methods, deployment env-hook passes without effective evidence, performance noise, binary language misclassification, generated lint artifacts).
+- **Two-level human-readable reports**: Level A Executive Report in plain language plus Level B Engineering Report with file/line, evidence, confirmed/suspected status, concrete recommended action, AI-fixability, approval need, verification plan, affected files, auto-fixability and validation status. Explicit report categories separate confirmed bugs, risks, hypotheses, opportunities and user decisions.
+- **AI-led mission traceability**: AI-created tasks (`add_ai_task`), plan revisions without restarting (`revise_ai_plan`), assistance decisions (`record_assistance_decision`), optional external evidence reconciliation (`ingest_external_evidence`), completion levels and action provenance (recorded in NeuroForge, observed via host, reported by AI unverified, not performed).
+- **AI-First benchmark**: `benchmark-ai-first` deterministic scripted native-vs-assisted benchmark with all required metrics, repeated runs, limitations and `not_run` honesty. CLI `assist`.
+
+### Fixed
+- Dependency scanner now follows nested `-r`/`--requirement` and `-c`/`--constraint` references with cycle protection, deduplicates packages across manifests, records manifest edges/unresolved references and distinguishes `NOT_DETECTED` / `NOT_SUPPORTED` / `NOT_EXECUTED` / `INSUFFICIENT_EVIDENCE` / `ACTUAL_ZERO_FINDINGS`.
+- Test-quality now counts `test_*` methods inside classes (e.g. unittest); health no longer gives a high score when zero tests were analyzed.
+- Deployment readiness requires effective configuration evidence when DEBUG/secure-cookie/allowed-hosts values are env-driven; reports `unknown` instead of false `pass`.
+- Performance analysis excludes migrations/temporary files, removes generic string `.find()` false positives, deduplicates findings and stops treating `.zip` archives as web assets.
+- Architecture language detection ignores binary/asset/config non-code files and returns Python for Django projects instead of `binary`.
+- Report Mode no longer installs generated capability adapters; generated adapters carry `# ruff: noqa`; `.neuroforge/.gitignore` keeps state files out of Git.
+- LLM orchestrator prompt now states the AI owns engineering decisions and NeuroForge pre-analysis is optional evidence to evaluate/challenge, not authoritative facts.
+
+### Tests
+- Added 32 AI-First acceptance/integration tests including all 30 required scenarios, real subprocess native-tool independence, nested requirements, class-based tests, effective deployment evidence, honest host capabilities, report categories/actionability, benchmark, and anti-pattern regression tests. Exact full-suite and gate evidence: [RELEASE_HANDOVER](docs/RELEASE_HANDOVER.md).
+
+### Preserved / Limitations
+- All v0.3/v0.4 capabilities remain as optional assistance: DEO, harness, deep research, domains/markets, global learning, HPEI, capability acquisition, browser/testing gates, agents, providers, CLI/MCP/OpenCode 14 tools.
+- Automatic repairs remain limited to registered providers; arbitrary bugs/features are investigated/reported, not auto-written.
+- The AI-First benchmark is deterministic scripted-agent evidence on a small fixture; live LLM compare, paid providers, real browser/database server workloads and human usability studies were not run and are listed as `NOT_RUN`.
+
 ## [0.4.0] - 2026-12-21
 
 Autonomous Software Engineer release. See [AUTONOMOUS_V4_IMPLEMENTATION_REPORT](docs/AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md) for architecture, evidence and honest partial/blocked scope.

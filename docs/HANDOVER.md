@@ -1,10 +1,19 @@
-# Handover and progress (v0.4.0)
+# Handover and progress (v0.4.1)
 
 This file lets another agent or maintainer continue without rediscovering the whole repository. Last updated 2026-12-21.
 
-## Current state
+## Current state (0.4.1 — AI-First, NeuroForge-Assisted)
 
-- Version `0.4.0` (Autonomous Software Engineer); local branch `feat/v0.4-autonomous-engineer` (nothing pushed; user must explicitly approve push). Base `0.3.0` was `49f877f`.
+- **Governing contract:** [AI_FIRST_ARCHITECTURE.md](AI_FIRST_ARCHITECTURE.md) — AI is engineering lead; NeuroForge is optional, model-independent assistance/oversight. Audit: [AI_FIRST_ARCHITECTURE_AUDIT.md](AI_FIRST_ARCHITECTURE_AUDIT.md). Final report: [AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md](AI_FIRST_ARCHITECTURE_TRANSFORMATION_REPORT.md). Release handover: [RELEASE_HANDOVER.md](RELEASE_HANDOVER.md).
+- **New modules:** `assist/sovereignty.py` (`COGNITIVE_SOVEREIGNTY`, host capability honesty, optional catalogue, anti-patterns, `run_optional_assistance`); `assist/consistency.py` (`RESULT_CONSISTENCY_AND_COVERAGE_REVIEW`, result states, blind-spot reminders); `benchmark/ai_first.py` deterministic native-vs-assisted benchmark.
+- **Fixed defects:** recursive `-r`/`-c` dependencies and dedupe; class-aware test quality (71 files/498 tests on Fadak); honest zero-test health score; effective-config deployment readiness (`unknown` for env-dependent debug/cookies/hosts); performance noise removal; Python language detection; Report Mode no longer installs capability adapters; generated adapters carry `# ruff: noqa`; `.neuroforge/.gitignore`.
+- **AI-first integration:** advisory DEO/Blueprint with alternative strategies; `MissionOrchestrator.add_ai_task`, `revise_ai_plan`, `record_assistance_decision`, `ingest_external_evidence`, `mission_status`; two-level Level A Executive + Level B Engineering reports with 9 explicit categories, concrete actions, completion levels and action provenance; LLM prompt no longer treats NeuroForge pre-analysis as authoritative.
+- **New CLI:** `assist [--host-capability name=available|unavailable|unknown]`, `benchmark-ai-first [--runs N]`. Same 14 MCP/OpenCode tool names and compatibility preserved.
+- **Tests/docs:** `tests/test_ai_first_v041.py` (32 tests), `docs/evidence/ai_first_benchmark.{json,md}`, version `0.4.1`. Fresh full verification and exact remote status: [RELEASE_HANDOVER.md](RELEASE_HANDOVER.md).
+
+## Historical state (0.4.0 — preserved below)
+
+- Version `0.4.0` (Autonomous Software Engineer); base `0.3.0` was `49f877f`. Its capabilities are preserved as optional assistance under the v0.4.1 AI-first contract above.
 - Fresh v0.4 report: [AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md](AUTONOMOUS_V4_IMPLEMENTATION_REPORT.md) — read its implemented vs partial/blocked section before claiming capabilities.
 - Core v0.4 additions: `deo/` (always-deep planner used by missions/CLI/MCP/OpenCode), `harness/` (questions, decisions, assumptions, hooks, pause/resume), `debugging/`, `capabilities/`, `domains/`, `markets/`, `deepresearch/`, `frontier/`, `ui/`, `knowledge/global_knowledge.py`, expanded `repair/strategies.py`, `testing/test_intelligence.py`, `testing/performance.py`, `testing/security_workflow.py`, `agents/engineering_roles.py`, `agents/engine.py`, `agents/self_engineering.py`, `llm/capabilities.py`, `intelligence/health.py`, `mission/delivery.py`, `deployment/infrastructure.py`, `benchmark/engineering.py`.
 - Interactive missions: ambiguous high-impact decisions pause as `BLOCKED`/`waiting_for_user` with persisted questions. Answer with `neuroforge harness answer <mission> <question> --answer ... --source USER_CLARIFIED|USER_EXPLICIT`, `neuroforge resume <mission> --answer qid=value`, or `--interactive`/`--answers-file`. Clarification answers never authorize restricted operations; authorization requires `USER_EXPLICIT` approve/deny on an authorization question.

@@ -257,6 +257,12 @@ class Mission:
     decisions: list[dict[str, Any]] = field(default_factory=list)
     capability_plan: dict[str, Any] = field(default_factory=dict)
     research_plan: dict[str, Any] = field(default_factory=dict)
+    # v0.4.1 AI-first traceability: reminders, AI decisions, independent actions and plan revisions.
+    consistency_findings: list[dict[str, Any]] = field(default_factory=list)
+    assistance_decisions: list[dict[str, Any]] = field(default_factory=list)
+    external_evidence: list[dict[str, Any]] = field(default_factory=list)
+    plan_revisions: list[dict[str, Any]] = field(default_factory=list)
+    completion_levels: dict[str, str] = field(default_factory=dict)
     cancelled: bool = False
     cancel_reason: str = ""
 
