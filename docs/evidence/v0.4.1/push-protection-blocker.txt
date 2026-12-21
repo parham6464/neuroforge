@@ -1,0 +1,7 @@
+﻿GitHub push rejected before publication (GH013 repository rule violations).
+Reason: GitHub Push Protection flagged "Stripe API Key" pattern in pre-existing local v0.4 commits:
+- 58a869da965f6b9aa1478e39e57f75d677733ad3 tests/test_frontier_global_v4.py:46
+- d431ffc3a9a6586d93ce3b5223583e0c9186742d tests/test_frontier_global_v4.py:50
+origin/main remained a609a6aaec8856da3cc3a5e180c089cebb206d07.
+The transformation commit is 68d8e8eee4ed07d1b9a2fd7a83c045785f973086 on local main.
+No force push or history rewrite was performed.

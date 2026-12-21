@@ -4,8 +4,8 @@
 **Repository:** `D:\neuroforge` → `https://github.com/parham6464/neuroforge.git`
 **Branch:** `main`
 **Version:** `0.4.1` (base `0.4.0`, commit `9113893`; 24 local v0.4 commits were already ahead of `origin/main` at task start)
-**Commit hash:** `{{FINAL_COMMIT}}`
-**Remote status:** `{{REMOTE_STATUS}}`
+**Commit hash:** `68d8e8eee4ed07d1b9a2fd7a83c045785f973086 (transformation commit on local `main`; documentation finalization follows in the next local commit)`
+**Remote status:** `NOT PUBLISHED — GitHub Push Protection rejected `git push origin main` (GH013, repository rule violations) because two pre-existing local v0.4 commits contain a synthetic Stripe-API-key-shaped test string: `58a869da965f6b9aa1478e39e57f75d677733ad3` at `tests/test_frontier_global_v4.py:46` and `d431ffc3a9a6586d93ce3b5223583e0c9186742d` at `tests/test_frontier_global_v4.py:50`. `origin/main` remains `a609a6aaec8856da3cc3a5e180c089cebb206d07`; local `main` is 25 commits ahead before this docs commit. No history rewrite, secret unblock, or force push was performed.`
 
 ## What changed in this release
 
@@ -79,4 +79,4 @@ Python/host integration for AI-led work on a mission: `MissionOrchestrator.add_a
 
 ## Release completeness decision
 
-`{{RELEASE_COMPLETE}}` — see the transformation report section 12 for the exact commit, remote status, and any remaining limits. This handover does not declare development finished; it pins the AI-first architecture and verified release state.
+`NO (local implementation and verification are complete at `68d8e8e`; remote publication is BLOCKED and the release is not published until the user either unblocks the synthetic test string in GitHub Push Protection or explicitly authorizes sanitizing the two pre-existing local commits; no remote release exists yet)` — see the transformation report section 12 for the exact commit, remote status, and any remaining limits. This handover does not declare development finished; it pins the AI-first architecture and verified release state.

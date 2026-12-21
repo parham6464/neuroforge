@@ -162,9 +162,9 @@ These are real command outputs saved during validation; they are not a new persi
 
 ## 12. Release status
 
-- **Exact commit:** `{{FINAL_COMMIT}}`
-- **Remote publication status:** `{{REMOTE_STATUS}}`
-- **Is the release genuinely complete?** `{{RELEASE_COMPLETE}}`
+- **Exact commit:** `68d8e8eee4ed07d1b9a2fd7a83c045785f973086 (transformation commit on local `main`; documentation finalization follows in the next local commit)`
+- **Remote publication status:** `NOT PUBLISHED — GitHub Push Protection rejected `git push origin main` (GH013, repository rule violations) because two pre-existing local v0.4 commits contain a synthetic Stripe-API-key-shaped test string: `58a869da965f6b9aa1478e39e57f75d677733ad3` at `tests/test_frontier_global_v4.py:46` and `d431ffc3a9a6586d93ce3b5223583e0c9186742d` at `tests/test_frontier_global_v4.py:50`. `origin/main` remains `a609a6aaec8856da3cc3a5e180c089cebb206d07`; local `main` is 25 commits ahead before this docs commit. No history rewrite, secret unblock, or force push was performed.`
+- **Is the release genuinely complete?** `NO (local implementation and verification are complete at `68d8e8e`; remote publication is BLOCKED and the release is not published until the user either unblocks the synthetic test string in GitHub Push Protection or explicitly authorizes sanitizing the two pre-existing local commits; no remote release exists yet)`
 - **Branch:** `main` (target repository `origin` = `https://github.com/parham6464/neuroforge.git`)
 
 The release is only claimed complete if all release-critical checks above are PASS, clean wheel install/plugin/MCP/OpenCode checks pass, no secrets/temp artifacts are committed, and the remote actually confirms the pushed commit. Any unverified item remains explicitly listed rather than marked passed.
